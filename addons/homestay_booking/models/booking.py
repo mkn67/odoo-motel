@@ -1,0 +1,423 @@
+import math
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+
+class HomestayBooking(models.Model):
+    _name = 'homestay.booking'
+    _description = 'Phiếu thuê phòng nhà nghỉ'
+    _order = 'planned_checkin_datetime desc, id desc'
+
+    _holding_states = ('confirmed', 'checkin')
+
+    name = fields.Char(
+        string='Mã phiếu thuê',
+        required=True,
+        copy=False,
+        readonly=True,
+        default='New',
+        index=True,
+    )
+    partner_id = fields.Many2one('res.partner', string='Khách hàng')
+    guest_name = fields.Char(string='Tên khách lưu trú', required=True)
+    guest_phone = fields.Char(string='Số điện thoại')
+    room_id = fields.Many2one(
+        'homestay.room',
+        string='Phòng thuê',
+        required=True,
+        ondelete='restrict',
+        index=True,
+    )
+    planned_checkin_datetime = fields.Datetime(
+        string='Nhận phòng dự kiến',
+        required=True,
+    )
+    planned_checkout_datetime = fields.Datetime(
+        string='Trả phòng dự kiến',
+        required=True,
+    )
+    actual_checkin_datetime = fields.Datetime(
+        string='Nhận phòng thực tế',
+        readonly=True,
+        copy=False,
+    )
+    actual_checkout_datetime = fields.Datetime(
+        string='Trả phòng thực tế',
+        readonly=True,
+        copy=False,
+    )
+    pricing_type = fields.Selection(
+        [
+            ('hourly', 'Theo giờ'),
+            ('overnight', 'Qua đêm'),
+        ],
+        string='Hình thức thuê',
+        required=True,
+        default='overnight',
+    )
+    room_rate = fields.Monetary(
+        string='Đơn giá áp dụng',
+        required=True,
+        readonly=True,
+        currency_field='currency_id',
+    )
+    billing_units = fields.Float(
+        string='Số giờ/đêm tính tiền',
+        compute='_compute_amounts',
+        store=True,
+    )
+    room_amount = fields.Monetary(
+        string='Tiền phòng',
+        compute='_compute_amounts',
+        store=True,
+        currency_field='currency_id',
+    )
+    service_line_ids = fields.One2many(
+        'homestay.service.line',
+        'booking_id',
+        string='Dịch vụ/phụ thu',
+    )
+    service_amount = fields.Monetary(
+        string='Tiền dịch vụ/phụ thu',
+        compute='_compute_amounts',
+        store=True,
+        currency_field='currency_id',
+    )
+    payment_ids = fields.One2many(
+        'homestay.payment',
+        'booking_id',
+        string='Các khoản thanh toán',
+    )
+    deposit = fields.Monetary(
+        string='Tiền cọc',
+        compute='_compute_payment_totals',
+        store=True,
+        currency_field='currency_id',
+    )
+    amount_paid = fields.Monetary(
+        string='Tổng đã thanh toán',
+        compute='_compute_payment_totals',
+        store=True,
+        currency_field='currency_id',
+    )
+    total_amount = fields.Monetary(
+        string='Tổng phải thanh toán',
+        compute='_compute_amounts',
+        store=True,
+        currency_field='currency_id',
+    )
+    balance_due = fields.Monetary(
+        string='Còn thiếu (+)/tiền thừa (-)',
+        compute='_compute_amounts',
+        store=True,
+        currency_field='currency_id',
+    )
+    state = fields.Selection(
+        [
+            ('draft', 'Nháp'),
+            ('confirmed', 'Đã xác nhận'),
+            ('checkin', 'Đã nhận phòng'),
+            ('checkout', 'Đã trả phòng'),
+            ('done', 'Hoàn tất'),
+            ('cancelled', 'Đã hủy'),
+        ],
+        string='Trạng thái',
+        required=True,
+        default='draft',
+        index=True,
+    )
+    note = fields.Text(string='Ghi chú')
+    company_id = fields.Many2one(
+        'res.company',
+        string='Công ty',
+        required=True,
+        default=lambda self: self.env.company,
+    )
+    currency_id = fields.Many2one(
+        'res.currency',
+        string='Tiền tệ',
+        related='company_id.currency_id',
+        store=True,
+        readonly=True,
+    )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        sequence = self.env['ir.sequence']
+        room_model = self.env['homestay.room']
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = sequence.next_by_code('homestay.booking') or 'New'
+            if vals.get('state', 'draft') != 'draft':
+                raise ValidationError(_('Phiếu thuê mới phải bắt đầu ở trạng thái Nháp.'))
+            if vals.get('room_id') and not vals.get('room_rate'):
+                room = room_model.browse(vals['room_id']).exists()
+                if room:
+                    vals['room_rate'] = self._rate_for(
+                        room,
+                        vals.get('pricing_type', 'overnight'),
+                    )
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'state' in vals and any(booking.state != vals['state'] for booking in self):
+            raise ValidationError(_('Hãy dùng nút nghiệp vụ để chuyển trạng thái phiếu thuê.'))
+        protected = {
+            'room_id',
+            'planned_checkin_datetime',
+            'planned_checkout_datetime',
+            'pricing_type',
+            'room_rate',
+            'guest_name',
+            'guest_phone',
+            'partner_id',
+        }
+        for booking in self:
+            changed_protected = protected.intersection(vals)
+            if booking.state in ('done', 'cancelled') and changed_protected:
+                raise UserError(_('Phiếu đã hoàn tất hoặc đã hủy không thể sửa thông tin thuê.'))
+            if booking.state == 'checkin':
+                forbidden = changed_protected - {'planned_checkout_datetime'}
+                if forbidden:
+                    raise UserError(_('Chỉ được gia hạn thời gian trả phòng khi khách đang ở.'))
+                new_checkout = fields.Datetime.to_datetime(
+                    vals.get('planned_checkout_datetime')
+                )
+                old_checkout = fields.Datetime.to_datetime(
+                    booking.planned_checkout_datetime
+                )
+                if (
+                    'planned_checkout_datetime' in vals
+                    and (not new_checkout or new_checkout <= old_checkout)
+                ):
+                    raise ValidationError(
+                        _('Thời gian gia hạn phải sau thời gian trả phòng hiện tại.')
+                    )
+            if booking.state == 'checkout' and changed_protected:
+                raise UserError(_('Phiếu đã checkout không thể sửa thông tin thuê.'))
+        if 'room_id' in vals or 'pricing_type' in vals:
+            for booking in self:
+                if booking.state in ('draft', 'confirmed') and 'room_rate' not in vals:
+                    room = self.env['homestay.room'].browse(
+                        vals.get('room_id', booking.room_id.id)
+                    ).exists()
+                    if room:
+                        vals['room_rate'] = self._rate_for(
+                            room,
+                            vals.get('pricing_type', booking.pricing_type),
+                        )
+                        break
+        result = super().write(vals)
+        if {
+            'room_id',
+            'planned_checkin_datetime',
+            'planned_checkout_datetime',
+            'state',
+        } & set(vals):
+            self._check_overlaps()
+        self._check_financial_values()
+        return result
+
+    @api.onchange('room_id', 'pricing_type')
+    def _onchange_room_or_pricing(self):
+        for booking in self:
+            if booking.room_id:
+                booking.room_rate = self._rate_for(booking.room_id, booking.pricing_type)
+
+    @api.depends(
+        'planned_checkin_datetime',
+        'planned_checkout_datetime',
+        'actual_checkin_datetime',
+        'actual_checkout_datetime',
+        'pricing_type',
+        'room_rate',
+        'service_line_ids.amount',
+        'amount_paid',
+    )
+    def _compute_amounts(self):
+        for booking in self:
+            start = booking.actual_checkin_datetime or booking.planned_checkin_datetime
+            end = booking.actual_checkout_datetime or booking.planned_checkout_datetime
+            units = 0.0
+            if start and end and end > start:
+                hours = (end - start).total_seconds() / 3600
+                if booking.pricing_type == 'hourly':
+                    units = math.ceil(hours)
+                else:
+                    units = math.ceil(hours / 24)
+            service_amount = sum(booking.service_line_ids.mapped('amount'))
+            room_amount = booking.room_rate * units
+            total = room_amount + service_amount
+            booking.billing_units = units
+            booking.room_amount = room_amount
+            booking.service_amount = service_amount
+            booking.total_amount = total
+            booking.balance_due = total - booking.amount_paid
+
+    @api.depends('payment_ids.amount', 'payment_ids.payment_type')
+    def _compute_payment_totals(self):
+        for booking in self:
+            booking.deposit = sum(
+                booking.payment_ids.filtered(
+                    lambda payment: payment.payment_type == 'deposit'
+                ).mapped('amount')
+            )
+            booking.amount_paid = sum(booking.payment_ids.mapped('amount'))
+
+    @api.constrains(
+        'room_id',
+        'planned_checkin_datetime',
+        'planned_checkout_datetime',
+        'actual_checkin_datetime',
+        'actual_checkout_datetime',
+        'state',
+    )
+    def _check_dates_and_overlap(self):
+        for booking in self:
+            if booking.planned_checkout_datetime <= booking.planned_checkin_datetime:
+                raise ValidationError(
+                    _('Thời điểm trả phòng dự kiến phải sau thời điểm nhận phòng.')
+                )
+            if (
+                booking.actual_checkin_datetime
+                and booking.actual_checkout_datetime
+                and booking.actual_checkout_datetime <= booking.actual_checkin_datetime
+            ):
+                raise ValidationError(
+                    _('Thời điểm trả phòng thực tế phải sau thời điểm nhận phòng thực tế.')
+                )
+        self._check_overlaps()
+
+    @api.constrains('room_rate')
+    def _check_room_rate(self):
+        for booking in self:
+            if booking.room_rate < 0:
+                raise ValidationError(_('Đơn giá áp dụng không được âm.'))
+
+    def _check_financial_values(self):
+        for booking in self:
+            if booking.deposit < 0 or booking.amount_paid < 0:
+                raise ValidationError(_('Tiền cọc và thanh toán không được âm.'))
+
+    @staticmethod
+    def _rate_for(room, pricing_type):
+        return room.price_per_hour if pricing_type == 'hourly' else room.price_per_night
+
+    def _lock_rooms(self):
+        room_ids = sorted(self.mapped('room_id').ids)
+        if room_ids:
+            self.env.cr.execute(
+                'SELECT id FROM homestay_room WHERE id IN %s FOR UPDATE',
+                [tuple(room_ids)],
+            )
+
+    def _check_overlaps(self):
+        for booking in self:
+            if not booking.room_id or booking.state not in self._holding_states:
+                continue
+            booking._lock_rooms()
+            overlap = self.search([
+                ('id', '!=', booking.id),
+                ('room_id', '=', booking.room_id.id),
+                ('state', 'in', self._holding_states),
+                ('planned_checkin_datetime', '<', booking.planned_checkout_datetime),
+                ('planned_checkout_datetime', '>', booking.planned_checkin_datetime),
+            ], limit=1)
+            if overlap:
+                raise ValidationError(
+                    _('Phòng đang được sử dụng hoặc đã có lượt thuê trong khoảng thời gian này.')
+                )
+
+    def _check_reception_or_manager(self):
+        if not (
+            self.env.user.has_group('homestay_booking.group_homestay_reception')
+            or self.env.user.has_group('homestay_booking.group_homestay_manager')
+        ):
+            raise AccessError(_('Bạn không có quyền thao tác phiếu thuê.'))
+
+    def _check_not_maintenance(self):
+        for booking in self:
+            if booking.room_id.state == 'maintenance':
+                raise ValidationError(_('Phòng bảo trì không thể nhận khách.'))
+
+    def _set_room_state(self, state):
+        for booking in self:
+            booking.room_id._set_operational_state(state)
+
+    def _transition(self, vals):
+        return super().write(vals)
+
+    def action_confirm(self):
+        self._check_reception_or_manager()
+        for booking in self:
+            if booking.state != 'draft':
+                raise UserError(_('Chỉ phiếu Nháp mới được xác nhận.'))
+            booking._check_not_maintenance()
+            booking._check_overlaps()
+            booking._transition({
+                'state': 'confirmed',
+            })
+        return True
+
+    def action_checkin(self):
+        self._check_reception_or_manager()
+        for booking in self:
+            if booking.state != 'confirmed':
+                raise UserError(_('Chỉ phiếu đã xác nhận mới được check-in.'))
+            booking._check_not_maintenance()
+            booking._check_overlaps()
+            if booking.room_id.state != 'available':
+                raise ValidationError(_('Phòng chưa sẵn sàng để nhận khách.'))
+            actual_checkin = fields.Datetime.now()
+            if booking.planned_checkout_datetime <= actual_checkin:
+                raise ValidationError(_('Thời gian trả phòng dự kiến đã qua.'))
+            booking._transition({
+                'state': 'checkin',
+                'actual_checkin_datetime': actual_checkin,
+            })
+            booking._set_room_state('occupied')
+        return True
+
+    def action_checkout(self):
+        self._check_reception_or_manager()
+        for booking in self:
+            if booking.state != 'checkin':
+                raise UserError(_('Chỉ phiếu đang lưu trú mới được checkout.'))
+            actual_checkout = fields.Datetime.now()
+            if actual_checkout <= booking.actual_checkin_datetime:
+                raise ValidationError(_('Thời điểm checkout phải sau check-in.'))
+            booking._transition({
+                'state': 'checkout',
+                'actual_checkout_datetime': actual_checkout,
+            })
+            booking._set_room_state('cleaning')
+        return True
+
+    def action_done(self):
+        self._check_reception_or_manager()
+        for booking in self:
+            if booking.state != 'checkout':
+                raise UserError(_('Phiếu chỉ được hoàn tất sau khi checkout.'))
+            if booking.room_id.state != 'available':
+                raise UserError(_('Phòng phải được xác nhận đã dọn sạch trước.'))
+            booking._transition({
+                'state': 'done',
+            })
+        return True
+
+    def action_cancel(self):
+        self._check_reception_or_manager()
+        for booking in self:
+            if booking.state not in ('draft', 'confirmed'):
+                raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
+            booking._transition({
+                'state': 'cancelled',
+            })
+        return True
+
+    def unlink(self):
+        self._check_reception_or_manager()
+        if any(booking.state not in ('draft', 'cancelled') for booking in self):
+            raise UserError(_('Chỉ được xóa phiếu Nháp hoặc Đã hủy.'))
+        return super().unlink()

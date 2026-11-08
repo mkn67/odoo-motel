@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="room_101" model="homestay.room">
+            <field name="code">101</field>
+            <field name="name">Phòng 101</field>
+            <field name="room_type">single</field>
+            <field name="price_per_hour">120000</field>
+            <field name="price_per_night">350000</field>
+        </record>
+        <record id="room_102" model="homestay.room">
+            <field name="code">102</field>
+            <field name="name">Phòng 102</field>
+            <field name="room_type">single</field>
+            <field name="price_per_hour">120000</field>
+            <field name="price_per_night">350000</field>
+        </record>
+        <record id="room_201" model="homestay.room">
+            <field name="code">201</field>
+            <field name="name">Phòng 201</field>
+            <field name="room_type">double</field>
+            <field name="price_per_hour">160000</field>
+            <field name="price_per_night">500000</field>
+        </record>
+        <record id="room_202" model="homestay.room">
+            <field name="code">202</field>
+            <field name="name">Phòng 202</field>
+            <field name="room_type">double</field>
+            <field name="price_per_hour">160000</field>
+            <field name="price_per_night">500000</field>
+        </record>
+        <record id="room_301" model="homestay.room">
+            <field name="code">301</field>
+            <field name="name">Phòng 301</field>
+            <field name="room_type">family</field>
+            <field name="price_per_hour">220000</field>
+            <field name="price_per_night">700000</field>
+        </record>
+        <record id="room_302" model="homestay.room">
+            <field name="code">302</field>
+            <field name="name">Phòng 302</field>
+            <field name="room_type">family</field>
+            <field name="price_per_hour">220000</field>
+            <field name="price_per_night">700000</field>
+        </record>
+    </data>
+</odoo>

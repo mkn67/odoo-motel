@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_room_list" model="ir.ui.view">
+        <field name="name">homestay.room.list</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <list string="Phòng" decoration-success="state == 'available'" decoration-danger="state == 'maintenance'" decoration-warning="state == 'cleaning'">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="room_type"/>
+                <field name="price_per_hour"/>
+                <field name="price_per_night"/>
+                <field name="state" widget="badge"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_homestay_room_form" model="ir.ui.view">
+        <field name="name">homestay.room.form</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <form string="Phòng">
+                <header>
+                    <button name="action_set_maintenance" type="object" string="Đưa vào bảo trì" class="btn-secondary" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+                    <button name="action_set_available" type="object" string="Xác nhận đã dọn" class="btn-primary" invisible="state in ('available', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="available,occupied,cleaning,maintenance" readonly="True"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="room_type"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="price_per_hour"/>
+                            <field name="price_per_night"/>
+                            <field name="currency_id" invisible="True"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ghi chú">
+                            <field name="note" placeholder="Thông tin cần lưu ý về phòng..."/>
+                        </page>
+                        <page string="Lịch sử phiếu thuê">
+                            <field name="booking_ids" readonly="True">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="guest_name"/>
+                                    <field name="planned_checkin_datetime"/>
+                                    <field name="planned_checkout_datetime"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_homestay_room_search" model="ir.ui.view">
+        <field name="name">homestay.room.search</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <search string="Tìm phòng">
+                <field name="code"/>
+                <field name="name"/>
+                <field name="room_type"/>
+                <field name="state"/>
+                <filter name="available" string="Sẵn sàng" domain="[('state', '=', 'available')]"/>
+                <filter name="occupied" string="Đang có khách" domain="[('state', '=', 'occupied')]"/>
+                <filter name="cleaning" string="Đang dọn" domain="[('state', '=', 'cleaning')]"/>
+                <filter name="maintenance" string="Bảo trì" domain="[('state', '=', 'maintenance')]"/>
+                <group string="Nhóm theo">
+                    <filter name="group_room_type" string="Loại phòng" context="{'group_by': 'room_type'}"/>
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_homestay_room" model="ir.actions.act_window">
+        <field name="name">Phòng</field>
+        <field name="res_model">homestay.room</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_homestay_room_search"/>
+    </record>
+
+    <record id="action_homestay_housekeeping" model="ir.actions.act_window">
+        <field name="name">Buồng phòng</field>
+        <field name="res_model">homestay.room</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'cleaning')]</field>
+        <field name="search_view_id" ref="view_homestay_room_search"/>
+    </record>
+</odoo>

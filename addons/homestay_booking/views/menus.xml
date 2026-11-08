@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_homestay_root" name="Quản Lý Nhà Nghỉ" sequence="10" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_operations" name="Vận hành" parent="menu_homestay_root" sequence="10" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_rooms" name="Quản lý phòng" parent="menu_homestay_operations" action="action_homestay_room" sequence="10" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_bookings" name="Phiếu thuê" parent="menu_homestay_operations" action="action_homestay_booking" sequence="20" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_housekeeping" name="Buồng phòng" parent="menu_homestay_operations" action="action_homestay_housekeeping" sequence="30" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+</odoo>
