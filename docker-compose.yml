@@ -3,19 +3,24 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+
     environment:
-      HOST: ep-cool-darkness-aohcxoiq.c-2.ap-southeast-1.aws.neon.tech
-      PORT: 5432
-      USER: neondb_owner
-      PASSWORD: npg_q8A0YlCSEoeK
+      HOST: ${NEON_DB_HOST}
+      PORT: "5432"
+      USER: ${NEON_DB_USER}
+      PASSWORD: ${NEON_DB_PASSWORD}
       PGSSLMODE: require
-    command: >-
-      odoo
-      --database=neondb
-      --init=base,homestay_booking
-      --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
+
+    command:
+      - odoo
+      - --database=neondb
+      - --db-filter=^neondb$
+      - --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons
+      - --max-cron-threads=0
+
     ports:
       - "8069:8069"
+
     volumes:
       - odoo-data:/var/lib/odoo
       - ./addons:/mnt/extra-addons:ro,Z
