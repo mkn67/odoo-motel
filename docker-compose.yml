@@ -5,10 +5,10 @@ services:
       dockerfile: Dockerfile
 
     environment:
-      HOST: ${NEON_DB_HOST}
-      PORT: "5432"
-      USER: ${NEON_DB_USER}
-      PASSWORD: ${NEON_DB_PASSWORD}
+      HOST: ${NEON_DB_HOST:-${DB_HOST}}
+      PORT: ${NEON_DB_PORT:-${DB_PORT:-5432}}
+      USER: ${NEON_DB_USER:-${DB_USER}}
+      PASSWORD: ${NEON_DB_PASSWORD:-${DB_PASSWORD}}
       PGSSLMODE: require
 
     command:
