@@ -1,0 +1,18 @@
+<odoo>
+    <record id="res_config_settings_view_form_homestay_website" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.homestay.website</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app string="Đặt phòng trực tuyến" name="homestay_website_booking" groups="base.group_system">
+                    <block title="Thanh toán tiền cọc">
+                        <setting string="Thông tin chuyển khoản" help="Nhập ngân hàng, số tài khoản và chủ tài khoản. Để trống sẽ tạm ngừng nhận yêu cầu trên website.">
+                            <field name="homestay_bank_details" placeholder="Ngân hàng, số tài khoản, chủ tài khoản"/>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>

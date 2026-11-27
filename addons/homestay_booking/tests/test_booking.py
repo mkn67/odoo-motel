@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests.common import TransactionCase
 
 
@@ -105,5 +105,12 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(booking.state, 'checkout')
         self.assertEqual(booking.room_id.state, 'cleaning')
         booking.room_id.action_set_available()
+        with self.assertRaises(UserError):
+            booking.action_done()
+        self.assertEqual(booking.state, 'checkout')
+        booking.payment_ids = [(0, 0, {
+            'payment_type': 'payment',
+            'amount': booking.balance_due,
+        })]
         booking.action_done()
         self.assertEqual(booking.state, 'done')

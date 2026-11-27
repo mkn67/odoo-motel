@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_booking_confirmation" model="ir.actions.report">
+        <field name="name">Phiếu xác nhận thuê phòng</field>
+        <field name="model">homestay.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">homestay_booking.report_booking_confirmation</field>
+        <field name="report_file">homestay_booking.report_booking_confirmation</field>
+    </record>
+    <template id="report_booking_confirmation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2>Phiếu xác nhận thuê phòng</h2>
+                        <p>Mã phiếu: <span t-field="o.name"/></p>
+                        <p>Khách lưu trú: <span t-field="o.guest_name"/></p>
+                        <p>Phòng: <span t-field="o.room_id"/></p>
+                        <p>Nhận phòng dự kiến: <span t-field="o.planned_checkin_datetime"/></p>
+                        <p>Trả phòng dự kiến: <span t-field="o.planned_checkout_datetime"/></p>
+                        <p>Tiền cọc đã nhận: <span t-field="o.deposit"/></p>
+                        <p>Trạng thái: <span t-field="o.state"/></p>
+                        <t t-set="qr_url" t-value="o.get_base_url() + '/homestay/booking/qr/' + o.qr_token"/>
+                        <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=220&amp;height=220' % qr_url" alt="QR tra cứu phiếu thuê"/>
+                        <p>Vui lòng xuất trình mã QR khi nhận phòng.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

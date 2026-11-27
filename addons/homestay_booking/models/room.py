@@ -15,9 +15,9 @@ class HomestayRoom(models.Model):
     name = fields.Char(string='Tên phòng', required=True)
     room_type = fields.Selection(
         [
-            ('single', 'Single'),
-            ('double', 'Double'),
-            ('family', 'Family'),
+            ('single', 'Phòng đơn'),
+            ('double', 'Phòng đôi'),
+            ('family', 'Phòng gia đình'),
         ],
         string='Loại phòng',
         required=True,
@@ -38,6 +38,7 @@ class HomestayRoom(models.Model):
     state = fields.Selection(
         [
             ('available', 'Sẵn sàng'),
+            ('reserved', 'Đã đặt'),
             ('occupied', 'Đang có khách'),
             ('cleaning', 'Đang dọn'),
             ('maintenance', 'Bảo trì'),
@@ -46,6 +47,12 @@ class HomestayRoom(models.Model):
         required=True,
         default='available',
         index=True,
+    )
+    price_per_day = fields.Monetary(
+        string='Giá theo ngày',
+        required=False,
+        currency_field='currency_id',
+        default=0,
     )
     note = fields.Text(string='Ghi chú')
     active = fields.Boolean(default=True)
@@ -68,10 +75,10 @@ class HomestayRoom(models.Model):
         string='Lịch sử phiếu thuê',
     )
 
-    @api.constrains('price_per_night', 'price_per_hour')
+    @api.constrains('price_per_night', 'price_per_hour', 'price_per_day')
     def _check_prices(self):
         for room in self:
-            if room.price_per_night < 0 or room.price_per_hour < 0:
+            if room.price_per_night < 0 or room.price_per_hour < 0 or room.price_per_day < 0:
                 raise ValidationError(_('Giá thuê không được âm.'))
 
     def _check_manager(self):
@@ -93,7 +100,7 @@ class HomestayRoom(models.Model):
         ])
 
     def _set_operational_state(self, state):
-        if state in ('available', 'cleaning') and any(
+        if state in ('available', 'cleaning', 'reserved') and any(
             room.state == 'maintenance' for room in self
         ):
             raise ValidationError(_('Phòng bảo trì không thể nhận trạng thái này.'))
@@ -110,6 +117,7 @@ class HomestayRoom(models.Model):
             'room_type',
             'price_per_night',
             'price_per_hour',
+            'price_per_day',
             'company_id',
         }
         if configuration_fields.intersection(vals):

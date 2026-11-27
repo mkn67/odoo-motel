@@ -24,6 +24,7 @@
         <field name="arch" type="xml">
             <form string="Phiếu thuê">
                 <header>
+                    <button name="action_print_confirmation" type="object" string="In phiếu xác nhận" invisible="state == 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary" invisible="state != 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkin" type="object" string="Check-in" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Checkout" class="btn-primary" invisible="state != 'checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
@@ -41,6 +42,7 @@
                             <field name="guest_name" readonly="state in ('done', 'cancelled')"/>
                             <field name="partner_id" readonly="state in ('done', 'cancelled')"/>
                             <field name="guest_phone" readonly="state in ('done', 'cancelled')"/>
+                            <field name="guest_id_card" readonly="state in ('done', 'cancelled')"/>
                         </group>
                         <group string="Phòng thuê">
                             <field name="room_id" readonly="state in ('checkin', 'checkout', 'done', 'cancelled')"/>
@@ -61,6 +63,7 @@
                             <field name="service_line_ids" readonly="state in ('done', 'cancelled')">
                                 <list editable="bottom">
                                     <field name="currency_id" column_invisible="True"/>
+                                    <field name="service_id" optional="show"/>
                                     <field name="name"/>
                                     <field name="quantity"/>
                                     <field name="unit_price"/>

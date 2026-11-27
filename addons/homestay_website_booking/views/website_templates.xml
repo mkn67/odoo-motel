@@ -1,0 +1,63 @@
+<odoo>
+    <record id="menu_website_booking" model="website.menu">
+        <field name="name">Đặt phòng</field>
+        <field name="url">/dat-phong</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">60</field>
+    </record>
+    <template id="search_page" name="Tìm phòng">
+        <t t-call="website.layout">
+            <div id="wrap" class="container py-5">
+                <h1>Đặt phòng</h1>
+                <p>Chọn thời gian và loại hình thuê để tìm phòng. Giờ hiển thị theo giờ Việt Nam.</p>
+                <form action="/dat-phong" method="get" class="row g-3 mb-4">
+                    <div class="col-md-4"><label class="form-label" for="start">Nhận phòng</label><input id="start" name="start" type="datetime-local" class="form-control" required="required" t-att-value="start"/></div>
+                    <div class="col-md-4"><label class="form-label" for="end">Trả phòng</label><input id="end" name="end" type="datetime-local" class="form-control" required="required" t-att-value="end"/></div>
+                    <div class="col-md-3"><label class="form-label" for="pricing_type">Hình thức thuê</label><select id="pricing_type" name="pricing_type" class="form-select"><option value="overnight" t-att-selected="pricing_type == 'overnight'">Qua đêm</option><option value="hourly" t-att-selected="pricing_type == 'hourly'">Theo giờ</option></select></div>
+                    <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary" type="submit">Tìm</button></div>
+                </form>
+                <div t-if="error" class="alert alert-danger" t-esc="error"/>
+                <t t-if="rooms is not None">
+                    <h2>Phòng phù hợp</h2>
+                    <p>Danh sách dựa trên các lịch đã xác nhận. Yêu cầu mới chỉ giữ phòng sau khi lễ tân xác nhận.</p>
+                    <p t-if="not rooms">Không có phòng phù hợp trong thời gian này.</p>
+                    <div class="row g-3">
+                        <div t-foreach="rooms" t-as="room" class="col-md-6">
+                            <div class="card h-100"><div class="card-body">
+                                <h3 class="h5"><span t-field="room.name"/> (<span t-field="room.code"/>)</h3>
+                                <p>Giá: <span t-if="pricing_type == 'hourly'" t-field="room.price_per_hour"/><span t-else="" t-field="room.price_per_night"/> / <t t-if="pricing_type == 'hourly'">giờ</t><t t-else="">đêm</t></p>
+                                <form action="/dat-phong/gui" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="room_id" t-att-value="room.id"/>
+                                    <input type="hidden" name="start" t-att-value="start"/>
+                                    <input type="hidden" name="end" t-att-value="end"/>
+                                    <input type="hidden" name="pricing_type" t-att-value="pricing_type"/>
+                                    <label class="form-label">Họ và tên <input class="form-control" type="text" name="guest_name" maxlength="100" required="required"/></label>
+                                    <label class="form-label">Số điện thoại <input class="form-control" type="tel" name="guest_phone" maxlength="30" required="required"/></label>
+                                    <p>Tiền cọc đề nghị: 30% tiền phòng. Lễ tân xác nhận sau khi kiểm tra chuyển khoản và tình trạng phòng.</p>
+                                    <button class="btn btn-primary" type="submit">Gửi yêu cầu đặt phòng</button>
+                                </form>
+                            </div></div>
+                        </div>
+                    </div>
+                </t>
+            </div>
+        </t>
+    </template>
+    <template id="message_page" name="Kết quả đặt phòng">
+        <t t-call="website.layout"><div id="wrap" class="container py-5">
+            <t t-if="error"><h1>Chưa thể gửi yêu cầu</h1><div class="alert alert-danger" t-esc="error"/><a href="/dat-phong">Tìm lại phòng</a></t>
+            <t t-if="booking">
+                <h1>Đã nhận yêu cầu đặt phòng</h1>
+                <div class="alert alert-warning">Yêu cầu chưa được xác nhận và chưa giữ phòng. Lễ tân sẽ kiểm tra phòng và khoản chuyển khoản trước khi xác nhận.</div>
+                <p>Mã yêu cầu và nội dung chuyển khoản: <strong t-field="booking.name"/></p>
+                <p>Phòng: <span t-field="booking.room_id.name"/></p>
+                <p>Tổng tiền phòng dự kiến: <strong t-field="booking.room_amount"/></p>
+                <p>Tiền cọc đề nghị: <strong t-field="booking.website_deposit_amount"/></p>
+                <p>Thông tin chuyển khoản:</p><p style="white-space: pre-line" t-esc="bank_details"/>
+                <p>Vui lòng lưu mã yêu cầu và liên hệ lễ tân kiểm tra phòng trước khi chuyển khoản. Số tiền cọc chỉ được ghi nhận sau khi lễ tân đối soát.</p>
+                <a href="/dat-phong">Tìm phòng khác</a>
+            </t>
+        </div></t>
+    </template>
+</odoo>

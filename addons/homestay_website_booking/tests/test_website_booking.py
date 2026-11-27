@@ -1,0 +1,49 @@
+from datetime import datetime, timedelta
+
+import pytz
+from lxml import html
+
+from odoo.tests import HttpCase, tagged
+
+
+@tagged('-at_install', 'post_install')
+class TestWebsiteBooking(HttpCase):
+    def test_website_request_and_deposit_are_not_automatically_confirmed(self):
+        self.env['ir.config_parameter'].sudo().set_param(
+            'homestay_website_booking.bank_details', 'Ngân hàng thử nghiệm - 123456')
+        room = self.env['homestay.room'].sudo().create({
+            'name': 'Phòng website kiểm thử', 'code': 'WEB-TEST',
+            'price_per_hour': 100000, 'price_per_night': 300000,
+            'company_id': self.env.company.id,
+        })
+        local = pytz.timezone('Asia/Ho_Chi_Minh')
+        start = datetime.now(local).replace(second=0, microsecond=0) + timedelta(days=10)
+        end = start + timedelta(hours=4)
+        params = {'start': start.strftime('%Y-%m-%dT%H:%M'),
+                  'end': end.strftime('%Y-%m-%dT%H:%M'), 'pricing_type': 'hourly'}
+        page = self.url_open('/dat-phong', params=params)
+        self.assertEqual(page.status_code, 200)
+        document = html.fromstring(page.content)
+        form = document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id)
+        self.assertTrue(form)
+        data = {field.get('name'): field.get('value') for field in form[0].xpath('.//input[@type="hidden"]')}
+        data.update({'guest_name': 'Khách website', 'guest_phone': '0900000000'})
+        result = self.url_open('/dat-phong/gui', data=data)
+        self.assertEqual(result.status_code, 200)
+        self.assertIn('Đã nhận yêu cầu đặt phòng', result.text)
+        booking = self.env['homestay.booking'].sudo().search([
+            ('guest_name', '=', 'Khách website'), ('room_id', '=', room.id),
+        ], limit=1)
+        self.assertTrue(booking)
+        self.assertEqual(booking.state, 'draft')
+        self.assertEqual(booking.website_deposit_amount, 120000)
+        self.assertFalse(booking.payment_ids)
+        booking.action_confirm()
+        page = self.url_open('/dat-phong', params=params)
+        document = html.fromstring(page.content)
+        self.assertFalse(document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id))
+        duplicate = self.url_open('/dat-phong/gui', data=data)
+        self.assertIn('Phòng không còn phù hợp', duplicate.text)
+        self.assertEqual(self.env['homestay.booking'].sudo().search_count([
+            ('guest_name', '=', 'Khách website'), ('room_id', '=', room.id),
+        ]), 1)

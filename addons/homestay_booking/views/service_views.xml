@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_service_list" model="ir.ui.view">
+        <field name="name">homestay.service.list</field>
+        <field name="model">homestay.service</field>
+        <field name="arch" type="xml">
+            <list string="Danh mục dịch vụ" editable="top">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="unit_price"/>
+                <field name="uom_name"/>
+                <field name="active" column_invisible="True"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_homestay_service_form" model="ir.ui.view">
+        <field name="name">homestay.service.form</field>
+        <field name="model">homestay.service</field>
+        <field name="arch" type="xml">
+            <form string="Dịch vụ">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="uom_name"/>
+                            <field name="active"/>
+                        </group>
+                        <group>
+                            <field name="unit_price"/>
+                            <field name="currency_id" invisible="True"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Ghi chú">
+                            <field name="note" placeholder="Mô tả dịch vụ..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_homestay_service" model="ir.actions.act_window">
+        <field name="name">Danh mục dịch vụ</field>
+        <field name="res_model">homestay.service</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>
