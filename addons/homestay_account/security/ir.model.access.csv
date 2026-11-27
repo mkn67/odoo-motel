@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+booking_accountant,booking accountant,homestay_booking.model_homestay_booking,homestay_booking.group_homestay_accountant,1,1,0,0
+room_accountant,room accountant,homestay_booking.model_homestay_room,homestay_booking.group_homestay_accountant,1,0,0,0
+service_accountant,service accountant,homestay_booking.model_homestay_service,homestay_booking.group_homestay_accountant,1,0,0,0
+service_line_accountant,service line accountant,homestay_booking.model_homestay_service_line,homestay_booking.group_homestay_accountant,1,0,0,0
+payment_accountant,payment accountant,homestay_booking.model_homestay_payment,homestay_booking.group_homestay_accountant,1,0,0,0

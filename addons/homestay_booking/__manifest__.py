@@ -15,6 +15,7 @@
         'views/booking_views.xml',
         'report/booking_confirmation.xml',
         'views/menus.xml',
+        'views/qr_scanner.xml',
     ],
     'demo': [
         'demo/demo.xml',

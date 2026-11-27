@@ -57,3 +57,13 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     .booking-search button { width: 100%; }
     .booking-page .booking-hero { padding-top: 56px; }
 }
+
+/* The stock Odoo footer uses white headings and copyright text for a dark theme. */
+#wrapwrap footer #footer h1, #wrapwrap footer #footer h2,
+#wrapwrap footer #footer h3, #wrapwrap footer #footer h4,
+#wrapwrap footer #footer h5, #wrapwrap footer #footer h6 {
+    color: #294a3e !important;
+}
+#wrapwrap footer .o_footer_copyright,
+#wrapwrap footer .o_footer_copyright span,
+#wrapwrap footer .o_footer_copyright p { color: #36554b !important; }

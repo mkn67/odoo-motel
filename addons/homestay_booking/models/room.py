@@ -155,6 +155,10 @@ class HomestayRoom(models.Model):
             if room._active_checkin_exists():
                 raise ValidationError(_('Không thể hoàn tất dọn phòng khi vẫn có khách.'))
             room._set_operational_state('available')
+            self.env['homestay.booking'].search([
+                ('room_id', '=', room.id), ('state', '=', 'checkout'),
+                ('housekeeping_done', '=', False),
+            ]).sudo().write({'housekeeping_done': True})
         return True
 
     def unlink(self):

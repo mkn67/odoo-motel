@@ -11,6 +11,8 @@ class TestWebsiteBooking(HttpCase):
     def test_website_request_and_deposit_are_not_automatically_confirmed(self):
         self.env['ir.config_parameter'].sudo().set_param(
             'homestay_website_booking.bank_details', 'Ngân hàng thử nghiệm - 123456')
+        self.env.ref('base.user_admin').password = 'test_booking_password'
+        self.authenticate('admin', 'test_booking_password')
         room = self.env['homestay.room'].sudo().create({
             'name': 'Phòng website kiểm thử', 'code': 'WEB-TEST',
             'price_per_hour': 100000, 'price_per_night': 300000,

@@ -56,6 +56,7 @@
                         <field name="planned_checkout_datetime" readonly="state in ('done', 'cancelled')"/>
                         <field name="actual_checkin_datetime" readonly="True"/>
                         <field name="actual_checkout_datetime" readonly="True"/>
+                        <field name="housekeeping_done" readonly="True"/>
                         <field name="billing_units" readonly="True"/>
                     </group>
                     <notebook>

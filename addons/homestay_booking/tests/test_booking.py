@@ -114,3 +114,36 @@ class TestHomestayBooking(TransactionCase):
         })]
         booking.action_done()
         self.assertEqual(booking.state, 'done')
+
+    def test_future_confirmation_does_not_change_occupied_room(self):
+        first = self._booking()
+        first.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            first.action_checkin()
+        later = self._booking(start=self.end + timedelta(hours=1),
+                              end=self.end + timedelta(hours=3))
+        later.action_confirm()
+        self.assertEqual(self.room.state, 'occupied')
+        with patch.object(fields.Datetime, 'now', return_value=self.end + timedelta(hours=1)):
+            with self.assertRaises(ValidationError):
+                later.action_checkin()
+
+    def test_late_hourly_checkout_is_not_charged_twice(self):
+        booking = self._booking(start=self.start, end=self.start + timedelta(hours=2))
+        booking.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            booking.action_checkin()
+        with patch.object(fields.Datetime, 'now', return_value=self.start + timedelta(hours=3)):
+            booking.action_checkout()
+        self.assertEqual(booking.room_amount, 300000)
+        self.assertFalse(booking.service_line_ids)
+
+    def test_early_checkin_does_not_overlap_another_reservation(self):
+        first = self._booking(start=self.start, end=self.start + timedelta(hours=2))
+        first.action_confirm()
+        later = self._booking(start=self.start + timedelta(hours=3),
+                              end=self.start + timedelta(hours=5))
+        later.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=self.start + timedelta(hours=1)):
+            with self.assertRaises(ValidationError):
+                later.action_checkin()

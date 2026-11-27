@@ -131,6 +131,7 @@ class HomestayBooking(models.Model):
         default='draft',
         index=True,
     )
+    housekeeping_done = fields.Boolean(string='Đã xác nhận dọn phòng', copy=False, readonly=True)
     note = fields.Text(string='Ghi chú')
     company_id = fields.Many2one(
         'res.company',
@@ -175,6 +176,11 @@ class HomestayBooking(models.Model):
         return self.env.ref('homestay_booking.action_report_booking_confirmation').report_action(self)
 
     def write(self, vals):
+        if 'housekeeping_done' in vals and not (
+            self.env.user.has_group('homestay_booking.group_homestay_housekeeping')
+            or self.env.user.has_group('homestay_booking.group_homestay_manager')
+        ):
+            raise AccessError(_('Chỉ buồng phòng hoặc quản lý được xác nhận đã dọn.'))
         if 'state' in vals and any(booking.state != vals['state'] for booking in self):
             raise ValidationError(_('Hãy dùng nút nghiệp vụ để chuyển trạng thái phiếu thuê.'))
         protected = {
@@ -306,6 +312,12 @@ class HomestayBooking(models.Model):
                 )
         self._check_overlaps()
 
+    @api.constrains('company_id', 'room_id')
+    def _check_room_company(self):
+        for booking in self:
+            if booking.room_id and booking.room_id.company_id != booking.company_id:
+                raise ValidationError(_('Phòng và phiếu thuê phải thuộc cùng công ty.'))
+
     @api.constrains('room_rate')
     def _check_room_rate(self):
         for booking in self:
@@ -330,7 +342,7 @@ class HomestayBooking(models.Model):
         room_ids = sorted(self.mapped('room_id').ids)
         if room_ids:
             self.env.cr.execute(
-                'SELECT id FROM homestay_room WHERE id IN %s FOR UPDATE',
+                'UPDATE homestay_room SET id = id WHERE id IN %s RETURNING id',
                 [tuple(room_ids)],
             )
 
@@ -376,11 +388,10 @@ class HomestayBooking(models.Model):
             if booking.state != 'draft':
                 raise UserError(_('Chỉ phiếu Nháp mới được xác nhận.'))
             booking._check_not_maintenance()
-            booking._check_overlaps()
+            booking._lock_rooms()
             booking._transition({
                 'state': 'confirmed',
             })
-            booking._set_room_state('reserved')
         return True
 
     def action_checkin(self):
@@ -388,13 +399,25 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state != 'confirmed':
                 raise UserError(_('Chỉ phiếu đã xác nhận mới được check-in.'))
+            booking._lock_rooms()
             booking._check_not_maintenance()
             booking._check_overlaps()
+            if booking.room_id._active_checkin_exists():
+                raise ValidationError(_('Phòng vẫn có khách chưa trả phòng.'))
             if booking.room_id.state not in ('available', 'reserved'):
                 raise ValidationError(_('Phòng chưa sẵn sàng để nhận khách.'))
             actual_checkin = fields.Datetime.now()
             if booking.planned_checkout_datetime <= actual_checkin:
                 raise ValidationError(_('Thời gian trả phòng dự kiến đã qua.'))
+            if actual_checkin < booking.planned_checkin_datetime:
+                conflict = self.search([
+                    ('id', '!=', booking.id), ('room_id', '=', booking.room_id.id),
+                    ('state', 'in', booking._holding_states),
+                    ('planned_checkin_datetime', '<', booking.planned_checkin_datetime),
+                    ('planned_checkout_datetime', '>', actual_checkin),
+                ], limit=1)
+                if conflict:
+                    raise ValidationError(_('Không thể nhận phòng sớm do trùng lịch thuê khác.'))
             booking._transition({
                 'state': 'checkin',
                 'actual_checkin_datetime': actual_checkin,
@@ -410,17 +433,6 @@ class HomestayBooking(models.Model):
             actual_checkout = fields.Datetime.now()
             if actual_checkout <= booking.actual_checkin_datetime:
                 raise ValidationError(_('Thời điểm checkout phải sau check-in.'))
-            # Phụ thu trả phòng trễ
-            if booking.planned_checkout_datetime and actual_checkout > booking.planned_checkout_datetime:
-                late_seconds = (actual_checkout - booking.planned_checkout_datetime).total_seconds()
-                late_hours = math.ceil(late_seconds / 3600)
-                if late_hours > 0 and booking.room_id.price_per_hour > 0:
-                    self.env['homestay.service.line'].sudo().create({
-                        'booking_id': booking.id,
-                        'name': _('Phụ thu trả phòng trễ (%d giờ)') % late_hours,
-                        'quantity': late_hours,
-                        'unit_price': booking.room_id.price_per_hour,
-                    })
             booking._transition({
                 'state': 'checkout',
                 'actual_checkout_datetime': actual_checkout,
@@ -433,7 +445,7 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state != 'checkout':
                 raise UserError(_('Phiếu chỉ được hoàn tất sau khi checkout.'))
-            if booking.room_id.state != 'available':
+            if not booking.housekeeping_done:
                 raise UserError(_('Phòng phải được xác nhận đã dọn sạch trước.'))
             if booking.currency_id.compare_amounts(booking.balance_due, 0) > 0:
                 raise UserError(_('Phiếu còn thiếu tiền. Hãy ghi nhận thanh toán trước khi hoàn tất.'))
@@ -447,9 +459,6 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state not in ('draft', 'confirmed'):
                 raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
-            # Nếu phòng đang "reserved" do phiếu này, trả lại available
-            if booking.state == 'confirmed' and booking.room_id.state == 'reserved':
-                booking.room_id._set_operational_state('available')
             booking._transition({
                 'state': 'cancelled',
             })

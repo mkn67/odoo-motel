@@ -31,10 +31,14 @@ def _available_rooms(start, end):
         ('planned_checkin_datetime', '<', end),
         ('planned_checkout_datetime', '>', start),
     ])
+    overdue = request.env['homestay.booking'].sudo().search([
+        ('company_id', '=', company.id), ('state', '=', 'checkin'),
+        ('planned_checkout_datetime', '<=', fields.Datetime.now()),
+    ])
     return request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('state', '!=', 'maintenance'),
-        ('id', 'not in', bookings.room_id.ids),
+        ('id', 'not in', (bookings | overdue).room_id.ids),
     ], order='code')
 
 
@@ -73,8 +77,6 @@ class WebsiteBooking(http.Controller):
                 raise ValueError('Phòng không hợp lệ.')
             bank_details = request.env['ir.config_parameter'].sudo().get_param(
                 'homestay_website_booking.bank_details', '').strip()
-            if not bank_details:
-                raise ValueError('Chưa thể nhận đặt phòng trực tuyến. Vui lòng liên hệ nhà nghỉ.')
             room = _available_rooms(begin, finish).filtered(lambda item: item.id == int(room_id))
             if not room:
                 raise ValueError('Phòng không còn phù hợp. Vui lòng tìm lại phòng trống.')
@@ -97,6 +99,19 @@ class WebsiteBooking(http.Controller):
             booking.website_deposit_amount = booking.currency_id.round(
                 booking.room_amount * (0.30 if payment_choice == 'deposit' else 1.0)
             )
+            group = request.env.ref('homestay_booking.group_homestay_reception')
+            receptionists = group.sudo().users.filtered(
+                lambda user: user.active and company in user.company_ids
+            ).sorted(key=lambda user: user.id)
+            if receptionists:
+                request.env['mail.activity'].sudo().create({
+                    'activity_type_id': request.env.ref('mail.mail_activity_data_todo').id,
+                    'res_model_id': request.env['ir.model']._get_id('homestay.booking'),
+                    'res_id': booking.id,
+                    'user_id': receptionists[0].id,
+                    'summary': 'Kiểm tra yêu cầu đặt phòng %s' % booking.name,
+                    'note': 'Kiểm tra phòng và liên hệ khách trước khi hướng dẫn chuyển khoản.',
+                })
             request.session['homestay_last_booking_id'] = booking.id
             return request.redirect('/dat-phong/hoan-tat')
         except ValueError as exc:
