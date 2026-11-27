@@ -1,5 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="view_homestay_room_kanban" model="ir.ui.view">
+        <field name="name">homestay.room.kanban</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <kanban class="o_homestay_rooms">
+                <field name="code"/><field name="name"/><field name="room_type"/>
+                <field name="state"/><field name="price_per_hour"/><field name="price_per_night"/><field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="hp-room-card">
+                            <div class="hp-room-top"><span>PHÒNG <field name="code"/></span><field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/></div>
+                            <h3><field name="name"/></h3>
+                            <p><field name="room_type"/></p>
+                            <div class="hp-room-prices"><div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div><div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
     <record id="view_homestay_room_list" model="ir.ui.view">
         <field name="name">homestay.room.list</field>
         <field name="model">homestay.room</field>
@@ -91,7 +111,7 @@
     <record id="action_homestay_room" model="ir.actions.act_window">
         <field name="name">Phòng</field>
         <field name="res_model">homestay.room</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_homestay_room_search"/>
     </record>
 

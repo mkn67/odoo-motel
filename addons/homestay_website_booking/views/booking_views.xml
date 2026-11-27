@@ -6,6 +6,7 @@
         <field name="arch" type="xml">
             <field name="deposit" position="before">
                 <field name="website_request" invisible="not website_request"/>
+                <field name="website_payment_choice" invisible="not website_request"/>
                 <field name="website_deposit_amount" invisible="not website_request"/>
             </field>
         </field>

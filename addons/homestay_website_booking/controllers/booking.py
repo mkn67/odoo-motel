@@ -1,4 +1,5 @@
 from datetime import datetime
+from urllib.parse import urlencode
 
 import pytz
 
@@ -40,8 +41,13 @@ def _available_rooms(start, end):
 class WebsiteBooking(http.Controller):
     @http.route('/dat-phong', type='http', auth='public', website=True, sitemap=True)
     def search(self, start='', end='', pricing_type='overnight', **kwargs):
+        return_url = '/dat-phong?' + urlencode({
+            'start': start, 'end': end, 'pricing_type': pricing_type,
+        })
         values = {'start': start, 'end': end, 'pricing_type': pricing_type,
-                  'rooms': None, 'error': None}
+                  'rooms': None, 'error': None,
+                  'login_url': '/web/login?' + urlencode({'redirect': return_url}),
+                  'signup_url': '/web/signup?' + urlencode({'redirect': return_url})}
         if start or end:
             try:
                 if pricing_type not in ('hourly', 'overnight'):
@@ -52,12 +58,14 @@ class WebsiteBooking(http.Controller):
                 values['error'] = str(exc)
         return request.render('homestay_website_booking.search_page', values)
 
-    @http.route('/dat-phong/gui', type='http', auth='public', website=True, methods=['POST'], csrf=True)
-    def submit(self, room_id='', start='', end='', pricing_type='', guest_name='', guest_phone='', **kwargs):
+    @http.route('/dat-phong/gui', type='http', auth='user', website=True, methods=['POST'], csrf=True)
+    def submit(self, room_id='', start='', end='', pricing_type='', guest_name='', guest_phone='', payment_choice='deposit', **kwargs):
         try:
             begin, finish = _parse_period(start, end)
             if pricing_type not in ('hourly', 'overnight'):
                 raise ValueError('Hình thức thuê không hợp lệ.')
+            if payment_choice not in ('deposit', 'full'):
+                raise ValueError('Phương án thanh toán không hợp lệ.')
             guest_name, guest_phone = guest_name.strip(), guest_phone.strip()
             if not guest_name or len(guest_name) > 100 or not guest_phone or len(guest_phone) > 30:
                 raise ValueError('Vui lòng nhập họ tên và số điện thoại hợp lệ.')
@@ -77,14 +85,18 @@ class WebsiteBooking(http.Controller):
             booking = request.env['homestay.booking'].sudo().with_company(company).create({
                 'guest_name': guest_name,
                 'guest_phone': guest_phone,
+                'partner_id': request.env.user.partner_id.id,
                 'room_id': room.id,
                 'planned_checkin_datetime': begin,
                 'planned_checkout_datetime': finish,
                 'pricing_type': pricing_type,
                 'company_id': company.id,
                 'website_request': True,
+                'website_payment_choice': payment_choice,
             })
-            booking.website_deposit_amount = booking.currency_id.round(booking.room_amount * 0.30)
+            booking.website_deposit_amount = booking.currency_id.round(
+                booking.room_amount * (0.30 if payment_choice == 'deposit' else 1.0)
+            )
             request.session['homestay_last_booking_id'] = booking.id
             return request.redirect('/dat-phong/hoan-tat')
         except ValueError as exc:
@@ -92,11 +104,22 @@ class WebsiteBooking(http.Controller):
                 'error': str(exc), 'booking': None, 'bank_details': None,
             })
 
-    @http.route('/dat-phong/hoan-tat', type='http', auth='public', website=True, sitemap=False)
+    @http.route('/dat-phong/cua-toi', type='http', auth='user', website=True, sitemap=False)
+    def my_bookings(self, **kwargs):
+        bookings = request.env['homestay.booking'].sudo().search([
+            ('partner_id', '=', request.env.user.partner_id.id),
+            ('website_request', '=', True),
+            ('company_id', '=', request.website.company_id.id),
+        ], order='id desc')
+        return request.render('homestay_website_booking.my_bookings_page', {'bookings': bookings})
+
+    @http.route('/dat-phong/hoan-tat', type='http', auth='user', website=True, sitemap=False)
     def complete(self, **kwargs):
         booking_id = request.session.get('homestay_last_booking_id')
         booking = request.env['homestay.booking'].sudo().browse(booking_id).exists() if booking_id else None
-        if not booking or not booking.website_request or booking.company_id != request.website.company_id:
+        if (not booking or not booking.website_request
+                or booking.company_id != request.website.company_id
+                or booking.partner_id != request.env.user.partner_id):
             return request.redirect('/dat-phong')
         bank_details = request.env['ir.config_parameter'].sudo().get_param(
             'homestay_website_booking.bank_details', '')
