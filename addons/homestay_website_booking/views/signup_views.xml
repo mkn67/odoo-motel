@@ -1,0 +1,12 @@
+<odoo>
+    <template id="signup_phone" inherit_id="auth_signup.signup" name="Số điện thoại đăng ký">
+        <xpath expr="//t[@t-call='auth_signup.fields']" position="after">
+            <div class="mb-3" t-if="not token">
+                <label for="homestay_signup_phone">Số điện thoại</label>
+                <input type="tel" id="homestay_signup_phone" name="phone"
+                       class="form-control" required="required" maxlength="30"
+                       t-att-value="request.params.get('phone', '')" autocomplete="tel"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

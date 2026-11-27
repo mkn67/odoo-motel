@@ -1,0 +1,59 @@
+/* A calm palette across the guest website, including Odoo's login screen. */
+#wrapwrap {
+    --hp-green: #365e54;
+    --hp-pale: #f3f7f2;
+    color: #243f38;
+}
+#wrapwrap header .navbar { background: #fff !important; border-bottom: 1px solid #e5eee8; }
+#wrapwrap header .navbar-brand img { display: none; }
+#wrapwrap header .navbar-brand::after {
+    content: 'Hoa Phượng';
+    color: #294d43;
+    font-family: Georgia, 'DejaVu Serif', serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -.04em;
+}
+#wrapwrap header a[href^='/contactus'],
+#wrapwrap header a[href^='/contact-us'],
+#wrapwrap header a[href^='/vi/contactus'],
+#wrapwrap header a[href^='/vi/contact-us'],
+#wrapwrap header a[href^='tel:'] { display: none !important; }
+body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] { display: none !important; }
+#wrapwrap .btn-primary { background: #486f62 !important; border-color: #486f62 !important; color: #fff !important; }
+#wrapwrap .btn-primary:hover { background: #35584d !important; border-color: #35584d !important; }
+#wrapwrap a { color: #365e54; }
+#wrapwrap .form-control:focus, #wrapwrap .form-select:focus { border-color: #84a89a; box-shadow: 0 0 0 .2rem #bed3c688; }
+#wrapwrap .oe_website_login_container { background: #f5f8f4; padding: 48px 20px; min-height: 58vh; }
+#wrapwrap .oe_login_form, #wrapwrap .oe_signup_form { background: white; padding: 30px; border: 1px solid #e1ebe3; border-radius: 16px; box-shadow: 0 12px 30px #203c2c0c; }
+#wrapwrap footer { background: #eef4ed !important; color: #36554b !important; }
+#wrapwrap footer a { color: #365e54 !important; }
+#wrapwrap footer .o_footer_copyright { background: #e4eee5 !important; color: #36554b !important; }
+#wrapwrap .booking-page .booking-hero, #wrapwrap .homestay-home .home-hero { background-color:#4b7161; }
+#wrapwrap .booking-page .btn-primary { background:#486f62 !important;color:white !important; }
+#wrapwrap .homestay-home .home-button { background:#dceadd;color:#294b40; }
+
+/* Guest account and confirmation pages */
+#wrapwrap .hp-account-page { max-width: 1120px; min-height: 58vh; margin: 0 auto; padding: 64px 24px 80px; }
+.hp-page-heading { margin-bottom: 32px; }
+.hp-page-heading h1, .hp-result-card h1 { color: #24483e; font-size: clamp(30px, 4vw, 44px); font-weight: 700; letter-spacing: -.035em; margin: 10px 0; }
+.hp-page-heading p, .hp-empty p { color: #62796e; }
+.hp-eyebrow { color: #668b78; font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+.hp-empty, .hp-result-card, .hp-table { background: #fff; border: 1px solid #e0eae2; border-radius: 16px; box-shadow: 0 10px 36px rgba(33, 65, 47, .06); }
+.hp-empty { padding: 36px; }
+.hp-empty h2 { color: #294a3e; font-size: 21px; }
+.hp-table { overflow: auto; }
+.hp-table table { margin: 0; min-width: 700px; }
+.hp-table th, .hp-table td { padding: 16px 20px; vertical-align: middle; }
+.hp-table thead th { background: #f1f6f1; color: #49675b; font-size: 13px; white-space: nowrap; }
+.hp-result-card { max-width: 720px; padding: clamp(24px, 5vw, 48px); }
+.hp-result-card p { line-height: 1.65; }
+.hp-notice { background: #edf5ef; border-left: 4px solid #719984; border-radius: 6px; color: #35564a; padding: 16px; margin: 24px 0; }
+#wrapwrap header a[href='/#lien-he'], #wrapwrap header a[href='/vi/#lien-he'] { display:none !important; }
+#wrapwrap a:focus-visible, #wrapwrap button:focus-visible { outline: 3px solid #90bca4; outline-offset: 3px; }
+@media (max-width: 767px) {
+    #wrapwrap .hp-account-page { padding: 38px 18px 56px; }
+    .hp-empty { padding: 24px; }
+    .booking-search button { width: 100%; }
+    .booking-page .booking-hero { padding-top: 56px; }
+}

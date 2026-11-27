@@ -1,63 +1,200 @@
 <odoo>
+    <template id="homestay_footer" inherit_id="website.layout" name="Liên hệ nhà nghỉ">
+        <xpath expr="//div[@id='footer']" position="replace">
+            <div id="footer" class="oe_structure" t-if="not no_footer">
+                <section style="padding:48px 24px;background:#eef4ed;color:#294a3e">
+                    <div style="max-width:1100px;margin:auto" class="row g-4">
+                        <div class="col-md-6"><h3 style="font-family:Georgia,serif">Hoa Phượng</h3><p>Nhà nghỉ Hoa Phượng</p></div>
+                        <div class="col-md-6"><h4>Liên hệ lễ tân</h4>
+                            <t t-set="company" t-value="request.website.company_id"/>
+                            <p t-if="company.phone">Điện thoại: <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></p>
+                            <p t-if="company.email">Email: <a t-att-href="'mailto:%s' % company.email" t-esc="company.email"/></p>
+                            <p t-if="not company.phone and not company.email">Thông tin liên hệ đang được cập nhật.</p>
+                            <a href="/#lien-he">Thông tin liên hệ</a>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+    <template id="homestay_homepage" inherit_id="website.homepage" name="Trang chủ nhà nghỉ">
+        <xpath expr="//*[@id='wrap']" position="replace">
+            <div id="wrap" class="oe_structure homestay-home">
+                <style>
+                    .homestay-home {color:#183c36;background:#f8f7f3;font-family:system-ui,sans-serif}
+                    .homestay-home .home-container {max-width:1120px;margin:auto;padding:0 24px}
+                    .homestay-home .home-hero {min-height:570px;display:flex;align-items:center;color:white;background:linear-gradient(90deg,rgba(15,45,39,.9),rgba(15,45,39,.2)),url('/homestay_website_booking/static/src/img/booking-room.png') center/cover}
+                    .homestay-home .home-hero h1 {font:700 clamp(38px,6vw,64px)/1.2 system-ui, sans-serif;max-width:690px;margin:18px 0}
+                    .homestay-home .home-hero p {max-width:540px;font-size:18px;color:#e8eee8}
+                    .homestay-home .home-kicker {color:#d5dcb0;font-size:14px;font-weight:700}
+                    .homestay-home .home-button {display:inline-block;background:#dceadd;color:#173b34;padding:14px 26px;border-radius:8px;font-weight:700;text-decoration:none;margin-top:16px}
+                    .homestay-home .home-section {padding:80px 0}
+                    .homestay-home h2 {font:700 clamp(28px,4vw,42px)/1.25 system-ui, sans-serif}
+                    .homestay-home .home-card {background:white;border:1px solid #e4e9e1;border-radius:16px;padding:28px;height:100%}
+                    .homestay-home .home-card h3 {font-size:19px;font-weight:700}
+                    .homestay-home .home-card p {color:#647b72;line-height:1.7;margin:0}
+                    .homestay-home .home-contact {background:#e7eee6}
+                    .homestay-home .home-contact a:not(.home-button) {color:#205348}
+                </style>
+                <section class="home-hero">
+                    <div class="home-container w-100">
+                        <div class="home-kicker">Chào mừng bạn đến với</div>
+                        <h1>Nhà nghỉ Hoa Phượng</h1>
+                        <p>Một không gian để bạn nghỉ ngơi và tận hưởng chuyến đi theo cách của mình.</p>
+                        <a class="home-button" href="/dat-phong">Tìm phòng phù hợp</a>
+                    </div>
+                </section>
+                <section class="home-section">
+                    <div class="home-container">
+                        <div class="home-kicker" style="color:#719269">Lưu trú cùng chúng tôi</div>
+                        <h2 class="mt-3 mb-4">Một kỳ nghỉ theo cách của bạn</h2>
+                        <div class="row g-4">
+                            <div class="col-md-4"><div class="home-card"><h3>Linh hoạt thời gian</h3><p>Chọn thuê theo giờ hoặc qua đêm phù hợp với lịch trình của bạn.</p></div></div>
+                            <div class="col-md-4"><div class="home-card"><h3>Tìm phòng dễ dàng</h3><p>Kiểm tra các phòng phù hợp với thời gian dự kiến và gửi yêu cầu trực tuyến.</p></div></div>
+                            <div class="col-md-4"><div class="home-card"><h3>Lễ tân hỗ trợ</h3><p>Liên hệ lễ tân để kiểm tra tình trạng phòng và thông tin đặt phòng.</p></div></div>
+                        </div>
+                    </div>
+                </section>
+                <section id="lien-he" class="home-section home-contact">
+                    <div class="home-container"><div class="row g-4 align-items-center">
+                        <div class="col-md-7">
+                            <div class="home-kicker" style="color:#719269">Liên hệ</div>
+                            <h2 class="mt-3">Bạn cần hỗ trợ đặt phòng?</h2>
+                            <p>Liên hệ lễ tân để được tư vấn về phòng và thời gian lưu trú.</p>
+                            <t t-set="company" t-value="request.website.company_id"/>
+                            <p t-if="company.phone">Điện thoại: <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></p>
+                            <p t-if="company.email">Email: <a t-att-href="'mailto:%s' % company.email" t-esc="company.email"/></p>
+                            <p t-if="company.street">Địa chỉ: <span t-field="company.partner_id.contact_address" t-options='{"widget": "text"}'/></p>
+                            <p t-if="not company.phone and not company.email">Thông tin liên hệ đang được cập nhật.</p>
+                        </div>
+                        <div class="col-md-5"><a href="/dat-phong" class="home-button">Xem phòng và gửi yêu cầu</a></div>
+                    </div></div>
+                </section>
+            </div>
+        </xpath>
+    </template>
+    <record id="menu_homestay_contact" model="website.menu">
+        <field name="name">Liên hệ lễ tân</field>
+        <field name="url">/#lien-he</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">65</field>
+    </record>
     <record id="menu_website_booking" model="website.menu">
         <field name="name">Đặt phòng</field>
         <field name="url">/dat-phong</field>
         <field name="parent_id" ref="website.main_menu"/>
         <field name="sequence" type="int">60</field>
     </record>
+    <record id="menu_my_bookings" model="website.menu">
+        <field name="name">Đặt phòng của tôi</field>
+        <field name="url">/dat-phong/cua-toi</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">61</field>
+    </record>
+    <template id="my_bookings_page" name="Đặt phòng của tôi">
+        <t t-call="website.layout">
+            <div id="wrap" class="hp-account-page">
+                <div class="hp-page-heading"><span class="hp-eyebrow">TÀI KHOẢN CỦA BẠN</span><h1>Đặt phòng của tôi</h1><p>Theo dõi những yêu cầu đặt phòng đã gửi đến Hoa Phượng.</p></div>
+                <div t-if="not bookings" class="hp-empty"><h2>Chưa có yêu cầu đặt phòng</h2><p>Chọn thời gian lưu trú để tìm căn phòng phù hợp nhé.</p><a href="/dat-phong" class="btn btn-primary">Tìm phòng</a></div>
+                <div class="table-responsive hp-table" t-if="bookings">
+                    <table class="table">
+                        <thead><tr><th>Mã phiếu</th><th>Phòng</th><th>Nhận phòng</th><th>Trả phòng</th><th>Trạng thái</th><th>Đã thanh toán</th></tr></thead>
+                        <tbody><tr t-foreach="bookings" t-as="booking">
+                            <td t-field="booking.name"/><td t-field="booking.room_id.name"/>
+                            <td t-field="booking.planned_checkin_datetime"/><td t-field="booking.planned_checkout_datetime"/>
+                            <td t-field="booking.state"/><td t-field="booking.amount_paid"/>
+                        </tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
     <template id="search_page" name="Tìm phòng">
         <t t-call="website.layout">
-            <div id="wrap" class="container py-5">
-                <h1>Đặt phòng</h1>
-                <p>Chọn thời gian và loại hình thuê để tìm phòng. Giờ hiển thị theo giờ Việt Nam.</p>
-                <form action="/dat-phong" method="get" class="row g-3 mb-4">
+            <div id="wrap" class="booking-page">
+                <style>
+                    .booking-page {background:#f7f6f2;color:#173634;min-height:80vh;font-family:system-ui,sans-serif}
+                    .booking-hero {background:linear-gradient(90deg,rgba(16,49,43,.95),rgba(16,49,43,.55)),url(/homestay_website_booking/static/src/img/booking-room.png) center/cover;color:white;padding:72px max(24px,calc((100% - 1100px)/2)) 85px}
+                    .booking-hero h1 {font-family:system-ui,sans-serif;font-size:clamp(38px,6vw,64px);max-width:700px;line-height:1.2}
+                    .booking-hero p {color:#d7e3dd;font-size:17px}
+                    .booking-body {max-width:1148px;margin:auto;padding:0 24px 80px}
+                    .booking-search {background:white;border-radius:16px;padding:22px;box-shadow:0 14px 42px #163a2d20;position:relative;margin-top:-43px}
+                    .booking-search .form-control,.booking-search .form-select,.booking-page .form-control {min-height:48px;border:1px solid #d6e0da;border-radius:8px}
+                    .booking-page label {font-size:13px;font-weight:700;color:#34504a}
+                    .booking-page .btn-primary {background:#486f62;color:#ffffff;border:0;border-radius:8px;min-height:48px;padding:12px 20px;font-weight:700}
+                    .booking-page .btn-primary:hover {background:#35584d;color:#ffffff}
+                    .booking-results {padding-top:44px}
+                    .booking-results h2 {font-family:system-ui,sans-serif;font-size:30px;line-height:1.25}
+                    .booking-results .card {border:1px solid #e1e8e2;border-radius:14px;box-shadow:0 5px 20px #163a2d0a}
+                    .booking-room-image {width:100%;height:210px;object-fit:cover;border-radius:14px 14px 0 0}
+                    .booking-image-note {color:#637a73;font-size:12px;margin-top:7px}
+                    .booking-results .card-body {padding:26px}
+                    .booking-results .card h3 {font-family:system-ui,sans-serif;font-size:25px;line-height:1.25}
+                    .booking-results .card form label {display:block;margin-bottom:14px}
+                    .booking-results .card button {width:100%}
+                    .booking-subtitle {color:#637a73}
+                </style>
+                <section class="booking-hero"><div style="color:#b4d1a6;letter-spacing:.12em;text-transform:uppercase;font-size:12px;font-weight:700">Không gian nghỉ ngơi dành cho bạn</div><h1>Tìm phòng phù hợp cho chuyến đi của bạn</h1><p>Chọn thời gian lưu trú và gửi yêu cầu đặt phòng trực tiếp đến nhà nghỉ.</p></section>
+                <div class="booking-body">
+                <form action="/dat-phong" method="get" class="booking-search row g-3 align-items-end">
                     <div class="col-md-4"><label class="form-label" for="start">Nhận phòng</label><input id="start" name="start" type="datetime-local" class="form-control" required="required" t-att-value="start"/></div>
                     <div class="col-md-4"><label class="form-label" for="end">Trả phòng</label><input id="end" name="end" type="datetime-local" class="form-control" required="required" t-att-value="end"/></div>
                     <div class="col-md-3"><label class="form-label" for="pricing_type">Hình thức thuê</label><select id="pricing_type" name="pricing_type" class="form-select"><option value="overnight" t-att-selected="pricing_type == 'overnight'">Qua đêm</option><option value="hourly" t-att-selected="pricing_type == 'hourly'">Theo giờ</option></select></div>
                     <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary" type="submit">Tìm</button></div>
                 </form>
-                <div t-if="error" class="alert alert-danger" t-esc="error"/>
+                <div class="booking-results"><div t-if="error" class="alert alert-danger" t-esc="error"/><div t-if="rooms is None" class="card"><div class="card-body"><h2>Chọn thời gian lưu trú</h2><p class="booking-subtitle mb-0">Nhập ngày giờ nhận và trả phòng để xem phòng phù hợp. Thời gian theo giờ Việt Nam.</p></div></div>
                 <t t-if="rooms is not None">
                     <h2>Phòng phù hợp</h2>
                     <p>Danh sách dựa trên các lịch đã xác nhận. Yêu cầu mới chỉ giữ phòng sau khi lễ tân xác nhận.</p>
                     <p t-if="not rooms">Không có phòng phù hợp trong thời gian này.</p>
                     <div class="row g-3">
                         <div t-foreach="rooms" t-as="room" class="col-md-6">
-                            <div class="card h-100"><div class="card-body">
-                                <h3 class="h5"><span t-field="room.name"/> (<span t-field="room.code"/>)</h3>
+                            <div class="card h-100">
+                              <img class="booking-room-image" src="/homestay_website_booking/static/src/img/booking-room.png" alt="Ảnh minh họa không gian phòng" loading="lazy"/>
+                              <div class="card-body">
+                                <p class="booking-image-note">Ảnh minh họa</p>
+                                <div style="color:#47795a;font-size:12px;font-weight:700;margin-bottom:12px">PHÒNG PHÙ HỢP</div><h3 class="h5"><span t-field="room.name"/></h3><p class="booking-subtitle">Mã phòng <span t-field="room.code"/></p>
                                 <p>Giá: <span t-if="pricing_type == 'hourly'" t-field="room.price_per_hour"/><span t-else="" t-field="room.price_per_night"/> / <t t-if="pricing_type == 'hourly'">giờ</t><t t-else="">đêm</t></p>
-                                <form action="/dat-phong/gui" method="post">
+                                <p t-if="request.env.user._is_public()">Vui lòng <a t-att-href="signup_url">đăng ký</a> hoặc <a t-att-href="login_url">đăng nhập</a> để gửi yêu cầu đặt phòng.</p>
+                                <form t-if="not request.env.user._is_public()" action="/dat-phong/gui" method="post">
                                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                                     <input type="hidden" name="room_id" t-att-value="room.id"/>
                                     <input type="hidden" name="start" t-att-value="start"/>
                                     <input type="hidden" name="end" t-att-value="end"/>
                                     <input type="hidden" name="pricing_type" t-att-value="pricing_type"/>
-                                    <label class="form-label">Họ và tên <input class="form-control" type="text" name="guest_name" maxlength="100" required="required"/></label>
-                                    <label class="form-label">Số điện thoại <input class="form-control" type="tel" name="guest_phone" maxlength="30" required="required"/></label>
-                                    <p>Tiền cọc đề nghị: 30% tiền phòng. Lễ tân xác nhận sau khi kiểm tra chuyển khoản và tình trạng phòng.</p>
+                                    <label class="form-label">Họ và tên <input class="form-control" type="text" name="guest_name" maxlength="100" required="required" autocomplete="name" t-att-value="request.env.user.partner_id.name"/></label>
+                                    <label class="form-label">Số điện thoại <input class="form-control" type="tel" name="guest_phone" maxlength="30" required="required" autocomplete="tel" t-att-value="request.env.user.partner_id.phone or request.env.user.partner_id.mobile or ''"/></label>
+                                    <label class="form-label">Phương án thanh toán
+                                        <select name="payment_choice" class="form-select">
+                                            <option value="deposit">Đặt cọc 30% tiền phòng</option>
+                                            <option value="full">Thanh toán toàn bộ tiền phòng dự kiến</option>
+                                        </select>
+                                    </label>
+                                    <p>Lễ tân xác nhận sau khi kiểm tra chuyển khoản và tình trạng phòng.</p>
                                     <button class="btn btn-primary" type="submit">Gửi yêu cầu đặt phòng</button>
                                 </form>
                             </div></div>
                         </div>
                     </div>
                 </t>
+                </div></div>
             </div>
         </t>
     </template>
     <template id="message_page" name="Kết quả đặt phòng">
-        <t t-call="website.layout"><div id="wrap" class="container py-5">
+        <t t-call="website.layout"><div id="wrap" class="hp-account-page hp-result-page"><div class="hp-result-card">
             <t t-if="error"><h1>Chưa thể gửi yêu cầu</h1><div class="alert alert-danger" t-esc="error"/><a href="/dat-phong">Tìm lại phòng</a></t>
             <t t-if="booking">
                 <h1>Đã nhận yêu cầu đặt phòng</h1>
-                <div class="alert alert-warning">Yêu cầu chưa được xác nhận và chưa giữ phòng. Lễ tân sẽ kiểm tra phòng và khoản chuyển khoản trước khi xác nhận.</div>
+                <div class="hp-notice">Yêu cầu chưa được xác nhận và chưa giữ phòng. Lễ tân sẽ kiểm tra phòng và khoản chuyển khoản trước khi xác nhận.</div>
                 <p>Mã yêu cầu và nội dung chuyển khoản: <strong t-field="booking.name"/></p>
                 <p>Phòng: <span t-field="booking.room_id.name"/></p>
                 <p>Tổng tiền phòng dự kiến: <strong t-field="booking.room_amount"/></p>
-                <p>Tiền cọc đề nghị: <strong t-field="booking.website_deposit_amount"/></p>
+                <p>Số tiền đề nghị thanh toán: <strong t-field="booking.website_deposit_amount"/></p>
                 <p>Thông tin chuyển khoản:</p><p style="white-space: pre-line" t-esc="bank_details"/>
                 <p>Vui lòng lưu mã yêu cầu và liên hệ lễ tân kiểm tra phòng trước khi chuyển khoản. Số tiền cọc chỉ được ghi nhận sau khi lễ tân đối soát.</p>
                 <a href="/dat-phong">Tìm phòng khác</a>
             </t>
-        </div></t>
+        </div></div></t>
     </template>
 </odoo>

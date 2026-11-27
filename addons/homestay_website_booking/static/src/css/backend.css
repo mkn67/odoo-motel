@@ -1,0 +1,29 @@
+/* Odoo backend palette and room cards. */
+.o_web_client .o_main_navbar { background-color: #e9f1e8 !important; border-bottom: 1px solid #d6e5d8; color: #294a3e !important; }
+.o_web_client .o_main_navbar .o_menu_brand,
+.o_web_client .o_main_navbar .nav-link,
+.o_web_client .o_main_navbar .dropdown-toggle,
+.o_web_client .o_main_navbar button { color: #294a3e !important; }
+.o_web_client .o_main_navbar .dropdown-toggle:hover,
+.o_web_client .o_main_navbar .nav-link:hover { background-color: #d7e7d9 !important; }
+.o_web_client .btn-primary { background: #527a69; border-color: #527a69; }
+.o_web_client .btn-primary:hover { background: #3e6656; border-color: #3e6656; }
+.o_web_client .o_homestay_rooms { background: #f4f7f3; padding: 22px; gap: 16px; }
+.o_web_client .o_homestay_rooms .o_kanban_record { border: 1px solid #dfe9df; border-radius: 14px; background: white; padding: 20px; min-width: 250px; box-shadow: 0 4px 18px #2446340c; }
+.hp-room-card .hp-room-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; font-weight: 700; color: #628374; letter-spacing: .08em; }
+.hp-room-card h3 { font-size: 20px; color: #28473c; margin: 18px 0 4px; }
+.hp-room-card p { color: #70877c; margin-bottom: 18px; }
+.hp-room-prices { display: flex; justify-content: space-between; border-top: 1px solid #edf1ec; padding-top: 15px; gap: 12px; }
+.hp-room-prices small, .hp-room-prices strong { display: block; }
+.hp-room-prices small { color: #798e83; margin-bottom: 4px; }
+.hp-room-prices strong { color: #355f4e; }
+
+/* Odoo's menu sections have their own background, separate from the navbar. */
+.o_web_client .o_main_navbar .o_menu_sections,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle,
+.o_web_client .o_main_navbar .o_menu_systray { background-color: transparent !important; }
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle.show,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle:hover { background-color: #d7e7d9 !important; }
+.o_web_client .o_homestay_rooms .o_kanban_record:hover { border-color: #a8c7b4; box-shadow: 0 8px 24px rgba(36, 70, 52, .1); }
+.o_web_client .o_homestay_rooms .badge { letter-spacing: 0; font-size: 12px; }
