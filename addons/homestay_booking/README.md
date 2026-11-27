@@ -16,7 +16,7 @@ Module MVP cho nhà nghỉ truyền thống, tập trung vào thao tác trực t
 
 - Thuê theo giờ làm tròn lên từng giờ bắt đầu.
 - Thuê qua đêm tính theo mỗi 24 giờ bắt đầu, tối thiểu một đêm; chưa có khung giờ riêng cho cuối tuần/ngày lễ.
-- Không tự động tính phụ thu trả muộn và không bắt buộc tiền cọc.
+- Thời gian thực tế được tính vào tiền phòng; không tự cộng thêm phí phạt trả muộn. Không bắt buộc tiền cọc.
 - Mọi khoản trong `homestay.payment` đều là khoản tiền đã nhận; loại `deposit` được tổng hợp riêng nhưng vẫn được tính trong `amount_paid`.
 - Thay đổi `planned_checkout_datetime` khi đang `checkin` là cơ chế gia hạn tối giản; chỉ được tăng thời gian và vẫn chạy kiểm tra trùng lịch.
 - Chưa tạo hóa đơn, bút toán kế toán, tồn kho minibar hoặc thanh toán online.
@@ -31,7 +31,7 @@ Từ thư mục gốc dự án:
 docker compose up -d --build
 ```
 
-Mở `http://localhost:8069`. Database `homestay` và module `homestay_booking` được khởi tạo tự động ở lần chạy đầu.
+Mở `http://localhost:8069`. Cấu hình Compose hiện dùng database `neondb`; việc cài và nâng cấp module cần chạy riêng.
 
 Xem log:
 

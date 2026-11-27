@@ -71,7 +71,9 @@ class HomestayPayment(models.Model):
 
     def write(self, vals):
         self._check_editable()
-        return super().write(vals)
+        result = super().write(vals)
+        self._check_editable()
+        return result
 
     def unlink(self):
         if not self.env.user.has_group('homestay_booking.group_homestay_manager'):

@@ -1,0 +1,125 @@
+"""Kiểm thử nghiệp vụ bằng bản ghi tạm, sau mỗi luồng rollback toàn bộ giao dịch."""
+from datetime import datetime, timedelta
+from unittest.mock import patch
+from uuid import uuid4
+from odoo import fields
+
+company = env['res.company'].browse(3).exists()
+if not company or company.name != 'Pentabug' or company.currency_id.name != 'VND':
+    raise ValueError('Không tìm thấy Pentabug ID 3 dùng VND.')
+ctx = dict(env.context, allowed_company_ids=[company.id], tracking_disable=True,
+           mail_notrack=True, mail_create_nosubscribe=True)
+env = env(context=ctx)
+company = env['res.company'].browse(company.id)
+manager = env.ref('pentabug_demo_roles.user_quanly')
+reception = env.ref('pentabug_demo_roles.user_letan')
+accountant = env.ref('pentabug_demo_roles.user_ketoan')
+customer = env.ref('pentabug_seed.customer_demo')
+supplier = env.ref('pentabug_seed.supplier_demo')
+water = env.ref('pentabug_seed.product_water')
+service_product = env.ref('pentabug_seed.product_room_service')
+failed = []
+
+def run(label, task):
+    print('\n=== %s ===' % label, flush=True)
+    try:
+        task()
+    except Exception as exc:
+        failed.append(label)
+        import traceback
+        traceback.print_exc()
+        print('LỖI %s: %s: %s' % (label, type(exc).__name__, exc), flush=True)
+    finally:
+        env.cr.rollback()
+        env.invalidate_all()
+        print('Đã rollback dữ liệu thử của luồng %s.' % label, flush=True)
+
+def sale():
+    now = datetime.utcnow().replace(microsecond=0)
+    code = 'T-' + uuid4().hex[:8].upper()
+    room = env['homestay.room'].with_user(manager).with_company(company).create({
+        'code': code, 'name': 'Phòng kiểm thử tạm', 'company_id': company.id,
+        'price_per_hour': 100000, 'price_per_night': 350000,
+    })
+    booking = env['homestay.booking'].with_user(reception).with_company(company).create({
+        'guest_name': '[TEST] Khách tạm', 'partner_id': customer.id,
+        'company_id': company.id, 'room_id': room.id, 'pricing_type': 'overnight',
+        'planned_checkin_datetime': now - timedelta(hours=1),
+        'planned_checkout_datetime': now + timedelta(hours=3),
+    })
+    booking.action_confirm()
+    print('OK: tạo và xác nhận phiếu bằng lễ tân', flush=True)
+    booking.payment_ids = [(0, 0, {'payment_type': 'deposit', 'amount': 300000, 'method': 'cash'})]
+    booking.service_line_ids = [(0, 0, {'name': '[TEST] Giặt ủi', 'quantity': 1, 'unit_price': 50000})]
+    print('OK: lễ tân ghi cọc và dịch vụ', flush=True)
+    with patch.object(fields.Datetime, 'now', return_value=now - timedelta(minutes=5)):
+        booking.action_checkin()
+    with patch.object(fields.Datetime, 'now', return_value=now):
+        booking.action_checkout()
+    booking.invalidate_recordset()
+    if booking.currency_id.compare_amounts(booking.total_amount, 400000):
+        raise ValueError('Tổng sau checkout không bằng 400.000 VND.')
+    if booking.currency_id.compare_amounts(booking.balance_due, 100000):
+        raise ValueError('Số dư sau cọc không bằng 100.000 VND.')
+    print('OK: check-in/checkout; tổng 400.000, còn thiếu 100.000 VND', flush=True)
+    acct_booking = booking.with_user(accountant)
+    acct_booking.write({'invoice_product_id': service_product.id})
+    action = acct_booking.action_create_invoice()
+    invoice = env['account.move'].with_user(accountant).browse(action['res_id'])
+    if booking.currency_id.compare_amounts(invoice.amount_total, 400000):
+        raise ValueError('Tổng hóa đơn không khớp phiếu.')
+    print('OK: kế toán tạo hóa đơn nháp khớp tổng phiếu', flush=True)
+    invoice.action_post()
+    acct_booking.action_sync_receipts()
+    invoice.invalidate_recordset(['amount_residual'])
+    if booking.currency_id.compare_amounts(invoice.amount_residual, 100000):
+        raise ValueError('Số dư hóa đơn sau đối soát không bằng 100.000 VND.')
+    print('OK: xác nhận hóa đơn, đối soát cọc; còn thiếu 100.000 VND', flush=True)
+    from odoo.exceptions import UserError
+    try:
+        acct_booking.action_sync_receipts()
+    except UserError:
+        print('OK: chặn đối soát lại khoản cọc', flush=True)
+    else:
+        raise ValueError('Đối soát lặp không bị chặn.')
+
+def purchase():
+    po_model = env['purchase.order'].with_user(manager).with_company(company)
+    incoming = env['stock.picking.type'].with_user(manager).search([
+        ('company_id', '=', company.id), ('code', '=', 'incoming'), ('warehouse_id', '!=', False),
+    ], limit=1)
+    if not incoming:
+        raise ValueError('Không tìm thấy loại hoạt động nhập kho.')
+    order = po_model.create({'partner_id': supplier.id, 'company_id': company.id,
+        'currency_id': company.currency_id.id, 'picking_type_id': incoming.id,
+        'order_line': [(0, 0, {'product_id': water.id, 'name': '[TEST] Nước uống',
+            'product_qty': 2, 'product_uom': water.uom_po_id.id, 'price_unit': 5000,
+            'date_planned': fields.Datetime.now(), 'taxes_id': [(5, 0, 0)]})]})
+    order.button_confirm()
+    print('OK: tạo và xác nhận đơn mua tạm', flush=True)
+    picking = order.picking_ids.filtered(lambda p: p.state not in ('done', 'cancel'))
+    if len(picking) != 1:
+        raise ValueError('Không tìm thấy đúng một phiếu nhập kho.')
+    before = water.with_company(company).with_context(location=incoming.default_location_dest_id.id).qty_available
+    picking.action_assign()
+    for move in picking.move_ids:
+        move.quantity = move.product_uom_qty
+    result = picking.button_validate()
+    if picking.state != 'done':
+        raise ValueError('Nhập kho cần thao tác bổ sung (wizard): %s' % (result,))
+    water.invalidate_recordset()
+    after = water.with_company(company).with_context(location=incoming.default_location_dest_id.id).qty_available
+    if abs(after - before - 2) > 0.0001:
+        raise ValueError('Tồn kho không tăng đúng 2 đơn vị: %s -> %s' % (before, after))
+    print('OK: xác nhận nhập, tồn kho tăng 2 đơn vị', flush=True)
+    order.action_create_invoice()
+    bills = order.invoice_ids.filtered(lambda move: move.move_type == 'in_invoice')
+    if not bills:
+        raise ValueError('Chưa tạo được hóa đơn nhà cung cấp.')
+    print('OK: tạo hóa đơn nhà cung cấp (nháp)', flush=True)
+
+run('BÁN PHÒNG', sale)
+run('MUA HÀNG', purchase)
+print('\nTỔNG KẾT: ' + ('Cần xử lý: ' + ', '.join(failed) if failed else 'Hai luồng đã qua các bước kiểm tra.'), flush=True)
+if failed:
+    raise RuntimeError('Có luồng kiểm thử thất bại; xem chi tiết phía trên.')

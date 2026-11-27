@@ -75,6 +75,7 @@ class HomestayServiceLine(models.Model):
     def write(self, vals):
         self._check_editable_booking()
         result = super().write(vals)
+        self._check_editable_booking()
         self.mapped('booking_id')._check_financial_values()
         return result
 

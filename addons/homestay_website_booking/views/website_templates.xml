@@ -64,7 +64,7 @@
                             <t t-set="company" t-value="request.website.company_id"/>
                             <p t-if="company.phone">Điện thoại: <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></p>
                             <p t-if="company.email">Email: <a t-att-href="'mailto:%s' % company.email" t-esc="company.email"/></p>
-                            <p t-if="company.street">Địa chỉ: <span t-field="company.partner_id.contact_address" t-options='{"widget": "text"}'/></p>
+                            <p t-if="company.street or company.street2 or company.city">Địa chỉ: <span t-esc="', '.join(filter(None, [company.street, company.street2, company.city]))"/></p>
                             <p t-if="not company.phone and not company.email">Thông tin liên hệ đang được cập nhật.</p>
                         </div>
                         <div class="col-md-5"><a href="/dat-phong" class="home-button">Xem phòng và gửi yêu cầu</a></div>
@@ -170,7 +170,7 @@
                                             <option value="full">Thanh toán toàn bộ tiền phòng dự kiến</option>
                                         </select>
                                     </label>
-                                    <p>Lễ tân xác nhận sau khi kiểm tra chuyển khoản và tình trạng phòng.</p>
+                                    <p>Lễ tân sẽ kiểm tra phòng và liên hệ hướng dẫn thanh toán trước khi xác nhận.</p>
                                     <button class="btn btn-primary" type="submit">Gửi yêu cầu đặt phòng</button>
                                 </form>
                             </div></div>
@@ -186,13 +186,12 @@
             <t t-if="error"><h1>Chưa thể gửi yêu cầu</h1><div class="alert alert-danger" t-esc="error"/><a href="/dat-phong">Tìm lại phòng</a></t>
             <t t-if="booking">
                 <h1>Đã nhận yêu cầu đặt phòng</h1>
-                <div class="hp-notice">Yêu cầu chưa được xác nhận và chưa giữ phòng. Lễ tân sẽ kiểm tra phòng và khoản chuyển khoản trước khi xác nhận.</div>
+                <div class="hp-notice">Yêu cầu chưa được xác nhận và chưa giữ phòng. Lễ tân sẽ kiểm tra phòng và liên hệ với bạn.</div>
                 <p>Mã yêu cầu và nội dung chuyển khoản: <strong t-field="booking.name"/></p>
                 <p>Phòng: <span t-field="booking.room_id.name"/></p>
                 <p>Tổng tiền phòng dự kiến: <strong t-field="booking.room_amount"/></p>
                 <p>Số tiền đề nghị thanh toán: <strong t-field="booking.website_deposit_amount"/></p>
-                <p>Thông tin chuyển khoản:</p><p style="white-space: pre-line" t-esc="bank_details"/>
-                <p>Vui lòng lưu mã yêu cầu và liên hệ lễ tân kiểm tra phòng trước khi chuyển khoản. Số tiền cọc chỉ được ghi nhận sau khi lễ tân đối soát.</p>
+                <p>Vui lòng lưu mã yêu cầu. Lễ tân sẽ kiểm tra phòng và liên hệ hướng dẫn thanh toán; chỉ chuyển khoản sau khi đã được lễ tân xác nhận phòng.</p>
                 <a href="/dat-phong">Tìm phòng khác</a>
             </t>
         </div></div></t>

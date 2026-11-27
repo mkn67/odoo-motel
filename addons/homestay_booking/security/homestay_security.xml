@@ -35,4 +35,29 @@
         <field name="category_id" ref="module_category_homestay"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
+    <record id="rule_homestay_room_company" model="ir.rule">
+        <field name="name">Nhà nghỉ: giới hạn công ty (room)</field>
+        <field name="model_id" ref="model_homestay_room"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_booking_company" model="ir.rule">
+        <field name="name">Nhà nghỉ: giới hạn công ty (booking)</field>
+        <field name="model_id" ref="model_homestay_booking"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_service_company" model="ir.rule">
+        <field name="name">Nhà nghỉ: giới hạn công ty (service)</field>
+        <field name="model_id" ref="model_homestay_service"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_service_line_company" model="ir.rule">
+        <field name="name">Nhà nghỉ: giới hạn công ty (service_line)</field>
+        <field name="model_id" ref="model_homestay_service_line"/>
+        <field name="domain_force">[('booking_id.company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_payment_company" model="ir.rule">
+        <field name="name">Nhà nghỉ: giới hạn công ty (payment)</field>
+        <field name="model_id" ref="model_homestay_payment"/>
+        <field name="domain_force">[('booking_id.company_id', 'in', company_ids)]</field>
+    </record>
 </odoo>

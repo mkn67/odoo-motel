@@ -1,0 +1,23 @@
+<odoo>
+    <record id="view_booking_form_account" model="ir.ui.view">
+        <field name="name">homestay.booking.form.account</field>
+        <field name="model">homestay.booking</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_create_invoice" type="object" string="Tạo hóa đơn nháp" invisible="state not in ('checkout', 'done')" groups="account.group_account_invoice"/>
+                <button name="action_sync_receipts" type="object" string="Đối soát khoản thu" invisible="state not in ('checkout', 'done')" groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+            </xpath>
+            <xpath expr="//field[@name='payment_ids']/list/field[@name='note']" position="after">
+                <field name="account_payment_id" readonly="1" groups="account.group_account_invoice"/>
+            </xpath>
+            <field name="partner_id" position="after">
+                <field name="company_id" invisible="True"/>
+                <field name="invoice_product_id" groups="account.group_account_invoice"/>
+                <field name="invoice_ids" readonly="1" groups="account.group_account_invoice"/>
+            </field>
+        </field>
+    </record>
+    <menuitem id="menu_homestay_account_root" name="Kế toán nhà nghỉ" sequence="30" groups="homestay_booking.group_homestay_accountant"/>
+    <menuitem id="menu_homestay_account_bookings" name="Phiếu thuê và hóa đơn" parent="menu_homestay_account_root" action="homestay_booking.action_homestay_booking" sequence="10" groups="homestay_booking.group_homestay_accountant"/>
+</odoo>
