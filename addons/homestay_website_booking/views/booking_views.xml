@@ -1,0 +1,13 @@
+<odoo>
+    <record id="view_booking_form_website" model="ir.ui.view">
+        <field name="name">homestay.booking.form.website</field>
+        <field name="model">homestay.booking</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
+        <field name="arch" type="xml">
+            <field name="deposit" position="before">
+                <field name="website_request" invisible="not website_request"/>
+                <field name="website_deposit_amount" invisible="not website_request"/>
+            </field>
+        </field>
+    </record>
+</odoo>

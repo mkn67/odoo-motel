@@ -23,4 +23,16 @@
         <field name="category_id" ref="module_category_homestay"/>
         <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
     </record>
+
+    <record id="group_homestay_warehouse_keeper" model="res.groups">
+        <field name="name">Thủ kho</field>
+        <field name="category_id" ref="module_category_homestay"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="group_homestay_accountant" model="res.groups">
+        <field name="name">Kế toán</field>
+        <field name="category_id" ref="module_category_homestay"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
 </odoo>

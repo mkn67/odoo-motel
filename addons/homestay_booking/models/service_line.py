@@ -14,6 +14,11 @@ class HomestayServiceLine(models.Model):
         ondelete='cascade',
         index=True,
     )
+    service_id = fields.Many2one(
+        'homestay.service',
+        string='Danh mục dịch vụ',
+        ondelete='restrict',
+    )
     name = fields.Char(string='Dịch vụ/phụ thu', required=True)
     quantity = fields.Float(string='Số lượng', required=True, default=1)
     unit_price = fields.Monetary(
@@ -34,6 +39,12 @@ class HomestayServiceLine(models.Model):
         store=True,
         readonly=True,
     )
+
+    @api.onchange('service_id')
+    def _onchange_service_id(self):
+        if self.service_id:
+            self.name = self.service_id.name
+            self.unit_price = self.service_id.unit_price
 
     @api.depends('quantity', 'unit_price')
     def _compute_amount(self):

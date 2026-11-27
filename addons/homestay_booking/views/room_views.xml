@@ -25,7 +25,7 @@
                     <button name="action_set_maintenance" type="object" string="Đưa vào bảo trì" class="btn-secondary" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
                     <button name="action_set_available" type="object" string="Xác nhận đã dọn" class="btn-primary" invisible="state in ('available', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
-                    <field name="state" widget="statusbar" statusbar_visible="available,occupied,cleaning,maintenance" readonly="True"/>
+                    <field name="state" widget="statusbar" statusbar_visible="available,reserved,occupied,cleaning,maintenance" readonly="True"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -41,6 +41,7 @@
                         <group>
                             <field name="price_per_hour"/>
                             <field name="price_per_night"/>
+                            <field name="price_per_day"/>
                             <field name="currency_id" invisible="True"/>
                         </group>
                     </group>
@@ -75,6 +76,7 @@
                 <field name="room_type"/>
                 <field name="state"/>
                 <filter name="available" string="Sẵn sàng" domain="[('state', '=', 'available')]"/>
+                <filter name="reserved" string="Đã đặt" domain="[('state', '=', 'reserved')]"/>
                 <filter name="occupied" string="Đang có khách" domain="[('state', '=', 'occupied')]"/>
                 <filter name="cleaning" string="Đang dọn" domain="[('state', '=', 'cleaning')]"/>
                 <filter name="maintenance" string="Bảo trì" domain="[('state', '=', 'maintenance')]"/>

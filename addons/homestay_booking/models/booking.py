@@ -1,4 +1,5 @@
 import math
+import secrets
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -20,8 +21,10 @@ class HomestayBooking(models.Model):
         index=True,
     )
     partner_id = fields.Many2one('res.partner', string='Khách hàng')
+    qr_token = fields.Char(copy=False, readonly=True, index=True, groups='homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager')
     guest_name = fields.Char(string='Tên khách lưu trú', required=True)
     guest_phone = fields.Char(string='Số điện thoại')
+    guest_id_card = fields.Char(string='Số CCCD/Hộ chiếu')
     room_id = fields.Many2one(
         'homestay.room',
         string='Phòng thuê',
@@ -51,6 +54,7 @@ class HomestayBooking(models.Model):
         [
             ('hourly', 'Theo giờ'),
             ('overnight', 'Qua đêm'),
+            ('daily', 'Theo ngày'),
         ],
         string='Hình thức thuê',
         required=True,
@@ -63,7 +67,7 @@ class HomestayBooking(models.Model):
         currency_field='currency_id',
     )
     billing_units = fields.Float(
-        string='Số giờ/đêm tính tiền',
+        string='Số giờ/đêm/ngày tính tiền',
         compute='_compute_amounts',
         store=True,
     )
@@ -147,6 +151,7 @@ class HomestayBooking(models.Model):
         sequence = self.env['ir.sequence']
         room_model = self.env['homestay.room']
         for vals in vals_list:
+            vals['qr_token'] = secrets.token_urlsafe(32)
             if vals.get('name', 'New') == 'New':
                 vals['name'] = sequence.next_by_code('homestay.booking') or 'New'
             if vals.get('state', 'draft') != 'draft':
@@ -160,6 +165,15 @@ class HomestayBooking(models.Model):
                     )
         return super().create(vals_list)
 
+    def action_print_confirmation(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state == 'draft':
+            raise UserError(_('Hãy xác nhận phiếu thuê trước khi in.'))
+        if not self.qr_token:
+            self.write({'qr_token': secrets.token_urlsafe(32)})
+        return self.env.ref('homestay_booking.action_report_booking_confirmation').report_action(self)
+
     def write(self, vals):
         if 'state' in vals and any(booking.state != vals['state'] for booking in self):
             raise ValidationError(_('Hãy dùng nút nghiệp vụ để chuyển trạng thái phiếu thuê.'))
@@ -171,6 +185,7 @@ class HomestayBooking(models.Model):
             'room_rate',
             'guest_name',
             'guest_phone',
+            'guest_id_card',
             'partner_id',
         }
         for booking in self:
@@ -244,7 +259,9 @@ class HomestayBooking(models.Model):
                 hours = (end - start).total_seconds() / 3600
                 if booking.pricing_type == 'hourly':
                     units = math.ceil(hours)
-                else:
+                elif booking.pricing_type == 'daily':
+                    units = math.ceil(hours / 24)
+                else:  # overnight
                     units = math.ceil(hours / 24)
             service_amount = sum(booking.service_line_ids.mapped('amount'))
             room_amount = booking.room_rate * units
@@ -302,7 +319,12 @@ class HomestayBooking(models.Model):
 
     @staticmethod
     def _rate_for(room, pricing_type):
-        return room.price_per_hour if pricing_type == 'hourly' else room.price_per_night
+        if pricing_type == 'hourly':
+            return room.price_per_hour
+        elif pricing_type == 'daily':
+            return room.price_per_day
+        else:  # overnight
+            return room.price_per_night
 
     def _lock_rooms(self):
         room_ids = sorted(self.mapped('room_id').ids)
@@ -358,6 +380,7 @@ class HomestayBooking(models.Model):
             booking._transition({
                 'state': 'confirmed',
             })
+            booking._set_room_state('reserved')
         return True
 
     def action_checkin(self):
@@ -367,7 +390,7 @@ class HomestayBooking(models.Model):
                 raise UserError(_('Chỉ phiếu đã xác nhận mới được check-in.'))
             booking._check_not_maintenance()
             booking._check_overlaps()
-            if booking.room_id.state != 'available':
+            if booking.room_id.state not in ('available', 'reserved'):
                 raise ValidationError(_('Phòng chưa sẵn sàng để nhận khách.'))
             actual_checkin = fields.Datetime.now()
             if booking.planned_checkout_datetime <= actual_checkin:
@@ -387,6 +410,17 @@ class HomestayBooking(models.Model):
             actual_checkout = fields.Datetime.now()
             if actual_checkout <= booking.actual_checkin_datetime:
                 raise ValidationError(_('Thời điểm checkout phải sau check-in.'))
+            # Phụ thu trả phòng trễ
+            if booking.planned_checkout_datetime and actual_checkout > booking.planned_checkout_datetime:
+                late_seconds = (actual_checkout - booking.planned_checkout_datetime).total_seconds()
+                late_hours = math.ceil(late_seconds / 3600)
+                if late_hours > 0 and booking.room_id.price_per_hour > 0:
+                    self.env['homestay.service.line'].sudo().create({
+                        'booking_id': booking.id,
+                        'name': _('Phụ thu trả phòng trễ (%d giờ)') % late_hours,
+                        'quantity': late_hours,
+                        'unit_price': booking.room_id.price_per_hour,
+                    })
             booking._transition({
                 'state': 'checkout',
                 'actual_checkout_datetime': actual_checkout,
@@ -401,6 +435,8 @@ class HomestayBooking(models.Model):
                 raise UserError(_('Phiếu chỉ được hoàn tất sau khi checkout.'))
             if booking.room_id.state != 'available':
                 raise UserError(_('Phòng phải được xác nhận đã dọn sạch trước.'))
+            if booking.currency_id.compare_amounts(booking.balance_due, 0) > 0:
+                raise UserError(_('Phiếu còn thiếu tiền. Hãy ghi nhận thanh toán trước khi hoàn tất.'))
             booking._transition({
                 'state': 'done',
             })
@@ -411,6 +447,9 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state not in ('draft', 'confirmed'):
                 raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
+            # Nếu phòng đang "reserved" do phiếu này, trả lại available
+            if booking.state == 'confirmed' and booking.room_id.state == 'reserved':
+                booking.room_id._set_operational_state('available')
             booking._transition({
                 'state': 'cancelled',
             })
