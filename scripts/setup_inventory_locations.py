@@ -5,6 +5,13 @@ if not company or company.name != 'Pentabug':
     raise ValueError('Không tìm thấy công ty Pentabug ID 3.')
 
 env = env(context=dict(env.context, allowed_company_ids=[company.id]))
+ResCompany = env['res.company'].sudo()
+ResCompany.create_missing_transit_location()
+ResCompany.create_missing_inventory_loss_location()
+ResCompany.create_missing_production_location()
+ResCompany.create_missing_scrap_location()
+ResCompany.create_missing_scrap_sequence()
+
 warehouse = env['stock.warehouse'].sudo().search([('company_id', '=', company.id)], order='id asc', limit=1)
 if not warehouse:
     raise ValueError('Pentabug chưa có kho.')
