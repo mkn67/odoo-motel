@@ -13,7 +13,8 @@ roles = [
 ]
 models = [
     ('Phòng', 'homestay.room'), ('Phiếu thuê', 'homestay.booking'),
-    ('Dịch vụ', 'homestay.service'), ('Kho', 'stock.picking'),
+    ('Dịch vụ', 'homestay.service'), ('Yêu cầu mua', 'homestay.purchase.request'),
+    ('Yêu cầu xuất', 'homestay.stock.request'), ('Kho', 'stock.picking'),
     ('Mua hàng', 'purchase.order'), ('Hóa đơn', 'account.move'),
 ]
 try:

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_booking_receipt" model="ir.actions.report">
+        <field name="name">Phiếu thanh toán lưu trú</field>
+        <field name="model">homestay.booking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">homestay_booking.report_booking_receipt</field>
+        <field name="report_file">homestay_booking.report_booking_receipt</field>
+    </record>
+
+    <template id="report_booking_receipt">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="text-center mb-3">
+                            <t t-if="o.state == 'done'">HÓA ĐƠN THANH TOÁN LƯU TRÚ</t>
+                            <t t-else="">PHIẾU TẠM TÍNH / THANH TOÁN LƯU TRÚ</t>
+                        </h2>
+
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <p><strong>Mã phiếu thuê:</strong> <span t-field="o.name"/></p>
+                                <p><strong>Khách lưu trú:</strong> <span t-field="o.guest_name"/></p>
+                                <p t-if="o.guest_phone"><strong>Số điện thoại:</strong> <span t-field="o.guest_phone"/></p>
+                                <p t-if="o.guest_id_card"><strong>CCCD / Hộ chiếu:</strong> <span t-field="o.guest_id_card"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Phòng:</strong> <span t-field="o.room_id"/></p>
+                                <p><strong>Hình thức thuê:</strong> <span t-field="o.pricing_type"/></p>
+                                <p><strong>Nhận phòng:</strong> <span t-esc="o.actual_checkin_datetime or o.planned_checkin_datetime"/></p>
+                                <p><strong>Trả phòng:</strong> <span t-esc="o.actual_checkout_datetime or o.planned_checkout_datetime"/></p>
+                            </div>
+                        </div>
+
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>Khoản mục</th>
+                                    <th class="text-end">Số lượng</th>
+                                    <th class="text-end">Đơn giá</th>
+                                    <th class="text-end">Thành tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>Tiền thuê phòng (<span t-field="o.room_id"/>)</td>
+                                    <td class="text-end"><span t-field="o.billing_units"/></td>
+                                    <td class="text-end"><span t-field="o.room_rate"/></td>
+                                    <td class="text-end"><span t-field="o.room_amount"/></td>
+                                </tr>
+                                <tr t-foreach="o.service_line_ids" t-as="line">
+                                    <td><span t-field="line.name"/></td>
+                                    <td class="text-end"><span t-field="line.quantity"/></td>
+                                    <td class="text-end"><span t-field="line.unit_price"/></td>
+                                    <td class="text-end"><span t-field="line.amount"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="row justify-content-end mt-3">
+                            <div class="col-6">
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><strong>Tổng phải thanh toán:</strong></td>
+                                        <td class="text-end"><strong><span t-field="o.total_amount"/></strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tiền cọc đã nhận:</td>
+                                        <td class="text-end"><span t-field="o.deposit"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tổng đã thanh toán:</td>
+                                        <td class="text-end"><span t-field="o.amount_paid"/></td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>Còn thiếu / Hoàn lại:</strong></td>
+                                        <td class="text-end"><strong><span t-field="o.balance_due"/></strong></td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+
+                        <t t-set="bank_info" t-value="o.get_bank_details()"/>
+                        <div t-if="bank_info" class="mt-4 p-2 border">
+                            <p class="mb-1"><strong>Thông tin chuyển khoản ngân hàng:</strong></p>
+                            <p class="mb-1" style="white-space: pre-line;"><t t-esc="bank_info"/></p>
+                            <p class="mb-0"><strong>Nội dung chuyển khoản:</strong> <span t-field="o.name"/></p>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_purchase_request_list" model="ir.ui.view">
+        <field name="name">homestay.purchase.request.list</field>
+        <field name="model">homestay.purchase.request</field>
+        <field name="arch" type="xml">
+            <list string="Phiếu yêu cầu mua hàng" decoration-info="state in ('warehouse_check', 'to_approve')" decoration-success="state in ('approved', 'po_created')" decoration-muted="state in ('rejected', 'cancelled')">
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="request_date"/>
+                <field name="needed_date"/>
+                <field name="warehouse_id"/>
+                <field name="estimated_total"/>
+                <field name="currency_id" column_invisible="True"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_homestay_purchase_request_form" model="ir.ui.view">
+        <field name="name">homestay.purchase.request.form</field>
+        <field name="model">homestay.purchase.request</field>
+        <field name="arch" type="xml">
+            <form string="Phiếu yêu cầu mua hàng">
+                <header>
+                    <button name="action_submit_warehouse" type="object" string="Gửi Thủ kho kiểm tra" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_warehouse_confirm" type="object" string="Xác nhận cần mua" class="btn-primary" invisible="state != 'warehouse_check'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_approve" type="object" string="Quản lý duyệt" class="btn-primary" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_create_po" type="object" string="Tạo đơn mua hàng (PO)" class="btn-primary" invisible="state != 'approved'" groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_reject" type="object" string="Từ chối" class="btn-secondary" invisible="state not in ('warehouse_check', 'to_approve')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_cancel" type="object" string="Hủy" class="btn-secondary" invisible="state not in ('draft', 'warehouse_check', 'to_approve')"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,warehouse_check,to_approve,approved,po_created"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_purchase_orders" type="object" class="oe_stat_button" icon="fa-shopping-cart" invisible="purchase_count == 0" groups="purchase.group_purchase_user">
+                            <field name="purchase_count" widget="statinfo" string="Đơn mua (PO)"/>
+                        </button>
+                        <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-truck" invisible="picking_count == 0" groups="stock.group_stock_user">
+                            <field name="picking_count" widget="statinfo" string="Phiếu nhập kho"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <label for="name" class="oe_edit_only"/>
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="requester_id"/>
+                            <field name="request_date" readonly="state != 'draft'"/>
+                            <field name="needed_date" readonly="state in ('approved', 'po_created', 'rejected', 'cancelled')"/>
+                            <field name="stock_request_id" readonly="1" invisible="not stock_request_id"/>
+                        </group>
+                        <group>
+                            <field name="warehouse_id" readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="estimated_total"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Hàng hóa / Vật tư cần mua">
+                            <field name="line_ids" readonly="state in ('approved', 'po_created', 'rejected', 'cancelled')">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="True"/>
+                                    <field name="company_id" column_invisible="True"/>
+                                    <field name="product_id"/>
+                                    <field name="uom_id"/>
+                                    <field name="qty_available"/>
+                                    <field name="qty_requested"/>
+                                    <field name="qty_approved"/>
+                                    <field name="vendor_id"/>
+                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_subtotal"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Lý do &amp; Phản hồi">
+                            <group>
+                                <field name="reason" placeholder="Mục đích đề xuất mua hàng..."/>
+                                <field name="reject_reason" placeholder="Nhập lý do nếu từ chối yêu cầu..."/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_homestay_purchase_request" model="ir.actions.act_window">
+        <field name="name">Yêu cầu mua hàng</field>
+        <field name="res_model">homestay.purchase.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

@@ -147,3 +147,50 @@ class TestHomestayBooking(TransactionCase):
         with patch.object(fields.Datetime, 'now', return_value=self.start + timedelta(hours=1)):
             with self.assertRaises(ValidationError):
                 later.action_checkin()
+
+    def test_confirm_sets_reserved_and_cancel_restores_available(self):
+        booking = self._booking(room=self.other_room)
+        self.assertEqual(self.other_room.state, 'available')
+        booking.action_confirm()
+        self.assertEqual(self.other_room.state, 'reserved')
+        booking.action_cancel()
+        self.assertEqual(self.other_room.state, 'available')
+
+    def test_overnight_late_checkout_adds_single_surcharge(self):
+        start = datetime(2030, 2, 1, 14, 0, 0)
+        end = datetime(2030, 2, 2, 12, 0, 0)
+        booking = self.booking_model.create({
+            'guest_name': 'Khách qua đêm',
+            'room_id': self.other_room.id,
+            'planned_checkin_datetime': start,
+            'planned_checkout_datetime': end,
+            'pricing_type': 'overnight',
+        })
+        booking.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=start):
+            booking.action_checkin()
+        # Trả trễ 1 tiếng 30 phút -> làm tròn lên 2 giờ phụ thu, tiền phòng vẫn giữ 1 đêm
+        with patch.object(fields.Datetime, 'now', return_value=end + timedelta(minutes=90)):
+            booking.action_checkout()
+        self.assertTrue(booking.has_late_fee)
+        self.assertEqual(booking.billing_units, 1)
+        self.assertEqual(booking.room_amount, 400000)
+        self.assertEqual(booking.service_amount, 240000)
+        self.assertEqual(booking.total_amount, 640000)
+
+    def test_payment_wizard_creates_payment(self):
+        booking = self._booking()
+        booking.action_confirm()
+        wizard = self.env['homestay.payment.wizard'].with_user(self.test_user).with_context(
+            default_booking_id=booking.id,
+        ).create({
+            'booking_id': booking.id,
+            'payment_type': 'deposit',
+            'amount': 120000,
+            'method': 'bank',
+            'note': 'Cọc nhanh',
+        })
+        wizard.action_confirm_payment()
+        self.assertEqual(booking.deposit, 120000)
+        self.assertEqual(booking.balance_due, 280000)
+

@@ -132,6 +132,7 @@ class HomestayBooking(models.Model):
         index=True,
     )
     housekeeping_done = fields.Boolean(string='Đã xác nhận dọn phòng', copy=False, readonly=True)
+    has_late_fee = fields.Boolean(string='Đã tách phụ thu trả trễ', copy=False, readonly=True, default=False)
     note = fields.Text(string='Ghi chú')
     company_id = fields.Many2one(
         'res.company',
@@ -174,6 +175,32 @@ class HomestayBooking(models.Model):
         if not self.qr_token:
             self.write({'qr_token': secrets.token_urlsafe(32)})
         return self.env.ref('homestay_booking.action_report_booking_confirmation').report_action(self)
+
+    def action_print_receipt(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state == 'draft':
+            raise UserError(_('Hãy xác nhận phiếu thuê trước khi in phiếu thanh toán.'))
+        return self.env.ref('homestay_booking.action_report_booking_receipt').report_action(self)
+
+    def action_open_payment_wizard(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state in ('done', 'cancelled'):
+            raise UserError(_('Không thể ghi nhận thanh toán cho phiếu đã hoàn tất hoặc đã hủy.'))
+        return {
+            'name': _('Ghi nhận thanh toán / Tiền cọc'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.payment.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_booking_id': self.id},
+        }
+
+    def get_bank_details(self):
+        return self.env['ir.config_parameter'].sudo().get_param(
+            'homestay_website_booking.bank_details', ''
+        )
 
     def write(self, vals):
         if 'housekeeping_done' in vals and not (
@@ -253,21 +280,23 @@ class HomestayBooking(models.Model):
         'actual_checkout_datetime',
         'pricing_type',
         'room_rate',
+        'has_late_fee',
         'service_line_ids.amount',
         'amount_paid',
     )
     def _compute_amounts(self):
         for booking in self:
             start = booking.actual_checkin_datetime or booking.planned_checkin_datetime
-            end = booking.actual_checkout_datetime or booking.planned_checkout_datetime
+            if booking.has_late_fee and booking.pricing_type in ('overnight', 'daily'):
+                end = booking.planned_checkout_datetime
+            else:
+                end = booking.actual_checkout_datetime or booking.planned_checkout_datetime
             units = 0.0
             if start and end and end > start:
                 hours = (end - start).total_seconds() / 3600
                 if booking.pricing_type == 'hourly':
                     units = math.ceil(hours)
-                elif booking.pricing_type == 'daily':
-                    units = math.ceil(hours / 24)
-                else:  # overnight
+                else:
                     units = math.ceil(hours / 24)
             service_amount = sum(booking.service_line_ids.mapped('amount'))
             room_amount = booking.room_rate * units
@@ -392,6 +421,8 @@ class HomestayBooking(models.Model):
             booking._transition({
                 'state': 'confirmed',
             })
+            if booking.room_id.state == 'available':
+                booking._set_room_state('reserved')
         return True
 
     def action_checkin(self):
@@ -433,10 +464,27 @@ class HomestayBooking(models.Model):
             actual_checkout = fields.Datetime.now()
             if actual_checkout <= booking.actual_checkin_datetime:
                 raise ValidationError(_('Thời điểm checkout phải sau check-in.'))
-            booking._transition({
+            transition_vals = {
                 'state': 'checkout',
                 'actual_checkout_datetime': actual_checkout,
-            })
+            }
+            # Phụ thu trả phòng trễ cho hình thức qua đêm / theo ngày (ân hạn 15 phút)
+            if (
+                booking.pricing_type in ('overnight', 'daily')
+                and booking.planned_checkout_datetime
+                and actual_checkout > booking.planned_checkout_datetime
+            ):
+                late_seconds = (actual_checkout - booking.planned_checkout_datetime).total_seconds()
+                if late_seconds > 900 and booking.room_id.price_per_hour > 0:
+                    late_hours = math.ceil(late_seconds / 3600)
+                    self.env['homestay.service.line'].sudo().create({
+                        'booking_id': booking.id,
+                        'name': _('Phụ thu trả phòng trễ (%d giờ)') % late_hours,
+                        'quantity': late_hours,
+                        'unit_price': booking.room_id.price_per_hour,
+                    })
+                    transition_vals['has_late_fee'] = True
+            booking._transition(transition_vals)
             booking._set_room_state('cleaning')
         return True
 
@@ -459,9 +507,18 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state not in ('draft', 'confirmed'):
                 raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
+            was_confirmed = booking.state == 'confirmed'
             booking._transition({
                 'state': 'cancelled',
             })
+            if was_confirmed and booking.room_id.state == 'reserved':
+                other_confirmed = self.search_count([
+                    ('id', '!=', booking.id),
+                    ('room_id', '=', booking.room_id.id),
+                    ('state', '=', 'confirmed'),
+                ])
+                if not other_confirmed:
+                    booking._set_room_state('available')
         return True
 
     def unlink(self):
