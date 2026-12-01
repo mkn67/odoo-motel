@@ -6,14 +6,21 @@
         <field name="arch" type="xml">
             <kanban class="o_homestay_rooms">
                 <field name="code"/><field name="name"/><field name="room_type"/>
-                <field name="state"/><field name="price_per_hour"/><field name="price_per_night"/><field name="currency_id"/>
+                <field name="state"/><field name="price_per_hour"/><field name="price_per_night"/><field name="price_per_day"/><field name="currency_id"/>
                 <templates>
                     <t t-name="card">
                         <div class="hp-room-card">
                             <div class="hp-room-top"><span>PHÒNG <field name="code"/></span><field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/></div>
                             <h3><field name="name"/></h3>
                             <p><field name="room_type"/></p>
-                            <div class="hp-room-prices"><div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div><div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div></div>
+                            <div class="hp-room-prices">
+                                <div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div>
+                                <div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div>
+                                <div><small>Theo ngày</small><strong><field name="price_per_day"/></strong></div>
+                            </div>
+                            <div class="mt-2 d-flex gap-1" t-if="record.state.raw_value == 'cleaning'">
+                                <button name="action_set_available" type="object" class="btn btn-sm btn-primary" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager">Đã dọn xong</button>
+                            </div>
                         </div>
                     </t>
                 </templates>

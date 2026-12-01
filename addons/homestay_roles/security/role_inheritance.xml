@@ -1,9 +1,9 @@
 <odoo>
     <record id="homestay_booking.group_homestay_manager" model="res.groups">
-        <field name="implied_ids" eval="[(4, ref('stock.group_stock_manager')), (4, ref('purchase.group_purchase_manager')), (4, ref('account.group_account_manager'))]"/>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_manager')), (4, ref('stock.group_stock_multi_locations')), (4, ref('purchase.group_purchase_manager')), (4, ref('account.group_account_manager'))]"/>
     </record>
     <record id="homestay_booking.group_homestay_warehouse_keeper" model="res.groups">
-        <field name="implied_ids" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('stock.group_stock_user')), (4, ref('stock.group_stock_multi_locations'))]"/>
     </record>
     <record id="homestay_booking.group_homestay_accountant" model="res.groups">
         <field name="implied_ids" eval="[(4, ref('account.group_account_invoice')), (4, ref('account.group_account_user'))]"/>

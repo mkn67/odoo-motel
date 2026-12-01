@@ -13,6 +13,8 @@ env = env(context=ctx)
 company = env['res.company'].browse(company.id)
 manager = env.ref('pentabug_demo_roles.user_quanly')
 reception = env.ref('pentabug_demo_roles.user_letan')
+housekeeping = env.ref('pentabug_demo_roles.user_buongphong')
+keeper = env.ref('pentabug_demo_roles.user_thukho')
 accountant = env.ref('pentabug_demo_roles.user_ketoan')
 customer = env.ref('pentabug_seed.customer_demo')
 supplier = env.ref('pentabug_seed.supplier_demo')
@@ -118,8 +120,63 @@ def purchase():
         raise ValueError('Chưa tạo được hóa đơn nhà cung cấp.')
     print('OK: tạo hóa đơn nhà cung cấp (nháp)', flush=True)
 
+def purchase_request_and_stock_ops():
+    warehouse = env['stock.warehouse'].with_user(manager).search([('company_id', '=', company.id)], limit=1)
+    minibar = env['stock.location'].sudo().search([
+        ('company_id', '=', company.id), ('usage', '=', 'internal'), ('name', 'ilike', 'minibar'),
+    ], limit=1)
+    if not minibar:
+        raise ValueError('Chưa có vị trí Minibar cho Pentabug.')
+    # 1. Yêu cầu mua hàng (BPMN 3.3): Buồng phòng tạo -> Thủ kho check -> Quản lý duyệt -> Tạo PO
+    pr = env['homestay.purchase.request'].with_user(housekeeping).with_company(company).create({
+        'warehouse_id': warehouse.id,
+        'reason': '[TEST] Đề xuất mua nước uống',
+        'line_ids': [(0, 0, {
+            'product_id': water.id, 'qty_requested': 5, 'vendor_id': supplier.id, 'estimated_unit_price': 5000,
+        })],
+    })
+    pr.action_submit_warehouse()
+    pr.with_user(keeper).action_warehouse_confirm()
+    pr.with_user(manager).action_approve()
+    pr.with_user(manager).action_create_po()
+    if pr.state != 'po_created' or len(pr.purchase_order_ids) != 1:
+        raise ValueError('Chưa tạo được PO từ yêu cầu mua hàng.')
+    print('OK: luồng Yêu cầu mua hàng -> Thủ kho -> Quản lý -> PO', flush=True)
+
+    # 2. Kiểm kê & Điều chỉnh tồn (BPMN 3.6)
+    quant = env['stock.quant'].with_user(keeper).with_company(company).with_context(inventory_mode=True).create({
+        'product_id': water.id,
+        'location_id': warehouse.lot_stock_id.id,
+        'inventory_quantity': 6,
+    })
+    quant.action_apply_inventory()
+    avail = water.with_company(company).with_context(location=warehouse.lot_stock_id.id).free_qty
+    if avail < 6:
+        raise ValueError('Kiểm kê chưa cập nhật tồn khả dụng: %s' % avail)
+    print('OK: kiểm kê và Apply điều chỉnh tồn kho', flush=True)
+
+    # 3. Xuất kho thiếu hàng 3 nhánh (BPMN 3.7)
+    sr = env['homestay.stock.request'].with_user(housekeeping).with_company(company).create({
+        'warehouse_id': warehouse.id,
+        'issue_type': 'minibar',
+        'source_location_id': warehouse.lot_stock_id.id,
+        'dest_location_id': minibar.id,
+        'line_ids': [(0, 0, {'product_id': water.id, 'qty_requested': 10})],
+    })
+    sr.action_submit()
+    if sr.state != 'shortage':
+        raise ValueError('Yêu cầu xuất không nhận diện đúng thiếu hàng.')
+    sr.with_user(keeper).action_issue_partial()
+    if sr.state != 'partial':
+        raise ValueError('Nhánh xuất một phần không chuyển đúng trạng thái.')
+    sr.with_user(keeper).action_wait_purchase()
+    if sr.state != 'waiting_stock' or not sr.purchase_request_ids:
+        raise ValueError('Nhánh chờ nhập hàng chưa sinh yêu cầu mua hàng.')
+    print('OK: xuất kho thiếu hàng (Xuất 1 phần + Chờ nhập lập YCMH)', flush=True)
+
 run('BÁN PHÒNG', sale)
 run('MUA HÀNG', purchase)
-print('\nTỔNG KẾT: ' + ('Cần xử lý: ' + ', '.join(failed) if failed else 'Hai luồng đã qua các bước kiểm tra.'), flush=True)
+run('KHO & YÊU CẦU', purchase_request_and_stock_ops)
+print('\nTỔNG KẾT: ' + ('Cần xử lý: ' + ', '.join(failed) if failed else 'Ba luồng đã qua các bước kiểm tra.'), flush=True)
 if failed:
     raise RuntimeError('Có luồng kiểm thử thất bại; xem chi tiết phía trên.')

@@ -25,6 +25,8 @@
             <form string="Phiếu thuê">
                 <header>
                     <button name="action_print_confirmation" type="object" string="In phiếu xác nhận" invisible="state == 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_print_receipt" type="object" string="In phiếu thanh toán" invisible="state in ('draft', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_open_payment_wizard" type="object" string="Thu tiền / Cọc" class="btn-secondary" invisible="state in ('done', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary" invisible="state != 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkin" type="object" string="Check-in" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Checkout" class="btn-primary" invisible="state != 'checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
