@@ -1,10 +1,21 @@
-from odoo import fields, models
+from odoo import _, fields, models
+from odoo.exceptions import UserError
 
 
 class HomestayComplaint(models.Model):
     _inherit = 'homestay.complaint'
 
     stock_request_ids = fields.One2many('homestay.stock.request', 'complaint_id', string='Yêu cầu vật tư')
+
+    def action_resolve(self):
+        self.ensure_one()
+        self._check_processor()
+        self.room_id._lock_for_operations()
+        requests = self.sudo().stock_request_ids
+        requests._lock_for_update()
+        if requests.filtered(lambda request: request.state not in ('done', 'partial_done', 'cancelled')):
+            raise UserError(_('Hãy hoàn tất bàn giao hoặc hủy yêu cầu vật tư còn mở trước khi giải quyết khiếu nại.'))
+        return super().action_resolve()
 
     def action_view_stock_requests(self):
         self.ensure_one()

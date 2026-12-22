@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="sequence_homestay_inventory_count" model="ir.sequence">
+        <field name="name">Phiên kiểm kho nhà nghỉ</field>
+        <field name="code">homestay.inventory.count</field>
+        <field name="prefix">KK%(y)s-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
     <record id="sequence_homestay_purchase_request" model="ir.sequence">
         <field name="name">Phiếu yêu cầu mua hàng nhà nghỉ</field>
         <field name="code">homestay.purchase.request</field>

@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_purchase_order_homestay_bpmn" model="ir.ui.view">
+        <field name="name">purchase.order.homestay.bpmn</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_homestay_record_supplier_contact" type="object" string="Ghi nhận liên hệ NCC"
+                        groups="homestay_booking.group_homestay_manager"
+                        invisible="not homestay_controlled or state not in ('purchase', 'done')"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Hồ sơ mua nhà nghỉ" invisible="not homestay_controlled and not homestay_purchase_request_id">
+                    <group>
+                        <field name="homestay_controlled" invisible="1"/>
+                        <field name="homestay_purchase_request_id" readonly="1"/>
+                        <field name="homestay_supplier_contact" placeholder="Ngày, kênh trao đổi và nội dung đã xác nhận với nhà cung cấp"/>
+                        <field name="homestay_supplier_contact_at"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_picking_homestay_bpmn" model="ir.ui.view">
+        <field name="name">stock.picking.homestay.bpmn</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_homestay_inspect" type="object" string="Lập biên bản kiểm hàng"
+                        invisible="not homestay_inspection_required or state in ('draft', 'done', 'cancel')"
+                        groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                <button name="action_homestay_prepare_issue" type="object" string="Xác nhận hàng đã soạn"
+                        invisible="not homestay_stock_request_id or state in ('draft', 'done', 'cancel')"
+                        groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+            </xpath>
+            <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='product_uom_qty']" position="after">
+                <field name="homestay_delivered_qty" column_invisible="not parent.homestay_inspection_required"
+                       readonly="parent.state in ('done', 'cancel')"/>
+                <field name="homestay_accepted_qty" column_invisible="not parent.homestay_inspection_required"
+                       readonly="parent.state in ('done', 'cancel')"/>
+                <field name="homestay_inspection_note" column_invisible="not parent.homestay_inspection_required"
+                       readonly="parent.state in ('done', 'cancel')"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Biên bản kiểm hàng" invisible="not homestay_inspection_required">
+                    <group>
+                        <field name="homestay_inspection_required" invisible="1"/>
+                        <field name="purchase_id" readonly="1"/>
+                        <field name="homestay_delivery_ref" readonly="state in ('done', 'cancel')"/>
+                        <field name="homestay_delivery_date" readonly="state in ('done', 'cancel')"/>
+                        <field name="homestay_inspection_result"/>
+                        <field name="homestay_inspected_by_id"/>
+                        <field name="homestay_inspected_at"/>
+                        <field name="homestay_supplier_followup" readonly="state in ('done', 'cancel')"/>
+                        <field name="homestay_inspection_summary"/>
+                    </group>
+                </page>
+                <page string="Bàn giao vật tư" invisible="not homestay_stock_request_id">
+                    <group>
+                        <field name="homestay_stock_request_id" readonly="1"/>
+                        <field name="homestay_recipient_id"/>
+                        <field name="homestay_received_at"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_homestay_receipt_accounting" model="ir.ui.view">
+        <field name="name">stock.picking.homestay.receipt.accounting</field>
+        <field name="model">stock.picking</field>
+        <field name="arch" type="xml">
+            <form string="Hồ sơ nhập kho" create="0" edit="0" delete="0">
+                <sheet>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="purchase_id"/>
+                            <field name="origin"/>
+                            <field name="backorder_id"/>
+                            <field name="state"/>
+                        </group>
+                        <group>
+                            <field name="homestay_delivery_ref"/>
+                            <field name="homestay_delivery_date"/>
+                            <field name="homestay_inspection_result"/>
+                            <field name="homestay_inspected_by_id"/>
+                            <field name="date_done"/>
+                        </group>
+                    </group>
+                    <field name="move_ids">
+                        <list create="0" edit="0" delete="0">
+                            <field name="product_id"/>
+                            <field name="product_uom_qty"/>
+                            <field name="homestay_delivered_qty"/>
+                            <field name="homestay_accepted_qty"/>
+                            <field name="quantity"/>
+                            <field name="homestay_inspection_note"/>
+                        </list>
+                    </field>
+                    <group><field name="homestay_inspection_summary"/><field name="homestay_supplier_followup"/></group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="view_bill_homestay_bpmn" model="ir.ui.view">
+        <field name="name">account.move.homestay.bpmn</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="homestay_bill_controlled" invisible="1"/>
+                <field name="homestay_can_register" invisible="1"/>
+                <button name="action_homestay_match_bill" type="object" string="Đối chiếu ba chứng từ"
+                        invisible="not homestay_bill_controlled or state == 'cancel' or homestay_payment_stage in ('requested', 'approved', 'paid')"
+                        groups="homestay_booking.group_homestay_accountant"/>
+                <button name="action_homestay_request_payment" type="object" string="Lập đề nghị chi"
+                        invisible="not homestay_bill_controlled or state != 'posted' or homestay_payment_stage != 'matched'"
+                        groups="homestay_booking.group_homestay_accountant"/>
+                <button name="action_homestay_approve_payment" type="object" string="Duyệt đề nghị chi"
+                        invisible="not homestay_bill_controlled or homestay_payment_stage != 'requested'"
+                        groups="homestay_booking.group_homestay_manager"/>
+                <button name="action_homestay_reject_payment" type="object" string="Từ chối đề nghị chi"
+                        invisible="not homestay_bill_controlled or homestay_payment_stage != 'requested'"
+                        groups="homestay_booking.group_homestay_manager"/>
+                <button name="action_homestay_reopen_matching" type="object" string="Mở lại đối chiếu"
+                        invisible="not homestay_bill_controlled or not homestay_payment_stage or homestay_payment_stage == 'paid'"
+                        groups="homestay_booking.group_homestay_accountant"/>
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
+                <attribute name="invisible" add="(homestay_bill_controlled and (homestay_payment_stage != 'approved' or not homestay_can_register))" separator=" or "/>
+            </xpath>
+            <xpath expr="//button[@id='account_invoice_payment_secondary_btn']" position="attributes">
+                <attribute name="invisible" add="(homestay_bill_controlled and (homestay_payment_stage != 'approved' or not homestay_can_register))" separator=" or "/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Đối chiếu và duyệt chi" invisible="not homestay_bill_controlled">
+                    <group>
+                        <group>
+                            <field name="homestay_payment_stage"/>
+                            <field name="homestay_payment_amount"/>
+                            <field name="homestay_payment_requested_by"/>
+                            <field name="homestay_payment_approved_by"/>
+                            <field name="homestay_payment_approved_at"/>
+                        </group>
+                        <group>
+                            <button name="action_homestay_view_receipts" type="object" string="Xem phiếu nhập và kiểm hàng" class="oe_link"/>
+                            <field name="homestay_payment_note" readonly="homestay_payment_stage == 'paid'"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -23,11 +23,12 @@
         <field name="arch" type="xml">
             <form string="Phiếu yêu cầu mua hàng">
                 <header>
-                    <button name="action_submit_warehouse" type="object" string="Gửi Thủ kho kiểm tra" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_submit_warehouse" type="object" string="Gửi Thủ kho kiểm tra" class="btn-primary" invisible="state not in ('draft', 'correction') or requester_id != uid"/>
+                    <button name="action_return_for_correction" type="object" string="Trả để bổ sung" invisible="state != 'warehouse_check'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_warehouse_confirm" type="object" string="Xác nhận cần mua" class="btn-primary" invisible="state != 'warehouse_check'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_approve" type="object" string="Quản lý duyệt" class="btn-primary" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_create_po" type="object" string="Tạo yêu cầu báo giá" class="btn-primary" invisible="state != 'approved'" groups="homestay_booking.group_homestay_manager"/>
-                    <button name="action_reject" type="object" string="Từ chối" class="btn-secondary" invisible="state not in ('warehouse_check', 'to_approve')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_reject" type="object" string="Từ chối" class="btn-secondary" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_cancel" type="object" string="Hủy" class="btn-secondary" invisible="state != 'draft'"/>
                     <button name="action_cancel" type="object" string="Hủy yêu cầu đã gửi" invisible="state not in ('warehouse_check', 'to_approve')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,warehouse_check,to_approve,approved,po_created"/>
@@ -48,15 +49,17 @@
                     <group>
                         <group>
                             <field name="requester_id"/>
-                            <field name="request_date" readonly="state != 'draft'"/>
-                            <field name="needed_date" readonly="state != 'draft'"/>
+                            <field name="request_date" readonly="state not in ('draft', 'correction')"/>
+                            <field name="needed_date" readonly="state not in ('draft', 'correction')"/>
                             <field name="stock_request_id" readonly="1" invisible="not stock_request_id"/>
                         </group>
                         <group>
-                            <field name="warehouse_id" readonly="state != 'draft'"/>
+                            <field name="warehouse_id" readonly="state not in ('draft', 'correction')"/>
                             <field name="company_id" readonly="state != 'draft'" groups="base.group_multi_company"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="estimated_total"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
+                            <field name="approved_at" invisible="not approved_at"/>
                         </group>
                     </group>
                     <notebook>
@@ -65,10 +68,11 @@
                                 <list editable="bottom">
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="company_id" column_invisible="True"/>
-                                    <field name="product_id" readonly="parent.state != 'draft'"/>
+                                    <field name="product_id" readonly="parent.state not in ('draft', 'correction')"/>
                                     <field name="uom_id"/>
                                     <field name="qty_available"/>
-                                    <field name="qty_requested" readonly="parent.state != 'draft'"/>
+                                    <field name="qty_requested" readonly="parent.state not in ('draft', 'correction')"/>
+                                    <field name="max_qty" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                                     <field name="qty_approved" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                                     <field name="vendor_id"/>
                                     <field name="estimated_unit_price"/>
@@ -79,12 +83,14 @@
                         </page>
                         <page string="Lý do &amp; Phản hồi">
                             <group>
-                                <field name="reason" readonly="state != 'draft'" placeholder="Mục đích đề xuất mua hàng..."/>
+                                <field name="reason" readonly="state not in ('draft', 'correction')" placeholder="Mục đích đề xuất mua hàng..."/>
+                                <field name="review_reason" readonly="state != 'warehouse_check'"/>
                                 <field name="reject_reason" placeholder="Nhập lý do nếu từ chối yêu cầu..." groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager" readonly="state not in ('warehouse_check', 'to_approve')"/>
                             </group>
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>

@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="rule_accountant_receipt" model="ir.rule">
+        <field name="name">Kế toán tra phiếu nhập thuộc quy trình mua</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('location_id.usage', '=', 'supplier'), ('move_ids.purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+    </record>
+    <record id="rule_accountant_receipt_move" model="ir.rule">
+        <field name="name">Kế toán tra chi tiết phiếu nhập thuộc quy trình mua</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('picking_id.location_id.usage', '=', 'supplier'), ('purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+    </record>
+    <record id="rule_stock_user_receipts" model="ir.rule">
+        <field name="name">Quyền phiếu kho của người dùng Kho</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_stock_user_receipt_moves" model="ir.rule">
+        <field name="name">Quyền luân chuyển của người dùng Kho</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
     <record id="rule_homestay_purchase_request_company" model="ir.rule">
         <field name="name">Yêu cầu mua hàng nhà nghỉ: giới hạn công ty</field>
         <field name="model_id" ref="model_homestay_purchase_request"/>
