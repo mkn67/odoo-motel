@@ -4,22 +4,23 @@ Module MVP cho nhà nghỉ truyền thống, tập trung vào thao tác trực t
 
 ## Phạm vi
 
-- Quản lý phòng và trạng thái `available`, `occupied`, `cleaning`, `maintenance`.
-- Lập phiếu thuê trực tiếp, thuê theo giờ hoặc qua đêm.
+- Quản lý phòng sẵn sàng, đã đặt, đang có khách, đang dọn và bảo trì.
+- Lập phiếu thuê trực tiếp theo giờ, qua đêm hoặc theo ngày.
 - Lưu thời gian dự kiến và thời gian nhận/trả thực tế.
 - Kiểm tra trùng lịch ở tầng ORM, bỏ qua phiếu `draft` và `cancelled`.
 - Ghi nhận dịch vụ/phụ thu và từng khoản thanh toán, gồm tiền cọc.
 - Workflow `draft → confirmed → checkin → checkout → done`, có thể hủy ở `draft` hoặc `confirmed`.
-- Housekeeping xác nhận phòng đã dọn trước khi phiếu được hoàn tất.
+- Trả phòng tạo một công việc dọn có người phụ trách. Buồng phòng xác nhận đã dọn; khiếu nại chặn phòng phải được đóng trước khi nhận khách mới.
+- Phiếu khiếu nại gắn với khách, lượt thuê và phòng. Lễ tân phân công, người được giao cập nhật kết quả, lễ tân xác nhận với khách và đóng phiếu.
 
 ## Giả định MVP
 
 - Thuê theo giờ làm tròn lên từng giờ bắt đầu.
 - Thuê qua đêm tính theo mỗi 24 giờ bắt đầu, tối thiểu một đêm; chưa có khung giờ riêng cho cuối tuần/ngày lễ.
-- Thời gian thực tế được tính vào tiền phòng; không tự cộng thêm phí phạt trả muộn. Không bắt buộc tiền cọc.
-- Mọi khoản trong `homestay.payment` đều là khoản tiền đã nhận; loại `deposit` được tổng hợp riêng nhưng vẫn được tính trong `amount_paid`.
+- Giá giờ tính theo thời gian thực tế. Trả trễ khi thuê qua đêm hoặc theo ngày có 15 phút ân hạn; sau mốc đó phí được tính theo giờ, nếu phòng có đơn giá giờ. Tiền cọc tùy theo từng phiếu.
+- Tiền cọc nằm trong tổng đã thu. Quản lý có thể ghi nhận hoàn toàn bộ một khoản cọc trước khi nhận phòng. Hệ thống giữ biên nhận gốc và bản ghi hoàn. Việc chuyển trả tiền thực tế do nhân viên thực hiện.
 - Thay đổi `planned_checkout_datetime` khi đang `checkin` là cơ chế gia hạn tối giản; chỉ được tăng thời gian và vẫn chạy kiểm tra trùng lịch.
-- Chưa tạo hóa đơn, bút toán kế toán, tồn kho minibar hoặc thanh toán online.
+- Cài `homestay_account` để lập hóa đơn từ phiếu thuê. Lễ tân ghi nhận khoản thu, kế toán ghi sổ hóa đơn và đối soát khoản đã thu trước khi phiếu được hoàn tất. Cài `homestay_inventory_ops` để mở yêu cầu xuất vật tư từ phiếu thuê, công việc dọn hoặc khiếu nại. Thủ kho xác nhận xuất bằng phiếu kho Odoo.
 
 ## Kiểm tra và cập nhật
 
@@ -61,3 +62,9 @@ odoo -d <ten_database> -u homestay_booking --stop-after-init
 ```
 
 Restart container không thay thế cho việc upgrade module. Module test nằm trong `tests/test_booking.py` và cần được chạy bởi Odoo test runner.
+
+### Kiểm tra luồng trước khi quay
+
+- **Bán phòng.** Lễ tân xác nhận phiếu, ghi cọc, nhận/trả phòng. Kế toán chọn sản phẩm lập hóa đơn, tạo và ghi sổ hóa đơn, đối soát cọc, ghi nhận và đối soát lần thu cuối. Xác nhận dư nợ bằng 0, hoàn thành công việc dọn rồi hoàn tất phiếu thuê.
+- **Mua vật tư.** Từ yêu cầu mua đã duyệt, tạo yêu cầu báo giá, xác nhận đơn mua, xác nhận nhập kho, tạo và ghi sổ hóa đơn nhà cung cấp rồi ghi thanh toán. Kiểm tồn tại đúng vị trí và kiểm công nợ nhà cung cấp. Tài khoản lập hóa đơn cần địa chỉ email để Odoo ghi lịch sử chứng từ.
+- **Khiếu nại.** Từ phiếu thuê mở **Khiếu nại của lượt thuê**, giao người xử lý. Nếu cần vật tư, người xử lý mở **Yêu cầu vật tư**, thủ kho xác nhận xuất. Sau khi có kết quả, lễ tân xác nhận với khách và đóng phiếu.

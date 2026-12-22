@@ -1,6 +1,6 @@
 {
     'name': 'Đặt phòng trực tuyến',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.1.0',
     'category': 'Website',
     'summary': 'Khách gửi yêu cầu đặt phòng và chuyển khoản tiền cọc',
     'license': 'LGPL-3',

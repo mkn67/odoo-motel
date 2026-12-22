@@ -16,6 +16,7 @@ class HomestayPaymentWizard(models.TransientModel):
         [
             ('deposit', 'Tiền cọc'),
             ('payment', 'Thanh toán'),
+            ('refund', 'Ghi nhận hoàn cọc'),
         ],
         string='Loại khoản thu',
         required=True,
@@ -36,6 +37,8 @@ class HomestayPaymentWizard(models.TransientModel):
         default='cash',
     )
     note = fields.Char(string='Ghi chú')
+    receipt_reference = fields.Char(string='Mã giao dịch hoặc biên nhận')
+    refund_of_id = fields.Many2one('homestay.payment', string='Khoản cọc được hoàn')
     currency_id = fields.Many2one(
         'res.currency',
         related='booking_id.currency_id',
@@ -57,15 +60,22 @@ class HomestayPaymentWizard(models.TransientModel):
             if booking:
                 if booking.state in ('draft', 'confirmed') and not booking.deposit:
                     vals['payment_type'] = 'deposit'
-                    suggested = round(booking.room_amount * 0.3) if booking.room_amount > 0 else booking.balance_due
+                    suggested = booking.currency_id.round(booking.room_amount * 0.3) if booking.room_amount > 0 else booking.balance_due
                     vals['amount'] = suggested if suggested > 0 else max(0.0, booking.balance_due)
                 else:
                     vals['payment_type'] = 'payment'
                     vals['amount'] = max(0.0, booking.balance_due)
         return vals
 
+    @api.onchange('refund_of_id')
+    def _onchange_refund_of_id(self):
+        if self.refund_of_id:
+            self.amount = self.refund_of_id.amount
+            self.method = self.refund_of_id.method
+
     def action_confirm_payment(self):
         self.ensure_one()
+        self.check_access('read')
         if not (
             self.env.user.has_group('homestay_booking.group_homestay_reception')
             or self.env.user.has_group('homestay_booking.group_homestay_manager')
@@ -75,11 +85,20 @@ class HomestayPaymentWizard(models.TransientModel):
             raise UserError(_('Không thể ghi nhận thanh toán cho phiếu đã hoàn tất hoặc đã hủy.'))
         if self.amount <= 0:
             raise ValidationError(_('Số tiền thanh toán phải lớn hơn 0.'))
-        self.env['homestay.payment'].create({
+        self.booking_id.check_access('read')
+        self.booking_id._lock_financials()
+        Payment = self.env['homestay.payment']
+        registration_key = 'wizard:%s' % self.id
+        if Payment.search_count([('registration_key', '=', registration_key)], limit=1):
+            return {'type': 'ir.actions.act_window_close'}
+        Payment.create({
             'booking_id': self.booking_id.id,
             'payment_type': self.payment_type,
             'amount': self.amount,
             'method': self.method,
             'note': self.note,
+            'receipt_reference': self.receipt_reference,
+            'registration_key': registration_key,
+            'refund_of_id': self.refund_of_id.id if self.payment_type == 'refund' else False,
         })
         return {'type': 'ir.actions.act_window_close'}

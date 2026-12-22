@@ -23,19 +23,19 @@
             <form string="Phiếu yêu cầu xuất kho">
                 <header>
                     <button name="action_submit" type="object" string="Gửi kiểm tra xuất kho" class="btn-primary" invisible="state != 'draft'"/>
-                    <button name="action_check_availability" type="object" string="Kiểm tra lại tồn kho" class="btn-secondary" invisible="state not in ('shortage', 'waiting_stock', 'partial')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_check_availability" type="object" string="Kiểm tra lại tồn và thực xuất" class="btn-secondary" invisible="state not in ('shortage', 'waiting_stock', 'partial', 'waiting_transfer', 'done')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_issue_full" type="object" string="Tạo phiếu xuất kho" class="btn-primary" invisible="state != 'checked'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_issue_partial" type="object" string="Nhánh 1: Xuất một phần" class="btn-warning" invisible="state != 'shortage' or not has_issuable_qty" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_wait_purchase" type="object" string="Nhánh 2: Chờ nhập (Lập YCMH)" class="btn-primary" invisible="state not in ('shortage', 'partial')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_cancel" type="object" string="Hủy yêu cầu" class="btn-secondary" invisible="state in ('done', 'cancelled')"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,checked,shortage,partial,waiting_stock,done"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,checked,waiting_transfer,done"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_pickings" type="object" class="oe_stat_button" icon="fa-truck" invisible="picking_count == 0" groups="stock.group_stock_user">
                             <field name="picking_count" widget="statinfo" string="Phiếu xuất/chuyển"/>
                         </button>
-                        <button name="action_view_purchase_requests" type="object" class="oe_stat_button" icon="fa-shopping-bag" invisible="purchase_request_count == 0">
+                        <button name="action_view_purchase_requests" type="object" class="oe_stat_button" icon="fa-shopping-bag" invisible="purchase_request_count == 0" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager">
                             <field name="purchase_request_count" widget="statinfo" string="Yêu cầu mua hàng"/>
                         </button>
                     </div>
@@ -51,21 +51,24 @@
                             <field name="requester_id"/>
                             <field name="department" readonly="state != 'draft'"/>
                             <field name="issue_type" readonly="state != 'draft'"/>
-                            <field name="room_id" readonly="state != 'draft'"/>
+                            <field name="room_id" readonly="state != 'draft' or complaint_id or housekeeping_id or booking_id"/>
+                            <field name="complaint_id" readonly="1" invisible="not complaint_id"/>
+                            <field name="housekeeping_id" readonly="1" invisible="not housekeeping_id"/>
+                            <field name="booking_id" readonly="1" invisible="not booking_id"/>
                             <field name="request_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
                             <field name="warehouse_id" readonly="state != 'draft'"/>
-                            <field name="source_location_id" readonly="state in ('done', 'cancelled')"/>
-                            <field name="dest_location_id" readonly="state in ('done', 'cancelled')"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="source_location_id" readonly="state != 'draft'"/>
+                            <field name="dest_location_id" readonly="state != 'draft'"/>
+                            <field name="company_id" readonly="state != 'draft'" groups="base.group_multi_company"/>
                             <field name="has_shortage" invisible="1"/>
                             <field name="has_issuable_qty" invisible="1"/>
                         </group>
                     </group>
                     <notebook>
                         <page string="Vật tư / Minibar cần xuất">
-                            <field name="line_ids" readonly="state in ('done', 'cancelled')">
+                            <field name="line_ids" readonly="state != 'draft'">
                                 <list editable="bottom" decoration-danger="qty_shortage &gt; 0">
                                     <field name="company_id" column_invisible="True"/>
                                     <field name="product_id"/>
@@ -73,6 +76,7 @@
                                     <field name="max_quota"/>
                                     <field name="qty_requested"/>
                                     <field name="qty_issued"/>
+                                    <field name="qty_actual"/>
                                     <field name="qty_available"/>
                                     <field name="qty_shortage"/>
                                     <field name="note"/>

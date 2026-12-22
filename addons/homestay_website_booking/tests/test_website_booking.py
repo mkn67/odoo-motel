@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from urllib.parse import urlencode
 
 import pytz
 from lxml import html
@@ -12,6 +13,10 @@ class TestWebsiteBooking(HttpCase):
         self.env['ir.config_parameter'].sudo().set_param(
             'homestay_website_booking.bank_details', 'Ngân hàng thử nghiệm - 123456')
         self.env.ref('base.user_admin').password = 'test_booking_password'
+        receptionist = self.env['res.users'].create({
+            'name': 'Lễ tân đặt phòng web', 'login': 'homestay_website_reception_test',
+            'groups_id': [(6, 0, [self.env.ref('homestay_booking.group_homestay_reception').id])],
+        })
         self.authenticate('admin', 'test_booking_password')
         room = self.env['homestay.room'].sudo().create({
             'name': 'Phòng website kiểm thử', 'code': 'WEB-TEST',
@@ -23,7 +28,8 @@ class TestWebsiteBooking(HttpCase):
         end = start + timedelta(hours=4)
         params = {'start': start.strftime('%Y-%m-%dT%H:%M'),
                   'end': end.strftime('%Y-%m-%dT%H:%M'), 'pricing_type': 'hourly'}
-        page = self.url_open('/dat-phong', params=params)
+        search_url = '/dat-phong?' + urlencode(params)
+        page = self.url_open(search_url)
         self.assertEqual(page.status_code, 200)
         document = html.fromstring(page.content)
         form = document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id)
@@ -40,8 +46,9 @@ class TestWebsiteBooking(HttpCase):
         self.assertEqual(booking.state, 'draft')
         self.assertEqual(booking.website_deposit_amount, 120000)
         self.assertFalse(booking.payment_ids)
-        booking.action_confirm()
-        page = self.url_open('/dat-phong', params=params)
+        self.assertTrue(booking.activity_ids.filtered(lambda activity: activity.user_id == receptionist))
+        booking.with_user(receptionist).action_confirm()
+        page = self.url_open(search_url)
         document = html.fromstring(page.content)
         self.assertFalse(document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id))
         duplicate = self.url_open('/dat-phong/gui', data=data)
