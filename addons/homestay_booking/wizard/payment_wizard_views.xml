@@ -10,12 +10,14 @@
                     <field name="booking_id"/>
                     <field name="balance_due"/>
                     <field name="payment_type"/>
-                    <field name="amount"/>
+                    <field name="refund_of_id" invisible="payment_type != 'refund'" required="payment_type == 'refund'" domain="[('booking_id', '=', booking_id), ('payment_type', '=', 'deposit')]" options="{'no_create': True}"/>
+                    <field name="amount" readonly="payment_type == 'refund'" force_save="1"/>
                     <field name="method"/>
-                    <field name="note" placeholder="VD: Khách cọc giữ phòng / Thanh toán trả phòng"/>
+                    <field name="receipt_reference"/>
+                    <field name="note" required="payment_type == 'refund'" placeholder="Nội dung thu tiền hoặc lý do hoàn cọc"/>
                 </group>
                 <footer>
-                    <button name="action_confirm_payment" type="object" string="Xác nhận thu tiền" class="btn-primary"/>
+                    <button name="action_confirm_payment" type="object" string="Ghi nhận giao dịch" class="btn-primary"/>
                     <button string="Đóng" class="btn-secondary" special="cancel"/>
                 </footer>
             </form>

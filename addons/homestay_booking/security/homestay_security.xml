@@ -60,4 +60,31 @@
         <field name="model_id" ref="model_homestay_payment"/>
         <field name="domain_force">[('booking_id.company_id', 'in', company_ids)]</field>
     </record>
+    <record id="group_homestay_maintenance" model="res.groups">
+        <field name="name">Kỹ thuật nhà nghỉ</field>
+        <field name="category_id" ref="module_category_homestay"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_homestay_housekeeping_company" model="ir.rule">
+        <field name="name">Công việc dọn phòng theo công ty</field>
+        <field name="model_id" ref="model_homestay_housekeeping"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_complaint_company" model="ir.rule">
+        <field name="name">Phiếu khiếu nại theo công ty</field>
+        <field name="model_id" ref="model_homestay_complaint"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_complaint_reception" model="ir.rule">
+        <field name="name">Lễ tân và quản lý theo dõi phiếu khiếu nại</field>
+        <field name="model_id" ref="model_homestay_complaint"/>
+        <field name="groups" eval="[(4, ref('group_homestay_reception')), (4, ref('group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_homestay_complaint_assignee" model="ir.rule">
+        <field name="name">Nhân viên xem khiếu nại được giao</field>
+        <field name="model_id" ref="model_homestay_complaint"/>
+        <field name="groups" eval="[(4, ref('group_homestay_housekeeping')), (4, ref('group_homestay_maintenance')), (4, ref('group_homestay_warehouse_keeper')), (4, ref('group_homestay_accountant'))]"/>
+        <field name="domain_force">[('assigned_user_id', '=', user.id), ('state', '!=', 'new')]</field>
+    </record>
 </odoo>

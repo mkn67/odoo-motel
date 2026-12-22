@@ -13,6 +13,7 @@ class PurchaseOrder(models.Model):
         copy=False,
         ondelete='set null',
         index=True,
+        check_company=True,
     )
 
 
@@ -20,6 +21,7 @@ class HomestayPurchaseRequest(models.Model):
     _name = 'homestay.purchase.request'
     _description = 'Phiếu yêu cầu mua hàng nhà nghỉ'
     _order = 'request_date desc, id desc'
+    _check_company_auto = True
 
     name = fields.Char(
         string='Mã yêu cầu',
@@ -57,7 +59,7 @@ class HomestayPurchaseRequest(models.Model):
             ('warehouse_check', 'Thủ kho kiểm tra'),
             ('to_approve', 'Chờ quản lý duyệt'),
             ('approved', 'Đã duyệt'),
-            ('po_created', 'Đã tạo PO'),
+            ('po_created', 'Đã tạo yêu cầu báo giá'),
             ('rejected', 'Từ chối'),
             ('cancelled', 'Đã hủy'),
         ],
@@ -90,6 +92,7 @@ class HomestayPurchaseRequest(models.Model):
         string='Từ yêu cầu xuất kho',
         copy=False,
         ondelete='set null',
+        check_company=True,
     )
     company_id = fields.Many2one(
         'res.company',
@@ -125,17 +128,70 @@ class HomestayPurchaseRequest(models.Model):
 
     def _compute_order_counts(self):
         for req in self:
-            pos = req.purchase_order_ids
+            pos = req.sudo().purchase_order_ids
             req.purchase_count = len(pos)
             req.picking_count = len(pos.mapped('picking_ids'))
 
     @api.model_create_multi
     def create(self, vals_list):
         seq = self.env['ir.sequence']
-        for vals in vals_list:
+        values = []
+        for incoming in vals_list:
+            vals = dict(incoming)
+            if vals.get('state', 'draft') != 'draft':
+                raise ValidationError(_('Yêu cầu mua mới phải ở trạng thái Nháp.'))
+            vals.update(state='draft', requester_id=self.env.uid)
             if vals.get('name', 'New') == 'New':
                 vals['name'] = seq.next_by_code('homestay.purchase.request') or 'New'
-        return super().create(vals_list)
+            values.append(vals)
+        return super().create(values)
+
+    def _start_change(self):
+        self.check_access('write')
+        if self.ids:
+            self.env.cr.execute(
+                'SELECT id FROM homestay_purchase_request WHERE id IN %s ORDER BY id FOR NO KEY UPDATE',
+                [tuple(self.ids)],
+            )
+            self.env.cr.execute('UPDATE homestay_purchase_request SET id = id WHERE id IN %s', [tuple(self.ids)])
+            self.invalidate_recordset(['state'])
+
+    def _set_state(self, state):
+        return super().write({'state': state})
+
+    def _check_draft_lines(self):
+        self._start_change()
+        if any(req.state != 'draft' for req in self):
+            raise UserError(_('Chỉ thêm, xóa hoặc đổi mặt hàng khi yêu cầu mua còn nháp.'))
+
+    def write(self, vals):
+        self._start_change()
+        if {'state', 'requester_id', 'name'} & vals.keys():
+            raise AccessError(_('Hãy dùng nút nghiệp vụ để cập nhật yêu cầu mua.'))
+        if any(req.state != 'draft' for req in self):
+            if set(vals) - {'reject_reason', 'line_ids'}:
+                raise UserError(_('Thông tin đề nghị đã khóa sau khi gửi thủ kho.'))
+            self._check_warehouse_or_manager()
+            if any(req.state not in ('warehouse_check', 'to_approve') for req in self):
+                raise UserError(_('Yêu cầu mua đã được xử lý.'))
+        return super().write(vals)
+
+    def unlink(self):
+        self.check_access('unlink')
+        self._check_draft_lines()
+        return super().unlink()
+
+    def _has_open_supply(self):
+        self.ensure_one()
+        if self.state in ('draft', 'warehouse_check', 'to_approve', 'approved'):
+            return True
+        return self.state == 'po_created' and any(
+            order.state in ('draft', 'sent', 'to approve') or (
+                order.state in ('purchase', 'done') and order.picking_ids.filtered(
+                    lambda picking: picking.state not in ('done', 'cancel')
+                )
+            ) for order in self.sudo().purchase_order_ids
+        )
 
     def _check_warehouse_or_manager(self):
         if not (
@@ -149,64 +205,75 @@ class HomestayPurchaseRequest(models.Model):
             raise AccessError(_('Chỉ Quản lý mới được duyệt yêu cầu mua hàng.'))
 
     def action_submit_warehouse(self):
+        self._start_change()
         for req in self:
             if req.state != 'draft':
                 raise UserError(_('Chỉ phiếu Nháp mới được gửi Thủ kho kiểm tra.'))
             if not req.line_ids:
                 raise UserError(_('Hãy thêm ít nhất một dòng hàng hóa cần mua.'))
-            req.state = 'warehouse_check'
+            req._set_state('warehouse_check')
         return True
 
     def action_warehouse_confirm(self):
         self._check_warehouse_or_manager()
+        self._start_change()
         for req in self:
             if req.state != 'warehouse_check':
                 raise UserError(_('Chỉ phiếu đang chờ Thủ kho kiểm tra mới xác nhận được.'))
             for line in req.line_ids:
                 if line.qty_approved <= 0:
                     line.qty_approved = line.qty_requested
-            req.state = 'to_approve'
+            req._set_state('to_approve')
         return True
 
     def action_approve(self):
         self._check_manager()
+        self._start_change()
         for req in self:
             if req.state != 'to_approve':
                 raise UserError(_('Chỉ phiếu đang chờ duyệt mới được phê duyệt.'))
             for line in req.line_ids:
                 if line.qty_approved <= 0:
                     raise ValidationError(_('Số lượng duyệt của sản phẩm %s phải lớn hơn 0.') % line.product_id.display_name)
-            req.state = 'approved'
+            req._set_state('approved')
         return True
 
     def action_reject(self):
         self._check_warehouse_or_manager()
+        self._start_change()
         for req in self:
             if req.state not in ('warehouse_check', 'to_approve'):
                 raise UserError(_('Không thể từ chối phiếu ở trạng thái hiện tại.'))
             if not req.reject_reason:
                 raise UserError(_('Vui lòng nhập lý do từ chối trước khi xác nhận.'))
-            req.state = 'rejected'
+            req._set_state('rejected')
         return True
 
     def action_cancel(self):
+        self._start_change()
         for req in self:
+            if req.requester_id != self.env.user or req.state != 'draft':
+                req._check_warehouse_or_manager()
             if req.state not in ('draft', 'warehouse_check', 'to_approve'):
                 raise UserError(_('Không thể hủy phiếu đã duyệt hoặc đã tạo đơn mua hàng.'))
-            req.state = 'cancelled'
+            req._set_state('cancelled')
         return True
 
     def action_create_po(self):
+        self.ensure_one()
         self._check_manager()
+        self._start_change()
         for req in self:
             if req.state != 'approved':
-                raise UserError(_('Chỉ phiếu đã được Quản lý duyệt mới được tạo Đơn mua hàng (PO).'))
+                raise UserError(_('Chỉ phiếu đã được quản lý duyệt mới được tạo yêu cầu báo giá.'))
+            if req.purchase_order_ids.filtered(lambda order: order.state != 'cancel'):
+                raise UserError(_('Yêu cầu mua đã có chứng từ mua hàng.'))
             picking_type = req.warehouse_id.in_type_id
             if not picking_type:
                 raise UserError(_('Kho %s chưa có loại hoạt động nhập kho.') % req.warehouse_id.display_name)
             grouped_lines = defaultdict(list)
             for line in req.line_ids:
-                qty = line.qty_approved or line.qty_requested
+                qty = line.qty_approved
                 if qty <= 0:
                     continue
                 vendor = line.vendor_id or line.product_id.seller_ids[:1].partner_id
@@ -218,7 +285,7 @@ class HomestayPurchaseRequest(models.Model):
                 grouped_lines[vendor].append((line, qty))
             if not grouped_lines:
                 raise UserError(_('Không có dòng hàng hóa hợp lệ để tạo đơn mua hàng.'))
-            now = fields.Datetime.now()
+            planned_at = fields.Datetime.to_datetime(req.needed_date) or fields.Datetime.now()
             for vendor, items in grouped_lines.items():
                 po_lines = []
                 for line, qty in items:
@@ -227,8 +294,8 @@ class HomestayPurchaseRequest(models.Model):
                         'name': line.product_id.display_name,
                         'product_qty': qty,
                         'product_uom': line.uom_id.id,
-                        'price_unit': line.estimated_unit_price or line.product_id.standard_price,
-                        'date_planned': now,
+                        'price_unit': line.estimated_unit_price,
+                        'date_planned': planned_at,
                     }))
                 self.env['purchase.order'].with_company(req.company_id).create({
                     'partner_id': vendor.id,
@@ -240,13 +307,15 @@ class HomestayPurchaseRequest(models.Model):
                     'notes': req.reason or '',
                     'order_line': po_lines,
                 })
-            req.state = 'po_created'
+            req._set_state('po_created')
         return req.action_view_purchase_orders()
 
     def action_view_purchase_orders(self):
         self.ensure_one()
+        self.check_access('read')
+        self.env['purchase.order'].check_access('read')
         action = {
-            'name': _('Đơn mua hàng (PO)'),
+            'name': _('Yêu cầu báo giá và đơn mua hàng'),
             'type': 'ir.actions.act_window',
             'res_model': 'purchase.order',
             'view_mode': 'list,form',
@@ -259,7 +328,9 @@ class HomestayPurchaseRequest(models.Model):
 
     def action_view_pickings(self):
         self.ensure_one()
-        pickings = self.purchase_order_ids.mapped('picking_ids')
+        self.check_access('read')
+        self.env['stock.picking'].check_access('read')
+        pickings = self.sudo().purchase_order_ids.picking_ids
         action = {
             'name': _('Phiếu nhập kho'),
             'type': 'ir.actions.act_window',
@@ -277,6 +348,7 @@ class HomestayPurchaseRequestLine(models.Model):
     _name = 'homestay.purchase.request.line'
     _description = 'Chi tiết yêu cầu mua hàng nhà nghỉ'
     _order = 'id'
+    _check_company_auto = True
 
     request_id = fields.Many2one(
         'homestay.purchase.request',
@@ -357,9 +429,35 @@ class HomestayPurchaseRequestLine(models.Model):
             seller = self.product_id.seller_ids[:1]
             if seller:
                 self.vendor_id = seller.partner_id
-                self.estimated_unit_price = seller.price
+                company = self.company_id or self.env.company
+                self.estimated_unit_price = seller.currency_id._convert(seller.price, company.currency_id, company)
             else:
-                self.estimated_unit_price = self.product_id.standard_price
+                self.estimated_unit_price = self.product_id.uom_id._compute_price(self.product_id.standard_price, self.uom_id)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        requests = self.env['homestay.purchase.request'].browse([vals['request_id'] for vals in vals_list if vals.get('request_id')])
+        requests._check_draft_lines()
+        if any(vals.get('qty_approved') for vals in vals_list):
+            requests._check_warehouse_or_manager()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        requests = self.request_id | self.env['homestay.purchase.request'].browse(vals.get('request_id'))
+        requests._start_change()
+        if 'qty_approved' in vals:
+            requests._check_warehouse_or_manager()
+        if any(req.state != 'draft' for req in requests):
+            requests._check_warehouse_or_manager()
+            if set(vals) - {'qty_approved', 'vendor_id', 'estimated_unit_price', 'note'} or any(
+                req.state not in ('warehouse_check', 'to_approve') for req in requests
+            ):
+                raise UserError(_('Không thể thay đổi mặt hàng hoặc sửa dòng đã duyệt.'))
+        return super().write(vals)
+
+    def unlink(self):
+        self.request_id._check_draft_lines()
+        return super().unlink()
 
     @api.constrains('qty_requested', 'qty_approved', 'estimated_unit_price')
     def _check_quantities(self):

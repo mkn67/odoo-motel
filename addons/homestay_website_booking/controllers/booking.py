@@ -26,19 +26,19 @@ def _parse_period(start, end):
 
 def _available_rooms(start, end):
     company = request.website.company_id
-    bookings = request.env['homestay.booking'].sudo().search([
-        ('state', 'in', ('confirmed', 'checkin')),
-        ('planned_checkin_datetime', '<', end),
-        ('planned_checkout_datetime', '>', start),
-    ])
-    overdue = request.env['homestay.booking'].sudo().search([
+    Booking = request.env['homestay.booking'].sudo()
+    bookings = Booking.search([('company_id', '=', company.id)] + Booking._overlap_domain(start, end))
+    overdue = Booking.search([
         ('company_id', '=', company.id), ('state', '=', 'checkin'),
         ('planned_checkout_datetime', '<=', fields.Datetime.now()),
     ])
+    blocked = request.env['homestay.complaint'].sudo().search([
+        ('company_id', '=', company.id), ('blocks_room', '=', True), ('state', '!=', 'closed'),
+    ]).room_id
     return request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('state', '!=', 'maintenance'),
-        ('id', 'not in', (bookings | overdue).room_id.ids),
+        ('id', 'not in', ((bookings | overdue).room_id | blocked).ids),
     ], order='code')
 
 
@@ -75,8 +75,6 @@ class WebsiteBooking(http.Controller):
                 raise ValueError('Vui lòng nhập họ tên và số điện thoại hợp lệ.')
             if not room_id.isdigit():
                 raise ValueError('Phòng không hợp lệ.')
-            bank_details = request.env['ir.config_parameter'].sudo().get_param(
-                'homestay_website_booking.bank_details', '').strip()
             room = _available_rooms(begin, finish).filtered(lambda item: item.id == int(room_id))
             if not room:
                 raise ValueError('Phòng không còn phù hợp. Vui lòng tìm lại phòng trống.')
@@ -104,14 +102,11 @@ class WebsiteBooking(http.Controller):
                 lambda user: user.active and company in user.company_ids
             ).sorted(key=lambda user: user.id)
             if receptionists:
-                request.env['mail.activity'].sudo().create({
-                    'activity_type_id': request.env.ref('mail.mail_activity_data_todo').id,
-                    'res_model_id': request.env['ir.model']._get_id('homestay.booking'),
-                    'res_id': booking.id,
-                    'user_id': receptionists[0].id,
-                    'summary': 'Kiểm tra yêu cầu đặt phòng %s' % booking.name,
-                    'note': 'Kiểm tra phòng và liên hệ khách trước khi hướng dẫn chuyển khoản.',
-                })
+                booking.activity_schedule(
+                    'mail.mail_activity_data_todo', user_id=receptionists[0].id,
+                    summary='Kiểm tra yêu cầu đặt phòng %s' % booking.name,
+                    note='Kiểm tra phòng và liên hệ khách trước khi hướng dẫn chuyển khoản.',
+                )
             request.session['homestay_last_booking_id'] = booking.id
             return request.redirect('/dat-phong/hoan-tat')
         except ValueError as exc:

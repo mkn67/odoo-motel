@@ -1,8 +1,9 @@
+from odoo import fields
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
 from odoo.exceptions import AccessError, UserError, ValidationError
-from odoo.tests.common import TransactionCase
 
 
-class TestHomestayInventoryOps(TransactionCase):
+class TestHomestayInventoryOps(AccountTestInvoicingCommon):
 
     @classmethod
     def setUpClass(cls):
@@ -11,6 +12,7 @@ class TestHomestayInventoryOps(TransactionCase):
         cls.manager = cls.env['res.users'].create({
             'name': 'Manager Inv Test',
             'login': 'mgr_inv_test',
+            'email': 'manager-inventory@example.invalid',
             'groups_id': [(6, 0, [cls.env.ref('homestay_booking.group_homestay_manager').id])],
         })
         cls.keeper = cls.env['res.users'].create({
@@ -93,15 +95,29 @@ class TestHomestayInventoryOps(TransactionCase):
         self.assertEqual(len(pr.purchase_order_ids), 1)
         po = pr.purchase_order_ids[0]
         self.assertEqual(po.origin, pr.name)
+        self.assertEqual(po.state, 'draft')
         po.with_user(self.manager).button_confirm()
-        picking = po.picking_ids[0]
-        picking.with_user(self.keeper).action_assign()
+        picking = po.picking_ids[0].with_user(self.keeper)
+        picking.action_assign()
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
-        picking.with_user(self.keeper).button_validate()
+        picking.button_validate()
         self.assertEqual(picking.state, 'done')
         qty = self.water.with_context(location=self.warehouse.lot_stock_id.id).qty_available
         self.assertGreaterEqual(qty, 10)
+        po = po.with_user(self.manager)
+        po.action_create_invoice()
+        bill = po.invoice_ids
+        self.assertEqual(len(bill), 1)
+        self.assertEqual(bill.amount_total, 50000)
+        bill.invoice_date = fields.Date.today()
+        bill.action_post()
+        register = self.env['account.payment.register'].with_user(self.manager).with_context(
+            active_model='account.move', active_ids=bill.ids,
+        ).create({'journal_id': self.company_data['default_journal_bank'].id})
+        payments = register._create_payments()
+        self.assertEqual(len(payments), 1)
+        self.assertEqual(bill.amount_residual, 0)
 
     def test_stock_request_quota_and_full_minibar_transfer(self):
         self._set_stock(self.water, 20)
@@ -133,11 +149,14 @@ class TestHomestayInventoryOps(TransactionCase):
         sr.action_submit()
         self.assertEqual(sr.state, 'checked')
         sr.with_user(self.keeper).action_issue_full()
-        self.assertEqual(sr.state, 'done')
-        picking = sr.picking_ids[0]
+        self.assertEqual(sr.state, 'waiting_transfer')
+        self.assertEqual(sr.line_ids.qty_actual, 0)
+        picking = sr.picking_ids[0].with_user(self.keeper)
         for move in picking.move_ids:
             move.quantity = move.product_uom_qty
-        picking.with_user(self.keeper).button_validate()
+        picking.button_validate()
+        self.assertEqual(sr.state, 'done')
+        self.assertEqual(sr.line_ids.qty_actual, 6)
         minibar_qty = self.water.with_context(location=self.minibar_loc.id).qty_available
         self.assertEqual(minibar_qty, 6)
 

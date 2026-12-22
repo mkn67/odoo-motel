@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from odoo import fields
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests.common import TransactionCase
 
 
@@ -112,8 +112,12 @@ class TestHomestayBooking(TransactionCase):
             'payment_type': 'payment',
             'amount': booking.balance_due,
         })]
-        booking.action_done()
-        self.assertEqual(booking.state, 'done')
+        if 'financial_state' in booking._fields:
+            with self.assertRaises(UserError):
+                booking.action_done()
+        else:
+            booking.action_done()
+            self.assertEqual(booking.state, 'done')
 
     def test_future_confirmation_does_not_change_occupied_room(self):
         first = self._booking()
@@ -155,6 +159,69 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(self.other_room.state, 'reserved')
         booking.action_cancel()
         self.assertEqual(self.other_room.state, 'available')
+
+    def test_confirmed_booking_move_updates_both_rooms(self):
+        booking = self._booking()
+        booking.action_confirm()
+        booking.room_id = self.other_room
+        self.assertEqual(self.room.state, 'available')
+        self.assertEqual(self.other_room.state, 'reserved')
+        self.assertEqual(booking.room_rate, self.other_room.price_per_hour)
+
+    def test_complaint_blocks_reopening_a_cleaned_room(self):
+        booking = self._booking()
+        booking.partner_id = self.env['res.partner'].create({'name': 'Khách khiếu nại'})
+        booking.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            booking.action_checkin()
+        technician = self.env['res.users'].create({
+            'name': 'Kỹ thuật kiểm thử', 'login': 'homestay_test_technician',
+            'groups_id': [(6, 0, [self.env.ref('homestay_booking.group_homestay_maintenance').id])],
+        })
+        complaint = self.env['homestay.complaint'].with_user(self.test_user).create({
+            'booking_id': booking.id, 'category': 'equipment', 'description': 'Máy lạnh không chạy',
+            'blocks_room': True, 'assigned_user_id': technician.id,
+        })
+        self.assertEqual(complaint.room_id, booking.room_id)
+        self.assertFalse(complaint.with_user(technician).has_access('read'))
+        complaint.action_assign()
+        self.assertEqual(complaint.activity_ids.user_id, technician)
+        with patch.object(fields.Datetime, 'now', return_value=self.end):
+            booking.action_checkout()
+        task = booking.housekeeping_ids
+        self.assertEqual(len(task), 1)
+        with self.assertRaises(ValidationError):
+            booking.room_id.action_set_available()
+        task.action_done()
+        self.assertTrue(booking.housekeeping_done)
+        self.assertEqual(booking.room_id.state, 'cleaning')
+        complaint.with_user(technician).action_start()
+        with self.assertRaises(AccessError):
+            complaint.with_user(technician).action_close()
+        complaint.with_user(technician).resolution = 'Đã thay linh kiện và thử máy'
+        complaint.with_user(technician).action_resolve()
+        complaint.action_close()
+        booking.room_id.action_set_available()
+        self.assertEqual(booking.room_id.state, 'available')
+
+    def test_deposit_refund_is_recorded_before_cancellation(self):
+        booking = self._booking()
+        wizard_model = self.env['homestay.payment.wizard'].with_user(self.test_user)
+        deposit = wizard_model.create({'booking_id': booking.id, 'amount': 100000, 'payment_type': 'deposit'})
+        deposit.action_confirm_payment()
+        deposit.action_confirm_payment()
+        self.assertEqual(len(booking.payment_ids), 1)
+        with self.assertRaises(UserError):
+            booking.action_cancel()
+        refund = wizard_model.create({
+            'booking_id': booking.id, 'amount': 100000, 'payment_type': 'refund',
+            'refund_of_id': booking.payment_ids.id, 'note': 'Khách hủy trước khi nhận phòng',
+        })
+        refund.action_confirm_payment()
+        self.assertEqual(len(booking.payment_ids), 2)
+        self.assertEqual(booking.amount_paid, 0)
+        booking.action_cancel()
+        self.assertEqual(booking.state, 'cancelled')
 
     def test_overnight_late_checkout_adds_single_surcharge(self):
         start = datetime(2030, 2, 1, 14, 0, 0)

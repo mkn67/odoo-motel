@@ -1,11 +1,11 @@
 {
     'name': 'Quản Lý Nhà Nghỉ',
-    'version': '18.0.1.4.0',
+    'version': '18.0.1.5.0',
     'category': 'Hospitality',
     'summary': 'Quản lý phòng, phiếu thuê và lưu trú nhà nghỉ',
     'author': 'ERP Project',
     'license': 'LGPL-3',
-    'depends': ['base'],
+    'depends': ['mail'],
     'data': [
         'security/homestay_security.xml',
         'security/ir.model.access.csv',
@@ -13,6 +13,8 @@
         'views/room_views.xml',
         'views/service_views.xml',
         'views/booking_views.xml',
+        'views/housekeeping_views.xml',
+        'views/complaint_views.xml',
         'wizard/payment_wizard_views.xml',
         'report/booking_confirmation.xml',
         'report/booking_receipt.xml',
