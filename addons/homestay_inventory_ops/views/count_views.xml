@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_count_entry_list" model="ir.ui.view">
+        <field name="name">homestay.inventory.count.entry.list</field>
+        <field name="model">homestay.inventory.count.entry</field>
+        <field name="arch" type="xml">
+            <list string="Bảng đếm của tôi" editable="bottom" create="0" delete="0">
+                <field name="round_no"/>
+                <field name="product_id"/>
+                <field name="lot_id" optional="hide"/>
+                <field name="package_id" optional="hide"/>
+                <field name="owner_id" optional="hide"/>
+                <field name="quantity" readonly="submitted_at"/>
+                <field name="entered" readonly="submitted_at"/>
+                <field name="submitted_at"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_homestay_count_list" model="ir.ui.view">
+        <field name="name">homestay.inventory.count.list</field>
+        <field name="model">homestay.inventory.count</field>
+        <field name="arch" type="xml">
+            <list string="Phiên kiểm kho">
+                <field name="name"/>
+                <field name="warehouse_id"/>
+                <field name="location_id"/>
+                <field name="planned_at"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_homestay_count_form" model="ir.ui.view">
+        <field name="name">homestay.inventory.count.form</field>
+        <field name="model">homestay.inventory.count</field>
+        <field name="arch" type="xml">
+            <form string="Phiên kiểm kho">
+                <header>
+                    <button name="action_publish_plan" type="object" string="Gửi kế hoạch" invisible="state != 'draft'"
+                            groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_start_count" type="object" string="Chốt tồn và mở bảng đếm" class="btn-primary"
+                            invisible="state != 'planned'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_submit_count" type="object" string="Nộp bảng đếm của tôi" class="btn-primary"
+                            invisible="state != 'counting'" groups="homestay_inventory_ops.group_inventory_counter"/>
+                    <button name="action_view_own_entries" type="object" string="Nhập bảng đếm của tôi"
+                            invisible="state != 'counting'" groups="homestay_inventory_ops.group_inventory_counter"/>
+                    <button name="action_submit_report" type="object" string="Lập báo cáo đối chiếu" class="btn-primary"
+                            invisible="state != 'reconcile'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_approve" type="object" string="Duyệt điều chỉnh" class="btn-primary"
+                            invisible="state != 'approval'" groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_reject" type="object" string="Không điều chỉnh"
+                            invisible="state != 'approval'" groups="homestay_booking.group_homestay_manager"/>
+                    <button name="action_apply" type="object" string="Áp dụng điều chỉnh" class="btn-primary"
+                            invisible="state != 'approved'" groups="homestay_booking.group_homestay_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,planned,counting,reconcile,approval,approved,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_physical_inventory" type="object" class="oe_stat_button" icon="fa-cubes"
+                                string="Tồn theo phạm vi" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    </div>
+                    <h1><field name="name"/></h1>
+                    <group>
+                        <group>
+                            <field name="company_id" invisible="1"/>
+                            <field name="warehouse_root_id" invisible="1"/>
+                            <field name="warehouse_id" readonly="state != 'draft'"/>
+                            <field name="location_id" readonly="state != 'draft'"/>
+                            <field name="planned_at" readonly="state != 'draft'"/>
+                            <field name="cutoff_at"/>
+                            <field name="next_date"/>
+                        </group>
+                        <group>
+                            <field name="manager_id"/>
+                            <field name="counter_a_id" readonly="state != 'draft'"/>
+                            <field name="counter_b_id" readonly="state != 'draft'"/>
+                            <field name="round_no"/>
+                            <field name="approved_by_id" invisible="not approved_by_id"/>
+                            <field name="completed_by_id" invisible="not completed_by_id"/>
+                            <field name="completed_at" invisible="not completed_at"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Nhập bảng đếm" groups="homestay_inventory_ops.group_inventory_counter">
+                            <field name="entry_ids" nolabel="1" mode="list" readonly="1">
+                                <list create="0" delete="0">
+                                    <field name="round_no"/>
+                                    <field name="counter_id"/>
+                                    <field name="product_id"/>
+                                    <field name="lot_id" optional="hide"/>
+                                    <field name="package_id" optional="hide"/>
+                                    <field name="owner_id" optional="hide"/>
+                                    <field name="quantity"/>
+                                    <field name="entered"/>
+                                    <field name="submitted_at"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Phạm vi, đối chiếu và giải trình" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager">
+                            <field name="line_ids" nolabel="1" readonly="state not in ('draft', 'reconcile')">
+                                <list editable="bottom">
+                                    <field name="product_id" readonly="parent.state != 'draft'"/>
+                                    <field name="lot_id" readonly="parent.state != 'draft'" optional="hide"/>
+                                    <field name="package_id" readonly="parent.state != 'draft'" optional="hide"/>
+                                    <field name="owner_id" readonly="parent.state != 'draft'" optional="hide"/>
+                                    <field name="cutoff_qty"/>
+                                    <field name="agreed_qty"/>
+                                    <field name="difference"/>
+                                    <field name="review_qty" optional="hide"/>
+                                    <field name="proposed_qty" optional="hide"/>
+                                    <field name="explanation" readonly="parent.state != 'reconcile'"/>
+                                    <field name="movement_line_ids" widget="many2many_tags" optional="hide"/>
+                                </list>
+                            </field>
+                            <group><field name="approval_note" readonly="state != 'approval'"/></group>
+                        </page>
+                        <page string="Lịch sử đếm" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager">
+                            <field name="entry_ids" readonly="1">
+                                <list>
+                                    <field name="round_no"/><field name="counter_id"/><field name="product_id"/>
+                                    <field name="quantity"/><field name="submitted_at"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bút tích điều chỉnh kho" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager">
+                            <field name="move_ids" readonly="1">
+                                <list>
+                                    <field name="name"/><field name="product_id"/><field name="quantity"/>
+                                    <field name="location_id"/><field name="location_dest_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_homestay_inventory_count" model="ir.actions.act_window">
+        <field name="name">Phiên kiểm kho</field>
+        <field name="res_model">homestay.inventory.count</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_homestay_count_work" name="Kiểm kho nhà nghỉ" action="action_homestay_inventory_count"
+              groups="homestay_inventory_ops.group_inventory_counter,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager" sequence="65"/>
+</odoo>

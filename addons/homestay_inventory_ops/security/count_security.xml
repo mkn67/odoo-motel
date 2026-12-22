@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="group_inventory_counter" model="res.groups">
+        <field name="name">Nhân viên kiểm đếm</field>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+    <record id="rule_count_company" model="ir.rule">
+        <field name="name">Phiên kiểm kho thuộc công ty đang chọn</field>
+        <field name="model_id" ref="model_homestay_inventory_count"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_count_line_company" model="ir.rule">
+        <field name="name">Phạm vi kiểm kho thuộc công ty đang chọn</field>
+        <field name="model_id" ref="model_homestay_inventory_count_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_count_entry_company" model="ir.rule">
+        <field name="name">Bảng đếm thuộc công ty đang chọn</field>
+        <field name="model_id" ref="model_homestay_inventory_count_entry"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_count_assigned" model="ir.rule">
+        <field name="name">Người đếm chỉ thấy phiên được giao</field>
+        <field name="model_id" ref="model_homestay_inventory_count"/>
+        <field name="groups" eval="[(4, ref('group_inventory_counter'))]"/>
+        <field name="domain_force">['&amp;', ('state', '!=', 'draft'), '|', ('counter_a_id', '=', user.id), ('counter_b_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_count_reviewers" model="ir.rule">
+        <field name="name">Thủ kho và quản lý theo dõi các phiên</field>
+        <field name="model_id" ref="model_homestay_inventory_count"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_count_line_assigned" model="ir.rule">
+        <field name="name">Người đếm chỉ thấy phạm vi được giao</field>
+        <field name="model_id" ref="model_homestay_inventory_count_line"/>
+        <field name="groups" eval="[(4, ref('group_inventory_counter'))]"/>
+        <field name="domain_force">['&amp;', ('session_id.state', '!=', 'draft'), '|', ('session_id.counter_a_id', '=', user.id), ('session_id.counter_b_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_count_line_reviewers" model="ir.rule">
+        <field name="name">Thủ kho và quản lý xem phạm vi</field>
+        <field name="model_id" ref="model_homestay_inventory_count_line"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_count_entry_blind" model="ir.rule">
+        <field name="name">Giữ kín kết quả đến khi cả hai người đã nộp</field>
+        <field name="model_id" ref="model_homestay_inventory_count_entry"/>
+        <field name="domain_force">['|', ('counter_id', '=', user.id), ('released', '=', True)]</field>
+    </record>
+    <record id="rule_count_entry_assigned" model="ir.rule">
+        <field name="name">Người đếm chỉ truy cập bảng của phiên được giao</field>
+        <field name="model_id" ref="model_homestay_inventory_count_entry"/>
+        <field name="groups" eval="[(4, ref('group_inventory_counter'))]"/>
+        <field name="domain_force">['|', ('session_id.counter_a_id', '=', user.id), ('session_id.counter_b_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_count_entry_reviewers" model="ir.rule">
+        <field name="name">Thủ kho và quản lý đọc kết quả đã mở đối chiếu</field>
+        <field name="model_id" ref="model_homestay_inventory_count_entry"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+</odoo>
