@@ -1,0 +1,86 @@
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError, UserError, ValidationError
+
+
+class HomestayHousekeeping(models.Model):
+    _name = 'homestay.housekeeping'
+    _description = 'Công việc dọn phòng'
+    _rec_name = 'booking_id'
+    _order = 'id desc'
+
+    _sql_constraints = [
+        ('unique_booking', 'unique(booking_id)', 'Mỗi phiếu thuê chỉ có một công việc dọn phòng.'),
+    ]
+
+    booking_id = fields.Many2one('homestay.booking', string='Phiếu thuê', required=True, ondelete='restrict', index=True)
+    room_id = fields.Many2one(related='booking_id.room_id', store=True, index=True, string='Phòng')
+    company_id = fields.Many2one(related='booking_id.company_id', store=True, index=True)
+    assigned_user_id = fields.Many2one('res.users', string='Người phụ trách')
+    state = fields.Selection([
+        ('todo', 'Chờ dọn'), ('in_progress', 'Đang dọn'), ('done', 'Đã dọn'),
+    ], required=True, default='todo', string='Trạng thái')
+    note = fields.Text(string='Ghi chú vệ sinh và kiểm tra')
+    completed_at = fields.Datetime(string='Hoàn thành lúc', readonly=True)
+    completed_by = fields.Many2one('res.users', string='Người xác nhận', readonly=True)
+
+    @api.constrains('assigned_user_id', 'booking_id')
+    def _check_assignee(self):
+        for task in self.filtered('assigned_user_id'):
+            user = task.assigned_user_id.sudo()
+            if not user.active or task.company_id not in user.company_ids or not user.has_group(
+                'homestay_booking.group_homestay_housekeeping',
+            ):
+                raise ValidationError(_('Hãy chọn nhân viên buồng phòng thuộc công ty của phiếu thuê.'))
+
+    def write(self, vals):
+        self.check_access('write')
+        if set(vals) & {'booking_id', 'state', 'completed_at', 'completed_by'}:
+            raise AccessError(_('Hãy cập nhật công việc dọn phòng qua nút nghiệp vụ.'))
+        if 'assigned_user_id' in vals:
+            self.room_id._check_manager()
+        elif vals:
+            self._check_operator()
+        self.room_id._lock_for_operations()
+        if any(task.state == 'done' for task in self):
+            raise UserError(_('Công việc dọn phòng đã hoàn thành.'))
+        return super().write(vals)
+
+    def _check_operator(self):
+        self.check_access('write')
+        self.room_id._check_housekeeping_or_manager()
+        if not self.env.user.has_group('homestay_booking.group_homestay_manager') and any(
+            task.assigned_user_id and task.assigned_user_id != self.env.user for task in self
+        ):
+            raise AccessError(_('Công việc đã được giao cho nhân viên khác.'))
+
+    def action_start(self):
+        self._check_operator()
+        self.room_id._lock_for_operations()
+        for task in self:
+            if task.state != 'todo':
+                raise UserError(_('Chỉ công việc đang chờ dọn mới được bắt đầu.'))
+            values = {'state': 'in_progress'}
+            if not task.assigned_user_id and self.env.user.has_group('homestay_booking.group_homestay_housekeeping'):
+                values['assigned_user_id'] = self.env.uid
+            super(HomestayHousekeeping, task).write(values)
+        return True
+
+    def action_done(self):
+        self._check_operator()
+        self.room_id._lock_for_operations()
+        for task in self:
+            if task.state == 'done':
+                raise UserError(_('Công việc dọn phòng đã hoàn thành.'))
+            if task.booking_id.state != 'checkout' or task.room_id._active_checkin_exists():
+                raise UserError(_('Chỉ xác nhận đã dọn sau khi khách trả phòng.'))
+            super(HomestayHousekeeping, task).write({
+                'state': 'done', 'completed_at': fields.Datetime.now(), 'completed_by': self.env.uid,
+            })
+            task.booking_id._mark_housekeeping_done()
+            room = task.room_id
+            has_pending_checkout = self.env['homestay.booking'].sudo().search_count([
+                ('room_id', '=', room.id), ('state', '=', 'checkout'), ('housekeeping_done', '=', False),
+            ], limit=1)
+            if room.state == 'cleaning' and not has_pending_checkout and not room._has_blocking_complaint():
+                room._set_operational_state(room._ready_state())
+        return True

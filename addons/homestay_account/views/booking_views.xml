@@ -13,6 +13,7 @@
             </xpath>
             <field name="partner_id" position="after">
                 <field name="company_id" invisible="True"/>
+                <field name="financial_state" readonly="1" invisible="state not in ('checkout', 'done')"/>
                 <field name="invoice_product_id" groups="account.group_account_invoice"/>
                 <field name="invoice_ids" readonly="1" groups="account.group_account_invoice"/>
             </field>
@@ -20,4 +21,25 @@
     </record>
     <menuitem id="menu_homestay_account_root" name="Kế toán nhà nghỉ" sequence="30" groups="homestay_booking.group_homestay_accountant"/>
     <menuitem id="menu_homestay_account_bookings" name="Phiếu thuê và hóa đơn" parent="menu_homestay_account_root" action="homestay_booking.action_homestay_booking" sequence="10" groups="homestay_booking.group_homestay_accountant"/>
+    <record id="view_homestay_complaint_account_form" model="ir.ui.view">
+        <field name="name">homestay.complaint.form.account</field>
+        <field name="model">homestay.complaint</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_complaint_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_view_invoices" type="object" string="Hóa đơn của lượt thuê" invisible="not booking_id" groups="account.group_account_invoice"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_homestay_service_form_account" model="ir.ui.view">
+        <field name="name">homestay.service.form.account</field>
+        <field name="model">homestay.service</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_service_form"/>
+        <field name="arch" type="xml">
+            <field name="unit_price" position="after">
+                <field name="company_id" invisible="1"/>
+                <field name="invoice_product_id"/>
+            </field>
+        </field>
+    </record>
 </odoo>

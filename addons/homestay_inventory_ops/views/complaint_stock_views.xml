@@ -1,0 +1,32 @@
+<odoo>
+    <record id="view_homestay_complaint_stock_form" model="ir.ui.view">
+        <field name="name">homestay.complaint.form.stock</field>
+        <field name="model">homestay.complaint</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_complaint_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_view_stock_requests" type="object" string="Yêu cầu vật tư" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_homestay_housekeeping_stock_form" model="ir.ui.view">
+        <field name="name">homestay.housekeeping.form.stock</field>
+        <field name="model">homestay.housekeeping</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_housekeeping_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_view_stock_requests" type="object" string="Vật tư dọn phòng" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_homestay_booking_stock_form" model="ir.ui.view">
+        <field name="name">homestay.booking.form.stock</field>
+        <field name="model">homestay.booking</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_view_stock_requests" type="object" string="Xuất kho / Minibar" invisible="state in ('draft', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

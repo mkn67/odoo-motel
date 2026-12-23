@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta
+from unittest.mock import patch
 
-from odoo.exceptions import AccessError
+from odoo import fields
+from odoo.addons.account.tests.common import AccountTestInvoicingCommon
+from odoo.exceptions import AccessError, UserError
 from odoo.tests.common import TransactionCase
 
 
@@ -44,3 +47,50 @@ class TestAccountantAccess(TransactionCase):
             'booking_id': booking.id, 'name': 'Giặt ủi', 'quantity': 1, 'unit_price': 50000,
         })
         self.assertEqual(line.amount, 50000)
+
+
+class TestLodgingSettlement(AccountTestInvoicingCommon):
+    def test_booking_deposit_and_balance_are_reconciled_before_completion(self):
+        manager = self.env['res.users'].create({
+            'name': 'Quản lý kiểm thử hóa đơn', 'login': 'homestay_invoice_test_manager',
+            'groups_id': [(6, 0, [self.env.ref(xmlid).id for xmlid in (
+                'homestay_booking.group_homestay_manager', 'account.group_account_manager',
+            )])],
+        })
+        room = self.env['homestay.room'].with_user(manager).create({
+            'code': 'TEST-ACCOUNT-STAY', 'name': 'Phòng kiểm thử tất toán', 'price_per_hour': 100,
+        })
+        product = self.env['product.product'].create({
+            'name': 'Dịch vụ lưu trú', 'type': 'service', 'taxes_id': [(5, 0, 0)],
+            'property_account_income_id': self.company_data['default_account_revenue'].id,
+        })
+        start = fields.Datetime.now()
+        booking = self.env['homestay.booking'].with_user(manager).create({
+            'guest_name': self.partner_a.name, 'partner_id': self.partner_a.id, 'room_id': room.id,
+            'planned_checkin_datetime': start, 'planned_checkout_datetime': start + timedelta(hours=2),
+            'pricing_type': 'hourly', 'invoice_product_id': product.id,
+        })
+        booking.action_confirm()
+        booking.payment_ids = [(0, 0, {'payment_type': 'deposit', 'amount': 50, 'method': 'bank'})]
+        with patch.object(fields.Datetime, 'now', return_value=start):
+            booking.action_checkin()
+        with patch.object(fields.Datetime, 'now', return_value=start + timedelta(hours=2)):
+            booking.action_checkout()
+        room.action_set_available()
+        result = booking.action_create_invoice()
+        invoice = self.env['account.move'].with_user(manager).browse(result['res_id'])
+        self.assertEqual(invoice.amount_total, 200)
+        with self.assertRaises(UserError):
+            booking.action_create_invoice()
+        invoice.action_post()
+        booking.action_sync_receipts()
+        self.assertEqual(invoice.amount_residual, 150)
+        booking.payment_ids = [(0, 0, {'payment_type': 'payment', 'amount': 150, 'method': 'bank'})]
+        with self.assertRaises(UserError):
+            booking.action_done()
+        booking.action_sync_receipts()
+        self.assertEqual(invoice.amount_residual, 0)
+        self.assertEqual(booking.financial_state, 'settled')
+        self.assertEqual(len(booking.payment_ids.account_payment_id), 2)
+        booking.action_done()
+        self.assertEqual(booking.state, 'done')

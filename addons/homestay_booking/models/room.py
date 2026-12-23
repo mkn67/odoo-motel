@@ -74,6 +74,54 @@ class HomestayRoom(models.Model):
         'room_id',
         string='Lịch sử phiếu thuê',
     )
+    complaint_ids = fields.One2many('homestay.complaint', 'room_id', string='Phiếu khiếu nại')
+
+    def _lock_for_operations(self):
+        if self.ids:
+            # Update a common row so concurrent booking, cleaning and complaint writes
+            # cannot both proceed using an earlier PostgreSQL snapshot.
+            self.env.cr.execute(
+                'SELECT id FROM homestay_room WHERE id IN %s ORDER BY id FOR NO KEY UPDATE',
+                [tuple(self.ids)],
+            )
+            self.env.cr.execute('UPDATE homestay_room SET id = id WHERE id IN %s', [tuple(self.ids)])
+            self.invalidate_recordset(['state'])
+
+    def _has_blocking_complaint(self):
+        return bool(self.env['homestay.complaint'].sudo().search_count([
+            ('room_id', 'in', self.ids), ('blocks_room', '=', True), ('state', '!=', 'closed'),
+        ], limit=1))
+
+    def action_view_complaints(self):
+        self.ensure_one()
+        self.env['homestay.booking']._check_reception_or_manager()
+        self.check_access('read')
+        action = self.env['ir.actions.actions']._for_xml_id('homestay_booking.action_homestay_complaints')
+        action.update({
+            'domain': [('room_id', '=', self.id)],
+            'context': {'default_room_id': self.id, 'default_company_id': self.company_id.id},
+        })
+        return action
+
+    def _check_bookable(self):
+        if self.filtered(lambda room: room.state == 'maintenance'):
+            raise ValidationError(_('Phòng đang bảo trì.'))
+        if self._has_blocking_complaint():
+            raise ValidationError(_('Phòng có khiếu nại cần xử lý trước khi mở lại.'))
+
+    def _ready_state(self):
+        self.ensure_one()
+        has_reservation = self.env['homestay.booking'].sudo().search_count([
+            ('room_id', '=', self.id), ('state', '=', 'confirmed'),
+            ('planned_checkout_datetime', '>', fields.Datetime.now()),
+        ], limit=1)
+        return 'reserved' if has_reservation else 'available'
+
+    def _refresh_reservation_state(self):
+        for room in self.filtered(lambda room: room.state in ('available', 'reserved')):
+            state = room._ready_state()
+            if room.state != state:
+                room._set_operational_state(state)
 
     @api.constrains('price_per_night', 'price_per_hour', 'price_per_day')
     def _check_prices(self):
@@ -130,6 +178,8 @@ class HomestayRoom(models.Model):
 
     def action_set_maintenance(self):
         self._check_manager()
+        self.check_access('write')
+        self._lock_for_operations()
         for room in self:
             if room.state == 'maintenance':
                 continue
@@ -140,6 +190,8 @@ class HomestayRoom(models.Model):
 
     def action_set_cleaning(self):
         self._check_housekeeping_or_manager()
+        self.check_access('write')
+        self._lock_for_operations()
         for room in self:
             if room._active_checkin_exists():
                 raise ValidationError(_('Không thể dọn phòng đang có khách.'))
@@ -147,18 +199,35 @@ class HomestayRoom(models.Model):
                 room._set_operational_state('cleaning')
         return True
 
+    def action_finish_maintenance(self):
+        self._check_manager()
+        self.check_access('write')
+        self._lock_for_operations()
+        if any(room.state != 'maintenance' for room in self):
+            raise ValidationError(_('Chỉ phòng đang bảo trì mới được bàn giao cho buồng phòng.'))
+        return super().write({'state': 'cleaning'})
+
     def action_set_available(self):
         self._check_housekeeping_or_manager()
+        self.check_access('write')
+        self._lock_for_operations()
         for room in self:
-            if room.state == 'maintenance':
-                raise ValidationError(_('Phòng bảo trì không thể chuyển sang sẵn sàng.'))
+            if room.state != 'cleaning':
+                raise ValidationError(_('Chỉ phòng đang dọn mới được xác nhận đã dọn.'))
+            room._check_bookable()
             if room._active_checkin_exists():
                 raise ValidationError(_('Không thể hoàn tất dọn phòng khi vẫn có khách.'))
-            room._set_operational_state('available')
-            self.env['homestay.booking'].search([
+            pending = self.env['homestay.booking'].search([
                 ('room_id', '=', room.id), ('state', '=', 'checkout'),
                 ('housekeeping_done', '=', False),
-            ]).sudo().write({'housekeeping_done': True})
+            ], order='actual_checkout_datetime, id', limit=1)
+            if pending:
+                task = pending.housekeeping_ids or self.env['homestay.housekeeping'].sudo().create({
+                    'booking_id': pending.id,
+                }).sudo(False)
+                task.action_done()
+            else:
+                room._set_operational_state(room._ready_state())
         return True
 
     def unlink(self):

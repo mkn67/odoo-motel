@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="rule_accountant_receipt" model="ir.rule">
+        <field name="name">Kế toán tra phiếu nhập thuộc quy trình mua</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('location_id.usage', '=', 'supplier'), ('move_ids.purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+    </record>
+    <record id="rule_accountant_receipt_move" model="ir.rule">
+        <field name="name">Kế toán tra chi tiết phiếu nhập thuộc quy trình mua</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('picking_id.location_id.usage', '=', 'supplier'), ('purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+    </record>
+    <record id="rule_stock_user_receipts" model="ir.rule">
+        <field name="name">Quyền phiếu kho của người dùng Kho</field>
+        <field name="model_id" ref="stock.model_stock_picking"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_stock_user_receipt_moves" model="ir.rule">
+        <field name="name">Quyền luân chuyển của người dùng Kho</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
     <record id="rule_homestay_purchase_request_company" model="ir.rule">
         <field name="name">Yêu cầu mua hàng nhà nghỉ: giới hạn công ty</field>
         <field name="model_id" ref="model_homestay_purchase_request"/>
@@ -19,5 +43,29 @@
         <field name="name">Chi tiết YCXK nhà nghỉ: giới hạn công ty</field>
         <field name="model_id" ref="model_homestay_stock_request_line"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_homestay_stock_request_maintenance" model="ir.rule">
+        <field name="name">Kỹ thuật chỉ xử lý yêu cầu thuộc việc được giao</field>
+        <field name="model_id" ref="model_homestay_stock_request"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_maintenance'))]"/>
+        <field name="domain_force">[('requester_id', '=', user.id), ('complaint_id.assigned_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_homestay_stock_request_line_maintenance" model="ir.rule">
+        <field name="name">Kỹ thuật chỉ xem dòng vật tư của việc được giao</field>
+        <field name="model_id" ref="model_homestay_stock_request_line"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_maintenance'))]"/>
+        <field name="domain_force">[('request_id.requester_id', '=', user.id), ('request_id.complaint_id.assigned_user_id', '=', user.id)]</field>
+    </record>
+    <record id="rule_homestay_stock_request_staff" model="ir.rule">
+        <field name="name">Các bộ phận vận hành theo dõi yêu cầu xuất trong công ty</field>
+        <field name="model_id" ref="model_homestay_stock_request"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_reception')), (4, ref('homestay_booking.group_homestay_housekeeping')), (4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_homestay_stock_request_line_staff" model="ir.rule">
+        <field name="name">Các bộ phận vận hành xem dòng vật tư trong công ty</field>
+        <field name="model_id" ref="model_homestay_stock_request_line"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_reception')), (4, ref('homestay_booking.group_homestay_housekeeping')), (4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
     </record>
 </odoo>

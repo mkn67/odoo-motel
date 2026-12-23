@@ -2,37 +2,71 @@
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from uuid import uuid4
-from odoo import fields
+from odoo import Command, fields
 
-company = env['res.company'].browse(3).exists()
-if not company or company.name != 'Pentabug' or company.currency_id.name != 'VND':
-    raise ValueError('Không tìm thấy Pentabug ID 3 dùng VND.')
+company = env['res.company'].search([('name', 'ilike', 'Pentabug'), ('currency_id.name', '=', 'VND')], limit=1)
+if not company:
+    raise ValueError('Không tìm thấy công ty Pentabug dùng VND.')
 ctx = dict(env.context, allowed_company_ids=[company.id], tracking_disable=True,
            mail_notrack=True, mail_create_nosubscribe=True)
 env = env(context=ctx)
 company = env['res.company'].browse(company.id)
-manager = env.ref('pentabug_demo_roles.user_quanly')
-reception = env.ref('pentabug_demo_roles.user_letan')
-housekeeping = env.ref('pentabug_demo_roles.user_buongphong')
-keeper = env.ref('pentabug_demo_roles.user_thukho')
-accountant = env.ref('pentabug_demo_roles.user_ketoan')
-customer = env.ref('pentabug_seed.customer_demo')
-supplier = env.ref('pentabug_seed.supplier_demo')
-water = env.ref('pentabug_seed.product_water')
-service_product = env.ref('pentabug_seed.product_room_service')
+
+
+def user_for(key, group):
+    user = env.ref('pentabug_demo_roles.user_%s' % key, raise_if_not_found=False)
+    if user and company in user.company_ids:
+        return user
+    login = 'smoke.%s.%s' % (key, uuid4().hex[:6])
+    return env['res.users'].with_context(no_reset_password=True).create({
+        'name': '[TEST] %s' % key, 'login': login, 'email': '%s@example.invalid' % login,
+        'company_id': company.id, 'company_ids': [Command.set(company.ids)],
+        'groups_id': [Command.set(env.ref('homestay_booking.group_homestay_%s' % group).ids)],
+    })
+
+
+def record_for(xmlid, model, vals):
+    record = env.ref('pentabug_seed.%s' % xmlid, raise_if_not_found=False)
+    if record and (not record.company_id or record.company_id == company):
+        return record
+    return env[model].with_company(company).create(dict(vals, company_id=company.id))
+
+
+manager = user_for('quanly', 'manager')
+reception = user_for('letan', 'reception')
+housekeeping = user_for('buongphong', 'housekeeping')
+keeper = user_for('thukho', 'warehouse_keeper')
+accountant = user_for('ketoan', 'accountant')
+customer = record_for('customer_demo', 'res.partner', {'name': '[TEST] Khách tạm'})
+supplier = record_for('supplier_demo', 'res.partner', {'name': '[TEST] NCC tạm', 'supplier_rank': 1})
+water = record_for('product_water', 'product.product', {
+    'name': '[TEST] Nước suối', 'type': 'consu', 'is_storable': True,
+    'purchase_ok': True, 'purchase_method': 'receive', 'supplier_taxes_id': [Command.clear()],
+})
+service_product = record_for('product_room_service', 'product.product', {
+    'name': '[TEST] Tiền phòng', 'type': 'service', 'taxes_id': [Command.clear()],
+})
 failed = []
+
+
+class RollbackScenario(Exception):
+    pass
+
 
 def run(label, task):
     print('\n=== %s ===' % label, flush=True)
     try:
-        task()
+        with env.cr.savepoint():
+            task()
+            raise RollbackScenario
+    except RollbackScenario:
+        pass
     except Exception as exc:
         failed.append(label)
         import traceback
         traceback.print_exc()
         print('LỖI %s: %s: %s' % (label, type(exc).__name__, exc), flush=True)
     finally:
-        env.cr.rollback()
         env.invalidate_all()
         print('Đã rollback dữ liệu thử của luồng %s.' % label, flush=True)
 
@@ -126,11 +160,15 @@ def purchase_request_and_stock_ops():
         ('company_id', '=', company.id), ('usage', '=', 'internal'), ('name', 'ilike', 'minibar'),
     ], limit=1)
     if not minibar:
-        raise ValueError('Chưa có vị trí Minibar cho Pentabug.')
+        minibar = env['stock.location'].create({
+            'name': '[TEST] Minibar', 'location_id': warehouse.view_location_id.id,
+            'usage': 'internal', 'company_id': company.id,
+        })
     # 1. Yêu cầu mua hàng (BPMN 3.3): Buồng phòng tạo -> Thủ kho check -> Quản lý duyệt -> Tạo PO
     pr = env['homestay.purchase.request'].with_user(housekeeping).with_company(company).create({
         'warehouse_id': warehouse.id,
         'reason': '[TEST] Đề xuất mua nước uống',
+        'needed_date': fields.Date.today(),
         'line_ids': [(0, 0, {
             'product_id': water.id, 'qty_requested': 5, 'vendor_id': supplier.id, 'estimated_unit_price': 5000,
         })],
@@ -139,11 +177,11 @@ def purchase_request_and_stock_ops():
     pr.with_user(keeper).action_warehouse_confirm()
     pr.with_user(manager).action_approve()
     pr.with_user(manager).action_create_po()
-    if pr.state != 'po_created' or len(pr.purchase_order_ids) != 1:
+    if pr.state != 'po_created' or len(pr.with_user(manager).purchase_order_ids) != 1:
         raise ValueError('Chưa tạo được PO từ yêu cầu mua hàng.')
     print('OK: luồng Yêu cầu mua hàng -> Thủ kho -> Quản lý -> PO', flush=True)
 
-    # 2. Kiểm kê & Điều chỉnh tồn (BPMN 3.6)
+    # Thiết lập tồn đầu vào cho phép thử. Kiểm kho hai người nằm trong test của addon.
     quant = env['stock.quant'].with_user(keeper).with_company(company).with_context(inventory_mode=True).create({
         'product_id': water.id,
         'location_id': warehouse.lot_stock_id.id,
@@ -153,7 +191,7 @@ def purchase_request_and_stock_ops():
     avail = water.with_company(company).with_context(location=warehouse.lot_stock_id.id).free_qty
     if avail < 6:
         raise ValueError('Kiểm kê chưa cập nhật tồn khả dụng: %s' % avail)
-    print('OK: kiểm kê và Apply điều chỉnh tồn kho', flush=True)
+    print('OK: thiết lập tồn đầu vào cho yêu cầu xuất', flush=True)
 
     # 3. Xuất kho thiếu hàng 3 nhánh (BPMN 3.7)
     sr = env['homestay.stock.request'].with_user(housekeeping).with_company(company).create({
@@ -164,19 +202,34 @@ def purchase_request_and_stock_ops():
         'line_ids': [(0, 0, {'product_id': water.id, 'qty_requested': 10})],
     })
     sr.action_submit()
+    sr.with_user(keeper).action_check_availability()
     if sr.state != 'shortage':
         raise ValueError('Yêu cầu xuất không nhận diện đúng thiếu hàng.')
+    sr.action_choose_partial()
     sr.with_user(keeper).action_issue_partial()
-    if sr.state != 'partial':
-        raise ValueError('Nhánh xuất một phần không chuyển đúng trạng thái.')
-    sr.with_user(keeper).action_wait_purchase()
-    if sr.state != 'waiting_stock' or not sr.purchase_request_ids:
+    picking = sr.with_user(keeper).picking_ids
+    picking.action_homestay_prepare_issue()
+    sr.action_confirm_handover()
+    picking.button_validate()
+    if sr.state != 'partial_done' or sr.purchase_request_ids:
+        raise ValueError('Nhánh xuất một phần không đúng trạng thái hoặc đã tạo mua bù.')
+
+    waiting = env['homestay.stock.request'].with_user(housekeeping).with_company(company).create({
+        'warehouse_id': warehouse.id, 'issue_type': 'minibar', 'source_location_id': warehouse.lot_stock_id.id,
+        'dest_location_id': minibar.id, 'line_ids': [(0, 0, {'product_id': water.id, 'qty_requested': 10})],
+    })
+    waiting.action_submit()
+    waiting.with_user(keeper).action_check_availability()
+    waiting.action_choose_wait()
+    waiting.with_user(keeper).action_wait_purchase()
+    if waiting.state != 'waiting_stock' or not waiting.purchase_request_ids:
         raise ValueError('Nhánh chờ nhập hàng chưa sinh yêu cầu mua hàng.')
     print('OK: xuất kho thiếu hàng (Xuất 1 phần + Chờ nhập lập YCMH)', flush=True)
 
 run('BÁN PHÒNG', sale)
 run('MUA HÀNG', purchase)
 run('KHO & YÊU CẦU', purchase_request_and_stock_ops)
+env.cr.rollback()
 print('\nTỔNG KẾT: ' + ('Cần xử lý: ' + ', '.join(failed) if failed else 'Ba luồng đã qua các bước kiểm tra.'), flush=True)
 if failed:
     raise RuntimeError('Có luồng kiểm thử thất bại; xem chi tiết phía trên.')
