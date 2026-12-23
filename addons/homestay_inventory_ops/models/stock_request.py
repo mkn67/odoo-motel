@@ -224,7 +224,8 @@ class HomestayStockRequest(models.Model):
     )
     picking_count = fields.Integer(
         string='Số phiếu kho',
-        compute='_compute_related_counts',
+        compute='_compute_picking_count',
+        groups='stock.group_stock_user',
     )
     purchase_request_ids = fields.One2many(
         'homestay.purchase.request',
@@ -233,7 +234,7 @@ class HomestayStockRequest(models.Model):
     )
     purchase_request_count = fields.Integer(
         string='Số YCMH',
-        compute='_compute_related_counts',
+        compute='_compute_purchase_request_count',
     )
     has_shortage = fields.Boolean(
         string='Có dòng thiếu hàng',
@@ -313,10 +314,18 @@ class HomestayStockRequest(models.Model):
                 min(line.qty_remaining, line.qty_available) > 0 for line in req.line_ids
             )
 
-    def _compute_related_counts(self):
+    @api.depends('picking_ids')
+    @api.depends_context('uid')
+    def _compute_picking_count(self):
         for req in self:
             req.picking_count = len(req.picking_ids)
-            req.purchase_request_count = len(req.purchase_request_ids)
+
+    @api.depends('purchase_request_ids')
+    @api.depends_context('uid')
+    def _compute_purchase_request_count(self):
+        can_read_purchase_requests = self.env['homestay.purchase.request'].has_access('read')
+        for req in self:
+            req.purchase_request_count = len(req.purchase_request_ids) if can_read_purchase_requests else 0
 
     @api.model_create_multi
     def create(self, vals_list):
