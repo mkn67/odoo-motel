@@ -268,6 +268,8 @@ class TestHomestayInventoryOps(AccountTestInvoicingCommon):
                 'qty_requested': 6,
             })],
         })
+        self.assertFalse(self.env['stock.picking'].with_user(self.housekeeper).has_access('read'))
+        self.assertEqual(sr.read(['purchase_request_count'])[0]['purchase_request_count'], 0)
         sr.action_submit()
         sr.with_user(self.keeper).action_check_availability()
         self.assertEqual(sr.state, 'checked')
