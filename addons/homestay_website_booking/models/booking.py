@@ -18,10 +18,15 @@ class HomestayBooking(models.Model):
         ICP = self.env['ir.config_parameter'].sudo()
         bank_bin = (ICP.get_param('homestay_website_booking.bank_bin') or '').strip()
         account = (ICP.get_param('homestay_website_booking.bank_account') or '').strip()
+        account_name = (ICP.get_param('homestay_website_booking.bank_account_name') or '').strip()
         if not bank_bin or not account:
             return False
         amount = int(round(amount if amount is not None else self.balance_due or 0))
         if amount <= 0:
             return False
-        info = quote(self.name or '')
-        return 'https://img.vietqr.io.vn/image/%s-%s-%s-amount%d-addInfo%s.png' % (bank_bin, account, template, amount, info)
+        info = quote('THANHTOAN %s' % (self.name or ''), safe='')
+        name = quote(account_name, safe='')
+        template = template if template in ('compact', 'compact2', 'qr_only') else 'compact2'
+        return 'https://img.vietqr.io/image/%s-%s-%s.png?amount=%d&addInfo=%s&accountName=%s' % (
+            bank_bin, account, template, amount, info, name,
+        )

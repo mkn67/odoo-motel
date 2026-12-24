@@ -254,7 +254,7 @@
 
     <template id="my_bookings_page" name="Đặt phòng của tôi">
         <t t-call="website.layout">
-            <t t-set="state_labels" t-value="{'draft': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận', 'checkin': 'Đang lưu trú', 'checkout': 'Đã trả phòng', 'done': 'Hoàn tất', 'cancelled': 'Đã hủy'}"/>
+            <t t-set="state_labels" t-value="{'draft': 'Chờ xác nhận', 'pending': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận – Chờ thanh toán', 'ready_checkin': 'Đã thanh toán – Chờ Check-in', 'checked_in': 'Đang lưu trú', 'checkin': 'Đang lưu trú', 'checkout': 'Đã trả phòng', 'done': 'Hoàn tất', 'cancelled': 'Đã hủy'}"/>
             <t t-set="pricing_labels" t-value="{'hourly': 'Theo giờ', 'overnight': 'Qua đêm', 'daily': 'Theo ngày'}"/>
             <div id="wrap" class="hp-account-page">
                 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 hp-page-heading">
@@ -838,12 +838,12 @@
                             </div>
                         </div>
 
-                        <div class="hp-policy-card mb-4" t-if="bank_details">
+                        <div class="hp-policy-card mb-4" t-if="bank_details and booking.state == 'confirmed'">
                             <h3>Thông tin chuyển khoản</h3>
                             <p class="mb-0" style="white-space:pre-line;color:#231f1d;font-size:14.5px" t-esc="bank_details"/>
                         </div>
                         <t t-set="vietqr_url" t-value="booking.get_vietqr_url(booking.website_deposit_amount)"/>
-                        <div class="hp-policy-card mb-4" t-if="vietqr_url">
+                        <div class="hp-policy-card mb-4" t-if="vietqr_url and booking.state == 'confirmed'">
                             <h3>Quét mã để chuyển khoản cọc</h3>
                             <div class="d-flex align-items-center gap-3 flex-wrap">
                                 <img t-att-src="vietqr_url" alt="VietQR chuyển khoản cọc" style="width:180px;height:180px" loading="lazy"/>
@@ -851,6 +851,25 @@
                                     Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền cọc và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
                                 </p>
                             </div>
+                        </div>
+
+                        <form t-if="booking.state == 'confirmed'" action="/dat-phong/da-chuyen" method="post" class="mb-4">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input type="hidden" name="booking_id" t-att-value="booking.id"/>
+                            <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản</button>
+                            <p class="small mt-2 mb-0">Sau khi báo chuyển khoản, lễ tân sẽ đối soát và xác nhận trên hệ thống.</p>
+                        </form>
+
+                        <div t-if="booking.state in ('ready_checkin', 'checked_in')" class="hp-policy-card mb-4">
+                            <h3>Phiếu xác nhận / Hóa đơn điện tử</h3>
+                            <p><strong>Mã đơn:</strong> <t t-esc="booking.name"/></p>
+                            <p><strong>Phòng:</strong> <t t-esc="booking.room_id.name"/></p>
+                            <p><strong>Nhận/trả dự kiến:</strong> <t t-field="booking.planned_checkin_datetime"/> – <t t-field="booking.planned_checkout_datetime"/></p>
+                            <p><strong>Tổng tiền:</strong> <t t-field="booking.total_amount"/>; <strong>Đã thanh toán:</strong> <t t-field="booking.amount_paid"/></p>
+                            <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
+                            <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" style="width:260px;height:260px"/>
+                            <p class="small mt-2">Đưa mã QR này cho lễ tân quét khi Check-in.</p>
+                            <a t-att-href="'/report/pdf/homestay_booking.action_report_booking_confirmation/%s' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2">

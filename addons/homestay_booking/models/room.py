@@ -118,7 +118,7 @@ class HomestayRoom(models.Model):
         for room in self:
             active = Booking.search([
                 ('room_id', '=', room.id),
-                ('state', '=', 'checkin'),
+                ('state', 'in', ('checked_in', 'checkin')),
             ], order='actual_checkin_datetime desc, id desc', limit=1)
             room.current_booking_id = active
             room.current_guest_name = active.guest_name if active else False
@@ -301,7 +301,7 @@ class HomestayRoom(models.Model):
         self.ensure_one()
         return self.env['homestay.booking'].search_count([
             ('room_id', '=', self.id),
-            ('state', '=', 'checkin'),
+            ('state', 'in', ('checked_in', 'checkin')),
         ])
 
     def _set_operational_state(self, state):

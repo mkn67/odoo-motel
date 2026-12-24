@@ -12,7 +12,9 @@ class BookingQRController(http.Controller):
         if not (user.has_group('homestay_booking.group_homestay_reception')
                 or user.has_group('homestay_booking.group_homestay_manager')):
             raise NotFound()
-        booking = request.env['homestay.booking'].search([('qr_token', '=', token)], limit=1)
+        booking = request.env['homestay.booking'].search([
+            '|', ('qr_token', '=', token), ('checkin_token', '=', token),
+        ], limit=1)
         if not booking:
             raise NotFound()
         return redirect('/web#id=%s&model=homestay.booking&view_type=form' % booking.id)

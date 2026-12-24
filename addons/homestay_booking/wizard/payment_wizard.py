@@ -101,4 +101,11 @@ class HomestayPaymentWizard(models.TransientModel):
             'registration_key': registration_key,
             'refund_of_id': self.refund_of_id.id if self.payment_type == 'refund' else False,
         })
+        if self.booking_id.state == 'confirmed':
+            self.booking_id.invalidate_recordset(['amount_paid', 'payment_status'])
+            required = getattr(self.booking_id, 'website_deposit_amount', 0) or self.booking_id.currency_id.round(
+                self.booking_id.total_amount * 0.30
+            )
+            if self.booking_id.amount_paid >= required:
+                self.booking_id.action_mark_payment_confirmed()
         return {'type': 'ir.actions.act_window_close'}

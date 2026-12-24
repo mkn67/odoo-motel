@@ -11,7 +11,7 @@ class HomestayBooking(models.Model):
     _description = 'Phiếu thuê phòng nhà nghỉ'
     _order = 'planned_checkin_datetime desc, id desc'
 
-    _holding_states = ('confirmed', 'checkin')
+    _holding_states = ('confirmed', 'ready_checkin', 'checked_in', 'checkin')
 
     name = fields.Char(
         string='Mã phiếu thuê',
@@ -23,6 +23,7 @@ class HomestayBooking(models.Model):
     )
     partner_id = fields.Many2one('res.partner', string='Khách hàng')
     qr_token = fields.Char(copy=False, readonly=True, index=True, groups='homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager')
+    checkin_token = fields.Char(copy=False, readonly=True, index=True)
     guest_name = fields.Char(string='Tên khách lưu trú', required=True)
     guest_phone = fields.Char(string='Số điện thoại')
     guest_id_card = fields.Char(string='Số CCCD/Hộ chiếu')
@@ -123,17 +124,30 @@ class HomestayBooking(models.Model):
     )
     state = fields.Selection(
         [
-            ('draft', 'Nháp'),
-            ('confirmed', 'Đã xác nhận'),
-            ('checkin', 'Đã nhận phòng'),
+            ('draft', 'Nháp (tương thích dữ liệu cũ)'),
+            ('pending', 'Chờ xác nhận'),
+            ('confirmed', 'Đã xác nhận – Chờ thanh toán'),
+            ('ready_checkin', 'Đã thanh toán – Chờ Check-in'),
+            ('checked_in', 'Đang lưu trú'),
+            ('checkin', 'Đang lưu trú (tương thích dữ liệu cũ)'),
             ('checkout', 'Đã trả phòng'),
             ('done', 'Hoàn tất'),
             ('cancelled', 'Đã hủy'),
         ],
         string='Trạng thái',
         required=True,
-        default='draft',
+        default='pending',
         index=True,
+    )
+    payment_status = fields.Selection(
+        [
+            ('unpaid', 'Chưa thanh toán'),
+            ('deposit_paid', 'Đã đặt cọc'),
+            ('paid', 'Đã thanh toán'),
+        ],
+        string='Trạng thái thanh toán',
+        compute='_compute_payment_status',
+        store=False,
     )
     housekeeping_done = fields.Boolean(string='Đã xác nhận dọn phòng', copy=False, readonly=True)
     housekeeping_ids = fields.One2many('homestay.housekeeping', 'booking_id', string='Công việc dọn phòng')
@@ -176,11 +190,12 @@ class HomestayBooking(models.Model):
         room_model = self.env['homestay.room']
         for vals in vals_list:
             vals['qr_token'] = secrets.token_urlsafe(32)
+            vals['checkin_token'] = secrets.token_urlsafe(32)
             if vals.get('name', 'New') == 'New':
                 vals['name'] = sequence.next_by_code('homestay.booking') or 'New'
-            if vals.get('state', 'draft') != 'draft':
-                raise ValidationError(_('Phiếu thuê mới phải bắt đầu ở trạng thái Nháp.'))
-            vals.update(state='draft', actual_checkin_datetime=False, actual_checkout_datetime=False,
+            if vals.get('state', 'pending') not in ('draft', 'pending'):
+                raise ValidationError(_('Phiếu thuê mới phải bắt đầu ở trạng thái Chờ xác nhận.'))
+            vals.update(state='pending', actual_checkin_datetime=False, actual_checkout_datetime=False,
                         housekeeping_done=False, has_late_fee=False)
             if vals.get('room_id') and not vals.get('room_rate'):
                 room = room_model.browse(vals['room_id']).exists()
@@ -279,7 +294,7 @@ class HomestayBooking(models.Model):
                 raise UserError(_('Khách hàng mới không khớp với phiếu khiếu nại của lượt thuê.'))
             if booking.state in ('done', 'cancelled') and changed_protected:
                 raise UserError(_('Phiếu đã hoàn tất hoặc đã hủy không thể sửa thông tin thuê.'))
-            if booking.state == 'checkin':
+            if booking.state in ('checked_in', 'checkin'):
                 forbidden = changed_protected - {'planned_checkout_datetime'}
                 if forbidden:
                     raise UserError(_('Chỉ được gia hạn thời gian trả phòng khi khách đang ở.'))
@@ -425,6 +440,67 @@ class HomestayBooking(models.Model):
             if booking.deposit < 0 or booking.amount_paid < 0:
                 raise ValidationError(_('Tiền cọc và thanh toán không được âm.'))
 
+    @api.depends('amount_paid', 'total_amount')
+    def _compute_payment_status(self):
+        for booking in self:
+            required = getattr(booking, 'website_deposit_amount', 0) or 0
+            if not required:
+                required = booking.currency_id.round(booking.total_amount * 0.30)
+            if booking.amount_paid <= 0:
+                booking.payment_status = 'unpaid'
+            elif required and booking.amount_paid >= booking.total_amount:
+                booking.payment_status = 'paid'
+            elif booking.amount_paid >= required:
+                booking.payment_status = 'deposit_paid'
+            else:
+                booking.payment_status = 'unpaid'
+
+    @api.model
+    def _check_room_availability(self, room_id, check_in, check_out, exclude_booking_id=None):
+        """Shared room availability check used by website search/create and reception confirmation."""
+        room = self.env['homestay.room'].sudo().browse(room_id).exists()
+        if not room or not room.active:
+            return False
+        if room.state in ('maintenance', 'cleaning', 'occupied') or room.state == 'reserved':
+            # Reserved is allowed for an existing confirmed booking, but still needs overlap validation below.
+            pass
+        if room.state in ('maintenance', 'cleaning', 'occupied'):
+            return False
+        domain = [
+            ('room_id', '=', room.id),
+            ('state', 'in', ('confirmed', 'ready_checkin', 'checked_in', 'checkin')),
+            ('planned_checkin_datetime', '<', check_out),
+            ('planned_checkout_datetime', '>', check_in),
+        ]
+        if exclude_booking_id:
+            domain.append(('id', '!=', exclude_booking_id))
+        if self.sudo().search_count(domain, limit=1):
+            return False
+        return True
+
+    @api.model
+    def _quote(self, room_id, check_in, check_out, pricing_type, payment_choice='deposit'):
+        room = self.env['homestay.room'].sudo().browse(room_id).exists()
+        if not room or pricing_type not in ('hourly', 'overnight', 'daily'):
+            raise UserError(_('Phòng hoặc hình thức thuê không hợp lệ.'))
+        if not check_in or not check_out or check_out <= check_in:
+            raise UserError(_('Thời gian nhận/trả phòng không hợp lệ.'))
+        hours = (check_out - check_in).total_seconds() / 3600.0
+        units = max(1, math.ceil(hours)) if pricing_type == 'hourly' else max(1, math.ceil(hours / 24.0))
+        rate = self._rate_for(room, pricing_type)
+        subtotal = room.currency_id.round(rate * units)
+        ratio = 1.0 if payment_choice == 'full' else 0.30
+        payable = room.currency_id.round(subtotal * ratio)
+        return {
+            'room_id': room.id,
+            'rate': rate,
+            'units': units,
+            'unit_label': {'hourly': 'giờ', 'overnight': 'đêm', 'daily': 'ngày'}[pricing_type],
+            'subtotal': subtotal,
+            'payable': payable,
+            'payment_choice': payment_choice,
+        }
+
     @staticmethod
     def _rate_for(room, pricing_type):
         if pricing_type == 'hourly':
@@ -492,9 +568,16 @@ class HomestayBooking(models.Model):
         self.check_access('write')
         self._lock_rooms()
         for booking in self:
-            if booking.state != 'draft':
-                raise UserError(_('Chỉ phiếu Nháp mới được xác nhận.'))
+            if booking.state not in ('draft', 'pending'):
+                raise UserError(_('Chỉ yêu cầu Chờ xác nhận mới được xác nhận.'))
             booking.room_id._check_bookable()
+            if not self._check_room_availability(
+                booking.room_id.id,
+                booking.planned_checkin_datetime,
+                booking.planned_checkout_datetime,
+                booking.id,
+            ):
+                raise UserError(_('Phòng không còn khả dụng hoặc đã trùng lịch. Lễ tân không thể xác nhận đơn này.'))
             booking._transition({
                 'state': 'confirmed',
             })
@@ -507,8 +590,12 @@ class HomestayBooking(models.Model):
         self.check_access('write')
         self._lock_rooms()
         for booking in self:
-            if booking.state != 'confirmed':
-                raise UserError(_('Chỉ phiếu đã xác nhận mới được check-in.'))
+            if booking.state not in ('ready_checkin',):
+                if booking.state in ('draft', 'pending', 'confirmed'):
+                    raise UserError(_('Đơn chưa đáp ứng điều kiện thanh toán/chuẩn bị check-in.'))
+                raise UserError(_('Chỉ phiếu đã thanh toán chờ Check-in mới được check-in.'))
+            if booking.payment_status == 'unpaid':
+                raise UserError(_('Đơn chưa thanh toán đủ mức yêu cầu.'))
             if not (booking.guest_id_card or '').strip():
                 raise ValidationError(_('QT-04: Bắt buộc nhập số CCCD/Hộ chiếu của khách trước khi Check-in.'))
             booking.room_id._check_bookable()
@@ -526,10 +613,23 @@ class HomestayBooking(models.Model):
                 if conflict:
                     raise ValidationError(_('Không thể nhận phòng sớm do trùng lịch thuê khác.'))
             booking._transition({
-                'state': 'checkin',
+                'state': 'checked_in',
                 'actual_checkin_datetime': actual_checkin,
             })
             booking._set_room_state('occupied')
+        return True
+
+    def action_mark_payment_confirmed(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state != 'confirmed':
+            raise UserError(_('Chỉ đơn đã xác nhận và chờ thanh toán mới được ghi nhận thanh toán.'))
+        required = getattr(self, 'website_deposit_amount', 0) or self.currency_id.round(self.total_amount * 0.30)
+        if self.amount_paid < required:
+            raise UserError(_('Số tiền đã ghi nhận chưa đáp ứng mức thanh toán yêu cầu của đơn.'))
+        if not self.checkin_token:
+            self.write({'checkin_token': secrets.token_urlsafe(32)})
+        self._transition({'state': 'ready_checkin'})
         return True
 
     def action_checkout(self):
@@ -537,7 +637,7 @@ class HomestayBooking(models.Model):
         self.check_access('write')
         self._lock_rooms()
         for booking in self:
-            if booking.state != 'checkin':
+            if booking.state not in ('checked_in', 'checkin'):
                 raise UserError(_('Chỉ phiếu đang lưu trú mới được checkout.'))
             actual_checkout = fields.Datetime.now()
             if actual_checkout <= booking.actual_checkin_datetime:
@@ -595,8 +695,8 @@ class HomestayBooking(models.Model):
         self._lock_rooms()
         self._lock_financials()
         for booking in self:
-            if booking.state not in ('draft', 'confirmed'):
-                raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
+            if booking.state not in ('draft', 'pending', 'confirmed'):
+                raise UserError(_('Chỉ yêu cầu Chờ xác nhận hoặc Đã xác nhận mới được hủy.'))
             if not (booking.cancel_reason or '').strip():
                 raise ValidationError(_('QT-05: Bắt buộc nhập Lý do hủy trước khi hủy phiếu thuê.'))
             if not booking.currency_id.is_zero(booking.amount_paid):
@@ -609,6 +709,6 @@ class HomestayBooking(models.Model):
 
     def unlink(self):
         self._check_reception_or_manager()
-        if any(booking.state not in ('draft', 'cancelled') for booking in self):
-            raise UserError(_('Chỉ được xóa phiếu Nháp hoặc Đã hủy.'))
+        if any(booking.state not in ('draft', 'pending', 'cancelled') for booking in self):
+            raise UserError(_('Chỉ được xóa phiếu Nháp, Chờ xác nhận hoặc Đã hủy.'))
         return super().unlink()

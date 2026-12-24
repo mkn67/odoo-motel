@@ -293,6 +293,7 @@
             overnight: Number(box.dataset.rateOvernight || 0),
             daily: Number(box.dataset.rateDaily || box.dataset.rateOvernight || 0),
         };
+        const roomId = box.closest('form') ? box.closest('form').querySelector('[name="room_id"]')?.value : '';
         const unitLabels = {
             hourly: 'giờ',
             overnight: 'đêm',
@@ -325,6 +326,32 @@
                 payableLabelEl.textContent = choice === 'full' ? 'Thanh toán dự kiến (100%)' : 'Đặt cọc dự kiến (30%)';
             }
             if (payableEl) payableEl.textContent = formatVND(payable);
+
+            if (roomId && startInput?.value && endInput?.value) {
+                fetch('/dat-phong/bao-gia', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        jsonrpc: '2.0',
+                        id: Date.now(),
+                        params: {
+                            room_id: roomId,
+                            start: startInput.value,
+                            end: endInput.value,
+                            pricing_type: pType,
+                            payment_choice: choice,
+                        },
+                    }),
+                }).then((response) => response.json()).then((payload) => {
+                    const quote = payload.result;
+                    if (!quote?.ok) return;
+                    if (unitPriceEl) unitPriceEl.textContent = formatVND(quote.rate);
+                    if (unitLabelEl) unitLabelEl.textContent = '/ ' + (quote.unit_label || uLabel);
+                    if (unitsEl) unitsEl.textContent = quote.units + ' ' + (quote.unit_label || uLabel);
+                    if (subtotalEl) subtotalEl.textContent = formatVND(quote.subtotal);
+                    if (payableEl) payableEl.textContent = formatVND(quote.payable);
+                }).catch(() => {});
+            }
         }
 
         [startInput, endInput, pricingSelect, paymentSelect].forEach((el) => {

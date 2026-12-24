@@ -5,6 +5,7 @@ from urllib.parse import urlencode
 import pytz
 
 from odoo import fields, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 
@@ -60,21 +61,13 @@ def _all_catalog_rooms():
 
 def _available_rooms(start, end):
     company = request.website.company_id
-    Booking = request.env['homestay.booking'].sudo()
-    bookings = Booking.search([('company_id', '=', company.id)] + Booking._overlap_domain(start, end))
-    overdue = Booking.search([
-        ('company_id', '=', company.id), ('state', '=', 'checkin'),
-        ('planned_checkout_datetime', '<=', fields.Datetime.now()),
-    ])
-    blocked = request.env['homestay.complaint'].sudo().search([
-        ('company_id', '=', company.id), ('blocks_room', '=', True), ('state', 'not in', ('resolved', 'closed')),
-    ]).room_id
-    return request.env['homestay.room'].sudo().search([
+    rooms = request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('active', '=', True),
-        ('state', '!=', 'maintenance'),
-        ('id', 'not in', ((bookings | overdue).room_id | blocked).ids),
+        ('state', 'not in', ('maintenance', 'cleaning', 'occupied')),
     ], order='code')
+    Booking = request.env['homestay.booking'].sudo()
+    return rooms.filtered(lambda room: Booking._check_room_availability(room.id, start, end))
 
 
 def _pricing_label(pricing_type):
@@ -221,6 +214,17 @@ class WebsiteBooking(http.Controller):
                 'error': str(exc), 'booking': None, 'bank_details': None,
             })
 
+    @http.route('/dat-phong/bao-gia', type='json', auth='public', website=True, methods=['POST'])
+    def quote(self, room_id=None, start='', end='', pricing_type='overnight', payment_choice='deposit', **kwargs):
+        try:
+            begin, finish = _parse_period(start, end)
+            quote = request.env['homestay.booking'].sudo()._quote(
+                int(room_id), begin, finish, pricing_type, payment_choice,
+            )
+            return {'ok': True, **quote}
+        except (ValueError, UserError, TypeError) as exc:
+            return {'ok': False, 'error': str(exc)}
+
     @http.route('/dat-phong/cua-toi', type='http', auth='user', website=True, sitemap=False)
     def my_bookings(self, **kwargs):
         company = request.website.company_id
@@ -229,7 +233,7 @@ class WebsiteBooking(http.Controller):
             ('website_request', '=', True),
             ('company_id', '=', company.id),
         ], order='id desc')
-        active_states = ('draft', 'confirmed', 'checkin')
+        active_states = ('draft', 'pending', 'confirmed', 'ready_checkin', 'checked_in', 'checkin')
         values = {
             'bookings': bookings,
             'total_count': len(bookings),
@@ -238,6 +242,23 @@ class WebsiteBooking(http.Controller):
             'currency': company.currency_id,
         }
         return request.render('homestay_website_booking.my_bookings_page', values)
+
+    @http.route('/dat-phong/da-chuyen', type='http', auth='user', website=True, methods=['POST'], csrf=True)
+    def report_transfer(self, booking_id=None, **kwargs):
+        booking = request.env['homestay.booking'].sudo().browse(int(booking_id or 0)).exists()
+        if (
+            not booking
+            or booking.partner_id != request.env.user.partner_id
+            or booking.state != 'confirmed'
+            or not booking.website_request
+        ):
+            return request.redirect('/dat-phong/cua-toi')
+        note = (booking.note or '')
+        booking.sudo().write({
+            'note': (note + '\n' if note else '') + 'Khách báo đã chuyển khoản lúc %s.' % fields.Datetime.now(),
+        })
+        request.session['homestay_last_booking_id'] = booking.id
+        return request.redirect('/dat-phong/hoan-tat')
 
     @http.route('/dat-phong/hoan-tat', type='http', auth='user', website=True, sitemap=False)
     def complete(self, **kwargs):

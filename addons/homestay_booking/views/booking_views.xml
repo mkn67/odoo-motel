@@ -24,12 +24,13 @@
         <field name="arch" type="xml">
             <form string="Phiếu thuê">
                 <header>
-                    <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary" invisible="state != 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_checkin" type="object" string="Nhận phòng" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state != 'checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_confirm" type="object" string="Xác nhận đơn" class="btn-primary" invisible="state not in ('draft', 'pending')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_open_payment_wizard" type="object" string="Xác nhận đã nhận tiền" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_checkin" type="object" string="Check-in" class="btn-primary" invisible="state != 'ready_checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state not in ('checked_in', 'checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_done" type="object" string="Hoàn tất" class="btn-primary" invisible="state != 'checkout'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_cancel" type="object" string="Hủy phiếu" class="btn-secondary" invisible="state not in ('draft', 'confirmed')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,checkin,checkout,done,cancelled" readonly="True"/>
+                    <button name="action_cancel" type="object" string="Hủy đơn" class="btn-secondary" invisible="state not in ('draft', 'pending', 'confirmed')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,confirmed,ready_checkin,checked_in,checkout,done,cancelled" readonly="True"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="Hoàn tất" bg_color="text-bg-success" invisible="state != 'done'"/>
