@@ -267,3 +267,26 @@ Chạy đầy đủ bộ kiểm tra sau và báo cáo kết quả cho user:
 - **3.4 HTTPS/TLS:** Bỏ theo quyết định hiện tại của người dùng.
 - **Phase 4 (Offsite backup / Monitoring / dọn công ty demo Odoo gốc):** Để sang đợt sau nếu cần.
 - **Không sửa dữ liệu production (`neondb`)** bằng `--commit` trong lúc kiểm thử.
+---
+
+## 4. KẾT QUẢ THỰC HIỆN (2026-12-24)
+Commit triển khai: `fd5baf0` (Phase 1–2) → `a6d049b` (tests & CI) → `f564a99` (Phase 3.1–3.2) → `a849000` (fix deploy).
+
+| Hạng mục | Kết quả |
+|---|---|
+| CI 4 bộ test Odoo | `0 failed, 0 error(s) of 27 tests`; GitHub Actions xanh cả 2 job |
+| Deploy `--recreate` | `Modules loaded`, 3/3 container `healthy`, log `ERROR/CRITICAL/Traceback` = 0 sau restart |
+| HTTP | `/vi`, `/vi/dat-phong`, `/web/login`, `/web/signup`, `/web/health` = **200** (nội bộ và từ Internet) |
+| Security headers | `Server: nginx` (không lộ phiên bản), có `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` |
+| Rate-limit | burst 40 request vào `/web/login` → **24×429**, 16×200 |
+| Memory limit + healthcheck | db 1g / web 2g / nginx 256m, `restart: unless-stopped`, cả 3 `healthy` |
+| Quy trình ERP | `./scripts/run_5_processes.sh all` trên VPS → **Đạt: 6/6** (rollback, không `--commit`) |
+| UFW | `active`, default deny incoming, allow 22/8069/80/443 (bật sau khi đã mở 22) |
+| Fail2ban | `active`, jail `[sshd]` bantime 1h / findtime 10m / maxretry 5, backend systemd |
+| `admin_passwd` | Hash **PBKDF2-SHA512** trong `~/odoo-motel/deploy/odoo.conf` (mode 640, group 101, không vào git); mật khẩu master lưu tại `~/.odoo_master_password` (mode 600) trên VPS; `passlib.verify` = True |
+
+**Sự cố & cách xử lý trong lượt deploy đầu (`--recreate`):**
+- `deploy/odoo.conf` bị `chmod 600` (chủ `azureuser`) trong khi container chạy uid 100/gid 101 → `configparser.read()` nuốt lỗi quyền, entrypoint báo `No section: options`, web restart loop; nginx fail `host not found in upstream "web:8069"`.
+- Fix trong `scripts/deploy_vps.sh`: `chgrp 101` + `chmod 640` (fallback 644), giữ file qua `git reset --hard`; **fail loudly** nếu upgrade không in `Modules loaded` hoặc log có `ERROR/CRITICAL/Traceback`; **fail** nếu web không `healthy` sau recreate.
+- Fix trong `docker-compose.vps.yml`: `nginx` `depends_on: web: condition: service_healthy` để không khởi động trước khi web sẵn sàng.
+- Ghi chú: Odoo tự gửi `X-Frame-Options` + `X-Content-Type-Options` nên response HTML có header lặp cùng giá trị (vô hại, giữ để phủ cả asset tĩnh).

@@ -14,3 +14,7 @@ limit_memory_hard = 805306368
 limit_request = 4096
 limit_time_cpu = 60
 limit_time_real = 120
+
+; admin_passwd KHÔNG commit. Trên VPS ghi hash PBKDF2-SHA512 vào deploy/odoo.conf
+; và giữ file cho container đọc được (container chạy uid 100/gid 101):
+;   sudo chgrp 101 deploy/odoo.conf && chmod 640 deploy/odoo.conf
