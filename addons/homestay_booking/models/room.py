@@ -50,6 +50,9 @@ class HomestayRoom(models.Model):
     )
     floor = fields.Integer(string='Tầng', default=1)
     capacity = fields.Integer(string='Sức chứa (khách)', default=2)
+    image_1920 = fields.Image(string='Ảnh đại diện phòng', max_width=1920, max_height=1920)
+    image_url = fields.Char(string='Đường dẫn ảnh chính')
+    gallery_urls = fields.Text(string='Ảnh bộ sưu tập (mỗi dòng 1 đường dẫn)')
     price_per_day = fields.Monetary(
         string='Giá theo ngày',
         required=False,
@@ -108,6 +111,24 @@ class HomestayRoom(models.Model):
                 ('room_id', '=', room.id),
                 ('state', 'not in', ('resolved', 'closed')),
             ])
+
+    def get_cover_image_url(self):
+        self.ensure_one()
+        if self.image_1920:
+            return f'/web/image/homestay.room/{self.id}/image_1920'
+        if self.image_url and self.image_url.strip():
+            return self.image_url.strip()
+        return '/homestay_website_booking/static/src/img/booking-room.png'
+
+    def get_gallery_image_urls(self):
+        self.ensure_one()
+        cover = self.get_cover_image_url()
+        urls = [cover]
+        for line in (self.gallery_urls or '').splitlines():
+            clean = line.strip()
+            if clean and clean not in urls:
+                urls.append(clean)
+        return urls
 
     def _lock_for_operations(self):
         if self.ids:
@@ -224,6 +245,9 @@ class HomestayRoom(models.Model):
             'room_type',
             'floor',
             'capacity',
+            'image_1920',
+            'image_url',
+            'gallery_urls',
             'price_per_night',
             'price_per_hour',
             'price_per_day',

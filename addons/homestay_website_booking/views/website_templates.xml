@@ -2,15 +2,15 @@
     <template id="homestay_footer" inherit_id="website.layout" name="Liên hệ nhà nghỉ">
         <xpath expr="//div[@id='footer']" position="replace">
             <div id="footer" class="oe_structure" t-if="not no_footer">
-                <section style="padding:52px 24px;background:#10322b;color:#dce9e3">
+                <section style="padding:52px 24px;background:#2b231f;color:#efe7e1">
                     <div class="hp-container">
                         <div class="row g-4">
                             <div class="col-md-5">
-                                <h3 style="font-family:Georgia,serif;color:#fff;font-size:26px;margin-bottom:10px">Hoa Phượng</h3>
-                                <p style="color:#b8cfc7;max-width:340px;line-height:1.65">Không gian nghỉ ngơi ấm cúng, đặt phòng nhanh chóng theo giờ, qua đêm hoặc theo ngày cùng đội ngũ lễ tân hỗ trợ 24/7.</p>
+                                <h3 style="font-family:'Be Vietnam Pro',sans-serif;font-weight:800;color:#fff;font-size:26px;margin-bottom:10px">Hoa Phượng</h3>
+                                <p style="color:#d2c5bd;max-width:340px;line-height:1.65">Không gian nghỉ ngơi ấm cúng, đặt phòng nhanh chóng theo giờ, qua đêm hoặc theo ngày cùng đội ngũ lễ tân hỗ trợ 24/7.</p>
                             </div>
                             <div class="col-md-3">
-                                <h4 style="font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#d8c296;margin-bottom:12px">Khám phá</h4>
+                                <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#f7b388;margin-bottom:12px">Khám phá</h4>
                                 <ul class="list-unstyled mb-0" style="line-height:2.1">
                                     <li><a href="/">Trang chủ</a></li>
                                     <li><a href="/dat-phong">Đặt phòng trực tuyến</a></li>
@@ -19,12 +19,12 @@
                                 </ul>
                             </div>
                             <div class="col-md-4">
-                                <h4 style="font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#d8c296;margin-bottom:12px">Liên hệ lễ tân</h4>
+                                <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#f7b388;margin-bottom:12px">Liên hệ lễ tân</h4>
                                 <t t-set="company" t-value="request.website.company_id"/>
                                 <p class="mb-1" t-if="company.phone">Điện thoại: <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></p>
                                 <p class="mb-1" t-if="company.email">Email: <a t-att-href="'mailto:%s' % company.email" t-esc="company.email"/></p>
                                 <p class="mb-1" t-if="company.street or company.street2 or company.city">Địa chỉ: <span t-esc="', '.join(filter(None, [company.street, company.street2, company.city]))"/></p>
-                                <p class="mb-0" style="color:#b8cfc7" t-if="not company.phone and not company.email">Hỗ trợ đặt phòng trực tuyến 24/7.</p>
+                                <p class="mb-0" style="color:#d2c5bd" t-if="not company.phone and not company.email">Hỗ trợ đặt phòng trực tuyến 24/7.</p>
                             </div>
                         </div>
                     </div>
@@ -98,11 +98,13 @@
                             <div class="col-md-6 col-lg-4" t-foreach="featured_rooms" t-as="room">
                                 <div class="hp-room-card">
                                     <div class="hp-room-media">
-                                        <img src="/homestay_website_booking/static/src/img/booking-room.png" t-att-alt="room.name" loading="lazy"/>
+                                        <t t-set="room_gallery" t-value="room.get_gallery_image_urls()"/>
+                                        <img t-att-src="room_gallery[0]" t-att-alt="room.name" loading="lazy"/>
                                         <div class="hp-room-badges">
                                             <span class="hp-pill hp-pill-dark" t-esc="type_labels.get(room.room_type, room.room_type)"/>
                                             <span class="hp-pill hp-pill-gold">Tầng <t t-esc="room.floor"/></span>
                                         </div>
+                                        <span class="hp-photo-count" t-if="len(room_gallery) &gt; 1"><i class="fa fa-picture-o me-1"/><t t-esc="len(room_gallery)"/> ảnh</span>
                                     </div>
                                     <div class="hp-room-body">
                                         <h3 class="hp-room-title" t-esc="room.name"/>
@@ -176,8 +178,8 @@
                             <div class="row g-4 align-items-center">
                                 <div class="col-lg-8">
                                     <span class="hp-eyebrow">Hỗ trợ đặt phòng</span>
-                                    <h2 style="color:#0f3d34;font-weight:800;margin:8px 0 10px">Cần tư vấn chọn phòng phù hợp?</h2>
-                                    <p class="mb-2" style="color:#5f726b">Đội ngũ lễ tân Hoa Phượng luôn sẵn sàng hỗ trợ kiểm tra phòng trống và hướng dẫn đặt cọc nhanh chóng.</p>
+                                    <h2 style="color:#2f2926;font-weight:800;margin:8px 0 10px">Cần tư vấn chọn phòng phù hợp?</h2>
+                                    <p class="mb-2" style="color:#6f625c">Đội ngũ lễ tân Hoa Phượng luôn sẵn sàng hỗ trợ kiểm tra phòng trống và hướng dẫn đặt cọc nhanh chóng.</p>
                                     <t t-set="company" t-value="request.website.company_id"/>
                                     <div class="d-flex flex-wrap gap-3 mt-3" style="font-size:14.5px">
                                         <span t-if="company.phone"><i class="fa fa-phone me-1"/> <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></span>
@@ -337,11 +339,11 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                         <div>
-                            <h2 class="h4 fw-bold mb-1" style="color:#0f3d34">
+                            <h2 class="h4 fw-bold mb-1" style="color:#2f2926">
                                 <t t-if="is_searched">Phòng trống phù hợp (<t t-esc="stay_units"/> <t t-esc="pricing_unit_label"/>)</t>
                                 <t t-else="">Danh mục phòng tại Hoa Phượng</t>
                             </h2>
-                            <p class="mb-0" style="color:#5f726b;font-size:14px">
+                            <p class="mb-0" style="color:#6f625c;font-size:14px">
                                 <t t-if="is_searched">Danh sách dựa trên lịch đã xác nhận. Nhấn “Đặt phòng ngay” để xem tổng chi phí và gửi yêu cầu.</t>
                                 <t t-else="">Bạn đang xem toàn bộ danh mục phòng. Hãy chọn ngày giờ phía trên để kiểm tra phòng trống và đặt phòng.</t>
                             </p>
@@ -385,18 +387,20 @@
                         <t t-foreach="display_rooms" t-as="room">
                             <t t-set="unit_rate" t-value="room.price_per_hour if pricing_type == 'hourly' else ((room.price_per_day or room.price_per_night) if pricing_type == 'daily' else room.price_per_night)"/>
                             <t t-set="est_total" t-value="unit_rate * stay_units"/>
+                            <t t-set="room_gallery" t-value="room.get_gallery_image_urls()"/>
                             <div class="col-md-6 col-lg-4 hp-room-col"
                                  t-att-data-room-type="room.room_type"
                                  t-att-data-capacity="room.capacity"
                                  t-att-data-price="unit_rate">
                                 <div class="hp-room-card">
                                     <div class="hp-room-media">
-                                        <img src="/homestay_website_booking/static/src/img/booking-room.png" t-att-alt="room.name" loading="lazy"/>
+                                        <img t-att-src="room_gallery[0]" t-att-alt="room.name" loading="lazy"/>
                                         <div class="hp-room-badges">
                                             <span class="hp-pill hp-pill-dark" t-esc="type_labels.get(room.room_type, room.room_type)"/>
                                             <span class="hp-pill hp-pill-success" t-if="is_searched">Trống lịch chọn</span>
                                             <span class="hp-pill hp-pill-gold" t-else="">Tầng <t t-esc="room.floor"/></span>
                                         </div>
+                                        <span class="hp-photo-count" t-if="len(room_gallery) &gt; 1"><i class="fa fa-picture-o me-1"/><t t-esc="len(room_gallery)"/> ảnh</span>
                                     </div>
                                     <div class="hp-room-body">
                                         <h3 class="hp-room-title" t-esc="room.name"/>
@@ -427,7 +431,8 @@
                                                     t-att-data-capacity="room.capacity"
                                                     t-att-data-rate="unit_rate"
                                                     t-att-data-units="stay_units"
-                                                    t-att-data-unit-label="pricing_unit_label">
+                                                    t-att-data-unit-label="pricing_unit_label"
+                                                    t-att-data-gallery="'|'.join(room_gallery)">
                                                 Đặt phòng ngay
                                             </button>
                                             <a t-else="" href="#hpSearchStart" class="hp-btn-outline w-100">Chọn ngày để đặt phòng</a>
@@ -448,7 +453,7 @@
                 <dialog id="hpBookingDialog" class="hp-booking-dialog" aria-labelledby="hpModalRoomName">
                     <div class="hp-dialog-header">
                         <div>
-                            <span class="hp-eyebrow" style="color:#f6dfb5">Xác nhận yêu cầu đặt phòng</span>
+                            <span class="hp-eyebrow" style="color:#ffd8bf">Xác nhận yêu cầu đặt phòng</span>
                             <h2 id="hpModalRoomName">Tên phòng</h2>
                             <p id="hpModalRoomMeta" class="hp-dialog-meta">Thông tin phòng</p>
                         </div>
@@ -457,8 +462,10 @@
                     <div class="hp-dialog-body">
                         <div class="row g-4">
                             <div class="col-md-5">
+                                <img id="hpModalMainImg" class="hp-gallery-main" src="/homestay_website_booking/static/src/img/rooms/room-101.jpg" alt="Ảnh phòng"/>
+                                <div id="hpModalThumbs" class="hp-gallery-thumbs"/>
                                 <div class="hp-summary-box">
-                                    <h3 class="h6 fw-bold text-uppercase mb-3" style="color:#0f3d34;letter-spacing:.06em">Tóm tắt chi phí</h3>
+                                    <h3 class="h6 fw-bold text-uppercase mb-3" style="color:#2f2926;letter-spacing:.06em">Tóm tắt chi phí</h3>
                                     <div class="hp-summary-row">
                                         <span class="text-muted">Nhận phòng</span>
                                         <strong t-esc="start or '-'"/>

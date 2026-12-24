@@ -127,8 +127,45 @@
         const subtotalEl = dialog.querySelector('#hpModalSubtotal');
         const payableEl = dialog.querySelector('#hpModalPayable');
         const payableLabelEl = dialog.querySelector('#hpModalPayableLabel');
+        const mainImgEl = dialog.querySelector('#hpModalMainImg');
+        const thumbsEl = dialog.querySelector('#hpModalThumbs');
 
         let currentSubtotal = 0;
+
+        function renderGallery(galleryRaw, roomName) {
+            if (!mainImgEl || !thumbsEl) return;
+            const urls = (galleryRaw || '').split('|').map((u) => u.trim()).filter(Boolean);
+            thumbsEl.innerHTML = '';
+            if (!urls.length) {
+                mainImgEl.hidden = true;
+                thumbsEl.hidden = true;
+                return;
+            }
+            mainImgEl.hidden = false;
+            mainImgEl.src = urls[0];
+            mainImgEl.alt = roomName || 'Ảnh phòng';
+            if (urls.length <= 1) {
+                thumbsEl.hidden = true;
+                return;
+            }
+            thumbsEl.hidden = false;
+            urls.forEach((url, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'hp-thumb-btn' + (idx === 0 ? ' active' : '');
+                btn.setAttribute('aria-label', 'Xem ảnh ' + (idx + 1));
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = (roomName || 'Phòng') + ' - ảnh ' + (idx + 1);
+                btn.appendChild(img);
+                btn.addEventListener('click', () => {
+                    mainImgEl.src = url;
+                    thumbsEl.querySelectorAll('.hp-thumb-btn').forEach((el) => el.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+                thumbsEl.appendChild(btn);
+            });
+        }
 
         function updatePayable() {
             if (!payableEl || !payableLabelEl) return;
@@ -161,6 +198,7 @@
                 if (rateEl) rateEl.textContent = formatVND(rate) + ' / ' + (d.unitLabel || 'đêm');
                 if (unitsEl) unitsEl.textContent = units + ' ' + (d.unitLabel || 'đêm');
                 if (subtotalEl) subtotalEl.textContent = formatVND(currentSubtotal);
+                renderGallery(d.gallery, d.roomName);
                 updatePayable();
 
                 if (typeof dialog.showModal === 'function') {
