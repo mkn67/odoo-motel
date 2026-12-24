@@ -37,3 +37,6 @@ Thumbs.db
 *.sql.gz
 backups/
 
+
+# Local VPS Odoo config (contains hashed admin_passwd)
+deploy/odoo.conf
