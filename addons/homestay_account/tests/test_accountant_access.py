@@ -67,6 +67,7 @@ class TestLodgingSettlement(AccountTestInvoicingCommon):
         start = fields.Datetime.now()
         booking = self.env['homestay.booking'].with_user(manager).create({
             'guest_name': self.partner_a.name, 'partner_id': self.partner_a.id, 'room_id': room.id,
+            'guest_id_card': '001234567890',
             'planned_checkin_datetime': start, 'planned_checkout_datetime': start + timedelta(hours=2),
             'pricing_type': 'hourly', 'invoice_product_id': product.id,
         })

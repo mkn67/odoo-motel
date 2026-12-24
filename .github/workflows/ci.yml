@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    name: Lint addons & scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Python syntax
+        run: |
+          python -m compileall -q addons scripts
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: XML well-formedness
+        run: |
+          python - <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+          bad = []
+          for path in pathlib.Path('addons').rglob('*.xml'):
+              if 'demo' in path.parts or '__pycache__' in path.parts:
+                  continue
+              try:
+                  ET.parse(path)
+              except ET.ParseError as exc:
+                  bad.append(f'{path}: {exc}')
+          print('\n'.join(bad) if bad else 'XML OK')
+          sys.exit(1 if bad else 0)
+          PY
+
+      - name: Rule 03 - no CSS @import, no t-field on <td>
+        run: |
+          if grep -rn "@import" addons/*/static/ --include='*.css'; then
+            echo "::error::CSS assets must not use @import (Odoo 18 bundle bug)"; exit 1
+          fi
+          if grep -rnE "<td[^>]*\bt-field=" addons/*/views addons/*/report addons/*/reports --include='*.xml'; then
+            echo "::error::t-field must not be placed directly on <td>"; exit 1
+          fi
+          echo "Frontend rule checks passed"
+
+      - name: No secrets committed
+        run: |
+          if git ls-files | grep -E '\.(pem|key)$|\.env\.vps$|\.dump$'; then
+            echo "::error::Secret or dump file is tracked by git"; exit 1
+          fi
+          echo "No tracked secrets"
+
+  odoo-tests:
+    name: Odoo 18 tests
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+        env:
+          POSTGRES_USER: odoo
+          POSTGRES_PASSWORD: odoo
+          POSTGRES_DB: ci_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U odoo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run the four test suites
+        run: |
+          docker run --rm \
+            --network host \
+            -e HOST=127.0.0.1 -e PORT=5432 -e USER=odoo -e PASSWORD=odoo \
+            -v "$PWD/addons:/mnt/extra-addons:ro" \
+            docker.io/library/odoo:18.0-20261215@sha256:e8a19805ceb349f5b0755516a49adb367b95e40be1f479dd49a5c431c632a2aa \
+            odoo -d ci_test -i homestay_booking,homestay_account,homestay_inventory_ops,homestay_website_booking \
+              --addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons \
+              --test-enable --test-tags /homestay_booking,/homestay_account,/homestay_inventory_ops,/homestay_website_booking \
+              --stop-after-init --max-cron-threads=0 --without-demo=all

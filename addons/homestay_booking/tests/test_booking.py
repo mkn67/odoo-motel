@@ -40,6 +40,7 @@ class TestHomestayBooking(TransactionCase):
     def _booking(self, room=None, start=None, end=None):
         return self.booking_model.create({
             'guest_name': 'Khách kiểm thử',
+            'guest_id_card': '001234567890',
             'room_id': (room or self.room).id,
             'planned_checkin_datetime': start or self.start,
             'planned_checkout_datetime': end or self.end,
@@ -52,6 +53,7 @@ class TestHomestayBooking(TransactionCase):
         second = self._booking()
         with self.assertRaises(ValidationError):
             second.action_confirm()
+        first.cancel_reason = 'Khách đổi kế hoạch'
         first.action_cancel()
         second.action_confirm()
 
@@ -157,6 +159,7 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(self.other_room.state, 'available')
         booking.action_confirm()
         self.assertEqual(self.other_room.state, 'reserved')
+        booking.cancel_reason = 'Khách hủy giữ chỗ'
         booking.action_cancel()
         self.assertEqual(self.other_room.state, 'available')
 
@@ -179,7 +182,8 @@ class TestHomestayBooking(TransactionCase):
             'groups_id': [(6, 0, [self.env.ref('homestay_booking.group_homestay_maintenance').id])],
         })
         complaint = self.env['homestay.complaint'].with_user(self.test_user).create({
-            'booking_id': booking.id, 'category': 'equipment', 'description': 'Máy lạnh không chạy',
+            'booking_id': booking.id, 'category': 'equipment', 'department': 'maintenance',
+            'description': 'Máy lạnh không chạy',
             'blocks_room': True, 'assigned_user_id': technician.id,
         })
         self.assertEqual(complaint.room_id, booking.room_id)
@@ -211,6 +215,7 @@ class TestHomestayBooking(TransactionCase):
         deposit.action_confirm_payment()
         deposit.action_confirm_payment()
         self.assertEqual(len(booking.payment_ids), 1)
+        booking.cancel_reason = 'Khách hủy trước khi nhận phòng'
         with self.assertRaises(UserError):
             booking.action_cancel()
         refund = wizard_model.create({
@@ -228,6 +233,7 @@ class TestHomestayBooking(TransactionCase):
         end = datetime(2030, 2, 2, 12, 0, 0)
         booking = self.booking_model.create({
             'guest_name': 'Khách qua đêm',
+            'guest_id_card': '001234567890',
             'room_id': self.other_room.id,
             'planned_checkin_datetime': start,
             'planned_checkout_datetime': end,
@@ -260,4 +266,33 @@ class TestHomestayBooking(TransactionCase):
         wizard.action_confirm_payment()
         self.assertEqual(booking.deposit, 120000)
         self.assertEqual(booking.balance_due, 280000)
+
+    def test_qt04_checkin_requires_id_card(self):
+        booking = self.booking_model.create({
+            'guest_name': 'Khách thiếu CCCD',
+            'room_id': self.room.id,
+            'planned_checkin_datetime': self.start,
+            'planned_checkout_datetime': self.end,
+            'pricing_type': 'hourly',
+        })
+        booking.action_confirm()
+        self.assertTrue(booking.id_card_missing)
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            with self.assertRaises(ValidationError):
+                booking.action_checkin()
+        booking.guest_id_card = '001234567890'
+        self.assertFalse(booking.id_card_missing)
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            booking.action_checkin()
+        self.assertEqual(booking.state, 'checkin')
+
+    def test_qt05_cancel_requires_reason(self):
+        booking = self._booking()
+        booking.action_confirm()
+        with self.assertRaises(ValidationError):
+            booking.action_cancel()
+        self.assertEqual(booking.state, 'confirmed')
+        booking.cancel_reason = 'Khách hủy giữ chỗ'
+        booking.action_cancel()
+        self.assertEqual(booking.state, 'cancelled')
 

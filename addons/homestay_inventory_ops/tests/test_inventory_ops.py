@@ -349,6 +349,7 @@ class TestHomestayInventoryOps(AccountTestInvoicingCommon):
         })
         complaint = self.env['homestay.complaint'].with_user(self.manager).create({
             'partner_id': self.vendor.id, 'room_id': room.id, 'category': 'equipment',
+            'department': 'maintenance',
             'description': 'Thiết bị cần vật tư kho', 'blocks_room': True, 'assigned_user_id': technician.id,
         })
         complaint.action_assign()

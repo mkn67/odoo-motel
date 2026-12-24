@@ -26,16 +26,29 @@ class TestWebsiteBooking(HttpCase):
         local = pytz.timezone('Asia/Ho_Chi_Minh')
         start = datetime.now(local).replace(second=0, microsecond=0) + timedelta(days=10)
         end = start + timedelta(hours=4)
-        params = {'start': start.strftime('%Y-%m-%dT%H:%M'),
-                  'end': end.strftime('%Y-%m-%dT%H:%M'), 'pricing_type': 'hourly'}
+        start_value = start.strftime('%Y-%m-%dT%H:%M')
+        end_value = end.strftime('%Y-%m-%dT%H:%M')
+        params = {'start': start_value, 'end': end_value, 'pricing_type': 'hourly'}
         search_url = '/dat-phong?' + urlencode(params)
+
         page = self.url_open(search_url)
         self.assertEqual(page.status_code, 200)
         document = html.fromstring(page.content)
-        form = document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id)
-        self.assertTrue(form)
-        data = {field.get('name'): field.get('value') for field in form[0].xpath('.//input[@type="hidden"]')}
-        data.update({'guest_name': 'Khách website', 'guest_phone': '0900000000'})
+        detail_links = document.xpath('//a[starts-with(@href, "/dat-phong/phong/%s")]' % room.id)
+        self.assertTrue(detail_links, 'Trang tìm phòng phải có liên kết tới trang chi tiết phòng')
+        detail_url = detail_links[0].get('href')
+
+        detail_page = self.url_open(detail_url)
+        self.assertEqual(detail_page.status_code, 200)
+        detail_document = html.fromstring(detail_page.content)
+        form = detail_document.xpath(
+            '//form[@action="/dat-phong/gui"][.//input[@name="room_id" and @value="%s"]]' % room.id)
+        self.assertTrue(form, 'Trang chi tiết phòng phải có form gửi yêu cầu cho đúng phòng')
+        data = {field.get('name'): field.get('value') or ''
+                for field in form[0].xpath('.//input[@name]') if field.get('type') == 'hidden'}
+        data.update({'start': start_value, 'end': end_value, 'pricing_type': 'hourly',
+                     'guest_name': 'Khách website', 'guest_phone': '0900000000'})
+
         result = self.url_open('/dat-phong/gui', data=data)
         self.assertEqual(result.status_code, 200)
         self.assertIn('Đã nhận yêu cầu đặt phòng', result.text)
@@ -47,10 +60,12 @@ class TestWebsiteBooking(HttpCase):
         self.assertEqual(booking.website_deposit_amount, 120000)
         self.assertFalse(booking.payment_ids)
         self.assertTrue(booking.activity_ids.filtered(lambda activity: activity.user_id == receptionist))
+
         booking.with_user(receptionist).action_confirm()
         page = self.url_open(search_url)
         document = html.fromstring(page.content)
-        self.assertFalse(document.xpath('//form[input[@name="room_id" and @value="%s"]]' % room.id))
+        self.assertFalse(document.xpath('//a[starts-with(@href, "/dat-phong/phong/%s")]' % room.id),
+                         'Phòng đã được giữ chỗ không còn xuất hiện trong kết quả tìm phòng')
         duplicate = self.url_open('/dat-phong/gui', data=data)
         self.assertIn('Phòng không còn phù hợp', duplicate.text)
         self.assertEqual(self.env['homestay.booking'].sudo().search_count([
