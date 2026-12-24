@@ -65,7 +65,7 @@ if [ -n \"\$(git status --porcelain --untracked-files=no)\" ]; then
     git status --short | head -20 >&2
     exit 2
 fi
-if [ -f deploy/odoo.conf ] && [ ! -f deploy/odoo.conf.example ]; then
+if [ -f deploy/odoo.conf ]; then
     cp deploy/odoo.conf /tmp/odoo.conf.keep
     KEEP_CONF=1
 else
@@ -76,7 +76,14 @@ git checkout -q main
 git reset -q --hard origin/main
 if [ \"\$KEEP_CONF\" = 1 ]; then
     cp /tmp/odoo.conf.keep deploy/odoo.conf
-    chmod 600 deploy/odoo.conf
+    # Container odoo runs as uid 100/gid 101: the file must stay readable by that gid,
+    # otherwise configparser silently ignores it and the entrypoint sees no [options].
+    if ! sudo chgrp 101 deploy/odoo.conf 2>/dev/null; then
+        echo 'Cảnh báo: không đổi được group của deploy/odoo.conf, dùng mode 644.' >&2
+        chmod 644 deploy/odoo.conf
+    else
+        chmod 640 deploy/odoo.conf
+    fi
 fi
 git log --oneline -1"
 
@@ -91,15 +98,24 @@ for i in \$(seq 1 60); do
     [ \"\$status\" = healthy ] && break
     sleep 3
 done
+if [ \"\$status\" != healthy ]; then
+    echo \"Container web không healthy sau recreate (\$status). Log cuối:\" >&2
+    docker logs --tail 30 odoo-motel-web-1 >&2
+    exit 6
+fi
 docker compose -p odoo-motel --env-file .env.vps -f docker-compose.vps.yml ps"
 else
     log "2/6 Bỏ qua build/áp dụng compose (dùng --recreate khi đổi Dockerfile/compose/nginx)"
 fi
 
 log "3/6 Nâng cấp module: $MODULES"
-remote_sh "set -e
+remote_sh "set -eo pipefail
 cd $VPS_DIR
-docker exec odoo-motel-web-1 sh -c 'odoo -c /etc/odoo/odoo.conf --no-http --stop-after-init -d neondb --db_host=\"\$HOST\" --db_port=\"\$PORT\" --db_user=\"\$USER\" --db_password=\"\$PASSWORD\" -u $MODULES' 2>&1 | grep -E 'Modules loaded|ERROR|CRITICAL|Traceback' | tail -20"
+out=\$(docker exec odoo-motel-web-1 sh -c 'odoo -c /etc/odoo/odoo.conf --no-http --stop-after-init -d neondb --db_host=\"\$HOST\" --db_port=\"\$PORT\" --db_user=\"\$USER\" --db_password=\"\$PASSWORD\" -u $MODULES' 2>&1)
+printf '%s\n' \"\$out\" | grep -E 'Modules loaded|ERROR|CRITICAL|Traceback' | tail -20 || true
+printf '%s\n' \"\$out\" | grep -q 'Modules loaded' || { echo 'Nâng cấp module thất bại: không thấy Modules loaded.' >&2; exit 4; }
+printf '%s\n' \"\$out\" | grep -E 'ERROR|CRITICAL|Traceback' && { echo 'Có lỗi trong log nâng cấp module.' >&2; exit 5; }
+exit 0"
 
 log "4/6 Restart web + dọn cache Nginx"
 remote_sh "docker restart odoo-motel-web-1 >/dev/null
