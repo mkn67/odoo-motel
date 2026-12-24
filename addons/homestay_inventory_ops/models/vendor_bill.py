@@ -274,6 +274,14 @@ class AccountPaymentRegister(models.TransientModel):
         bills._homestay_set_payment_stage(homestay_payment_stage='paid')
         return payments
 
+    def _reconcile_payments(self, to_process, edit_mode=False):
+        if self.env.context.get('_homestay_payment') is _PAYMENT:
+            to_process = [
+                {**vals, 'to_reconcile': vals['to_reconcile'].with_context(_homestay_payment=_PAYMENT)}
+                for vals in to_process
+            ]
+        return super()._reconcile_payments(to_process, edit_mode=edit_mode)
+
 
 class AccountPartialReconcile(models.Model):
     _inherit = 'account.partial.reconcile'
