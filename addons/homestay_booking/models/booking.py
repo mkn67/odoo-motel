@@ -393,7 +393,7 @@ class HomestayBooking(models.Model):
         if pricing_type == 'hourly':
             return room.price_per_hour
         elif pricing_type == 'daily':
-            return room.price_per_day
+            return room.price_per_day or room.price_per_night
         else:  # overnight
             return room.price_per_night
 

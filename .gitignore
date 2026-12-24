@@ -22,3 +22,18 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.swp
+
+# Secrets & keys (never commit)
+*.pem
+*.key
+*.crt
+*.p12
+.env.vps
+.aws/
+.codex/
+
+# Database dumps & backups
+*.dump
+*.sql.gz
+backups/
+
