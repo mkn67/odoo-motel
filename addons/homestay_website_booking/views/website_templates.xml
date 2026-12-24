@@ -273,15 +273,15 @@
                         <tbody>
                             <tr t-foreach="bookings" t-as="booking">
                                 <td><strong t-field="booking.name"/></td>
-                                <td t-field="booking.room_id.name"/>
+                                <td><span t-field="booking.room_id.name"/></td>
                                 <td t-esc="pricing_labels.get(booking.pricing_type, booking.pricing_type)"/>
-                                <td t-field="booking.planned_checkin_datetime"/>
-                                <td t-field="booking.planned_checkout_datetime"/>
+                                <td><span t-field="booking.planned_checkin_datetime"/></td>
+                                <td><span t-field="booking.planned_checkout_datetime"/></td>
                                 <td>
                                     <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="state_labels.get(booking.state, booking.state)"/>
                                 </td>
-                                <td class="text-end" t-field="booking.total_amount"/>
-                                <td class="text-end" t-field="booking.amount_paid"/>
+                                <td class="text-end"><span t-field="booking.total_amount"/></td>
+                                <td class="text-end"><span t-field="booking.amount_paid"/></td>
                             </tr>
                         </tbody>
                     </table>
