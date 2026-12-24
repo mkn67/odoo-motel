@@ -312,8 +312,8 @@
                                 <td><strong t-field="booking.name"/></td>
                                 <td><span t-field="booking.room_id.name"/></td>
                                 <td t-esc="pricing_labels.get(booking.pricing_type, booking.pricing_type)"/>
-                                <td><span t-field="booking.planned_checkin_datetime"/></td>
-                                <td><span t-field="booking.planned_checkout_datetime"/></td>
+                                <td t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/>
+                                <td t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/>
                                 <td>
                                     <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="state_labels.get(booking.state, booking.state)"/>
                                 </td>
@@ -805,7 +805,8 @@
                     <t t-if="booking">
                         <span class="hp-eyebrow">GỬI YÊU CẦU THÀNH CÔNG</span>
                         <h1>Đã nhận yêu cầu đặt phòng</h1>
-                        <div class="hp-notice">Yêu cầu hiện đang chờ lễ tân kiểm tra và xác nhận. Vui lòng chỉ chuyển khoản sau khi đã được lễ tân liên hệ xác nhận phòng.</div>
+                        <div t-if="booking.website_payment_choice == 'deposit'" class="hp-notice">Đơn đặt cọc 30% đang chờ lễ tân kiểm tra và xác nhận. Sau khi đơn được xác nhận, Portal mới hiển thị QR thanh toán phần cọc.</div>
+                        <div t-if="booking.website_payment_choice == 'full'" class="hp-notice">Vui lòng thanh toán 100% theo QR bên dưới. Khi xác nhận thanh toán, hệ thống phát hành Hóa đơn và QR Check-in để dùng tại nhà nghỉ.</div>
 
                         <div class="hp-code-box">
                             <div>
@@ -822,11 +823,11 @@
                             </div>
                             <div class="hp-summary-row">
                                 <span class="text-muted">Nhận phòng</span>
-                                <strong t-field="booking.planned_checkin_datetime"/>
+                                <strong t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/>
                             </div>
                             <div class="hp-summary-row">
                                 <span class="text-muted">Trả phòng</span>
-                                <strong t-field="booking.planned_checkout_datetime"/>
+                                <strong t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/>
                             </div>
                             <div class="hp-summary-row">
                                 <span class="text-muted">Tổng tiền phòng dự kiến</span>
@@ -838,34 +839,38 @@
                             </div>
                         </div>
 
-                        <div class="hp-policy-card mb-4" t-if="bank_details and booking.state == 'confirmed'">
+                        <t t-set="show_payment" t-value="(booking.state == 'confirmed' and booking.website_payment_choice == 'deposit') or (booking.state in ('pending', 'draft') and booking.website_payment_choice == 'full')"/>
+                        <div class="hp-policy-card mb-4" t-if="bank_details and show_payment">
                             <h3>Thông tin chuyển khoản</h3>
                             <p class="mb-0" style="white-space:pre-line;color:#231f1d;font-size:14.5px" t-esc="bank_details"/>
                         </div>
                         <t t-set="vietqr_url" t-value="booking.get_vietqr_url(booking.website_deposit_amount)"/>
-                        <div class="hp-policy-card mb-4" t-if="vietqr_url and booking.state == 'confirmed'">
-                            <h3>Quét mã để chuyển khoản cọc</h3>
+                        <div class="hp-policy-card mb-4" t-if="vietqr_url and show_payment">
+                            <h3 t-if="booking.website_payment_choice == 'full'">Thanh toán 100% để nhận Hóa đơn / QR Check-in</h3>
+                            <h3 t-if="booking.website_payment_choice == 'deposit'">Quét mã để chuyển khoản cọc</h3>
                             <div class="d-flex align-items-center gap-3 flex-wrap">
                                 <img t-att-src="vietqr_url" alt="VietQR chuyển khoản cọc" style="width:180px;height:180px" loading="lazy"/>
                                 <p class="mb-0" style="color:#5a4d47;font-size:13.5px;line-height:1.7">
-                                    Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền cọc và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
+                                    Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
                                 </p>
                             </div>
                         </div>
 
-                        <form t-if="booking.state == 'confirmed'" action="/dat-phong/da-chuyen" method="post" class="mb-4">
+                        <form t-if="show_payment" action="/dat-phong/da-chuyen" method="post" class="mb-4">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="booking_id" t-att-value="booking.id"/>
-                            <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản</button>
-                            <p class="small mt-2 mb-0">Sau khi báo chuyển khoản, lễ tân sẽ đối soát và xác nhận trên hệ thống.</p>
+                            <button t-if="booking.website_payment_choice == 'full'" type="submit" class="btn btn-primary">Tôi đã thanh toán 100%</button>
+                            <button t-if="booking.website_payment_choice == 'deposit'" type="submit" class="btn btn-primary">Tôi đã chuyển khoản</button>
+                            <p t-if="booking.website_payment_choice == 'deposit'" class="small mt-2 mb-0">Đặt cọc 30%: đơn sẽ chờ lễ tân kiểm tra và xác nhận.</p>
+                            <p t-if="booking.website_payment_choice == 'full'" class="small mt-2 mb-0">Sau xác nhận thanh toán, hệ thống phát hành Hóa đơn và QR Check-in.</p>
                         </form>
 
                         <div t-if="booking.state in ('ready_checkin', 'checked_in')" class="hp-policy-card mb-4">
                             <h3>Phiếu xác nhận / Hóa đơn điện tử</h3>
                             <p><strong>Mã đơn:</strong> <t t-esc="booking.name"/></p>
                             <p><strong>Phòng:</strong> <t t-esc="booking.room_id.name"/></p>
-                            <p><strong>Nhận/trả dự kiến:</strong> <t t-field="booking.planned_checkin_datetime"/> – <t t-field="booking.planned_checkout_datetime"/></p>
-                            <p><strong>Tổng tiền:</strong> <t t-field="booking.total_amount"/>; <strong>Đã thanh toán:</strong> <t t-field="booking.amount_paid"/></p>
+                            <p><strong>Nhận/trả dự kiến:</strong> <span t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/> – <span t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/></p>
+                            <p><strong>Tổng tiền:</strong> <span t-field="booking.total_amount"/>; <strong>Đã thanh toán:</strong> <span t-field="booking.amount_paid"/></p>
                             <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
                             <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" style="width:260px;height:260px"/>
                             <p class="small mt-2">Đưa mã QR này cho lễ tân quét khi Check-in.</p>

@@ -363,11 +363,17 @@
         recalc();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    function initBookingApp() {
         initPresets();
         initFilters();
         initBookingDialog();
         initRoomDetail();
         initCopyButtons();
-    });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initBookingApp, {once: true});
+    } else {
+        initBookingApp();
+    }
 })();

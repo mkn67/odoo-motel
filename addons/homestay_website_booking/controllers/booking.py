@@ -1,4 +1,5 @@
 import math
+import secrets
 from datetime import datetime
 from urllib.parse import urlencode
 
@@ -55,7 +56,7 @@ def _all_catalog_rooms():
     return request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('active', '=', True),
-        ('state', '!=', 'maintenance'),
+        ('state', '=', 'available'),
     ], order='code')
 
 
@@ -64,7 +65,7 @@ def _available_rooms(start, end):
     rooms = request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('active', '=', True),
-        ('state', 'not in', ('maintenance', 'cleaning', 'occupied')),
+        ('state', '=', 'available'),
     ], order='code')
     Booking = request.env['homestay.booking'].sudo()
     return rooms.filtered(lambda room: Booking._check_room_availability(room.id, start, end))
@@ -120,7 +121,12 @@ class WebsiteBooking(http.Controller):
     def room_detail(self, room_id, start='', end='', pricing_type='overnight', **kwargs):
         company = request.website.company_id
         room = request.env['homestay.room'].sudo().browse(room_id).exists()
-        if not room or not room.active or room.company_id != company:
+        if (
+            not room
+            or not room.active
+            or room.company_id != company
+            or room.state != 'available'
+        ):
             return request.not_found()
         if pricing_type not in VALID_PRICING_TYPES:
             pricing_type = 'overnight'
@@ -134,7 +140,7 @@ class WebsiteBooking(http.Controller):
         upcoming_bookings = request.env['homestay.booking'].sudo().search([
             ('room_id', '=', room.id),
             ('company_id', '=', company.id),
-            ('state', 'in', ('confirmed', 'checkin')),
+            ('state', 'in', ('confirmed', 'ready_checkin', 'checked_in', 'checkin')),
             ('planned_checkout_datetime', '>', fields.Datetime.now()),
         ], order='planned_checkin_datetime asc', limit=5)
         is_blocked = bool(request.env['homestay.complaint'].sudo().search_count([
@@ -146,7 +152,7 @@ class WebsiteBooking(http.Controller):
         values = {
             'room': room,
             'room_gallery': room.get_gallery_image_urls(),
-            'is_maintenance': room.state == 'maintenance' or is_blocked,
+            'is_maintenance': room.state != 'available' or is_blocked,
             'upcoming_bookings': upcoming_bookings,
             'start': start,
             'end': end,
@@ -249,9 +255,35 @@ class WebsiteBooking(http.Controller):
         if (
             not booking
             or booking.partner_id != request.env.user.partner_id
-            or booking.state != 'confirmed'
             or not booking.website_request
         ):
+            return request.redirect('/dat-phong/cua-toi')
+        if booking.website_payment_choice == 'full':
+            if booking.state not in ('pending', 'draft'):
+                return request.redirect('/dat-phong/cua-toi')
+            amount = booking.website_deposit_amount
+            if amount <= 0:
+                amount = booking.currency_id.round(booking.total_amount)
+            registration_key = 'portal-full:%s' % booking.id
+            if not request.env['homestay.payment'].sudo().search_count([('registration_key', '=', registration_key)], limit=1):
+                request.env['homestay.payment'].sudo().create({
+                    'booking_id': booking.id,
+                    'payment_type': 'payment',
+                    'amount': amount,
+                    'method': 'bank',
+                    'note': 'Khách xác nhận đã thanh toán 100% qua Portal.',
+                    'receipt_reference': 'PORTAL-%s' % booking.name,
+                    'registration_key': registration_key,
+                })
+            booking.sudo().write({
+                'checkin_token': booking.checkin_token or secrets.token_urlsafe(32),
+            })
+            booking.sudo()._transition({'state': 'ready_checkin'})
+            if booking.room_id.state == 'available':
+                booking.room_id.sudo()._set_operational_state('reserved')
+            request.session['homestay_last_booking_id'] = booking.id
+            return request.redirect('/dat-phong/hoan-tat')
+        if booking.state != 'confirmed':
             return request.redirect('/dat-phong/cua-toi')
         note = (booking.note or '')
         booking.sudo().write({

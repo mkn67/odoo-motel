@@ -1,3 +1,4 @@
+import pytz
 from urllib.parse import quote
 from odoo import fields, models
 
@@ -13,6 +14,14 @@ class HomestayBooking(models.Model):
     website_deposit_amount = fields.Monetary(
         string='Số tiền đề nghị thanh toán', currency_field='currency_id', readonly=True, copy=False,
     )
+
+    def get_local_datetime_display(self, value):
+        self.ensure_one()
+        if not value:
+            return ''
+        utc = pytz.UTC.localize(value) if value.tzinfo is None else value.astimezone(pytz.UTC)
+        local = utc.astimezone(pytz.timezone('Asia/Ho_Chi_Minh'))
+        return local.strftime('%d/%m/%Y %H:%M')
 
     def get_vietqr_url(self, amount=None, template='qr_only'):
         ICP = self.env['ir.config_parameter'].sudo()
