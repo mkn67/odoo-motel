@@ -1,9 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap');
-
 /* ==========================================================================
-   Hoa Phượng Mini Booking Design System
-   Inspired by StayHub (warm cream / terracotta orange / Be Vietnam Pro)
-   & StudioHub (clean marketplace discovery & booking drawer polish)
+   Hoa Phượng OTA Booking Design System
+   Booking.com / Traveloka style with StayHub warm palette (#fffcf9 / #f28c52)
+   NOTE: Google Font 'Be Vietnam Pro' is loaded via <link> in website.layout
+   (do NOT use CSS import rules with ';' inside Odoo CSS assets).
    ========================================================================== */
 
 :root {
@@ -12,19 +11,20 @@
     --hp-primary-ink: #2f2018;
     --hp-primary-soft: #fff2e8;
     --hp-primary-text: #9a4515;
-    --hp-ink: #2f2926;
-    --hp-muted: #6f625c;
-    --hp-canvas: #fffcf9;
-    --hp-cream: #fff6ee;
+    --hp-ink: #231f1d;
+    --hp-muted: #655953;
+    --hp-canvas: #f7f4f0;
+    --hp-cream: #fff7f0;
     --hp-surface: #ffffff;
-    --hp-border: #eaddd5;
-    --hp-success: #24724a;
-    --hp-success-soft: #e8f4ed;
+    --hp-border: #e5dcd4;
+    --hp-success: #008234;
+    --hp-success-soft: #e6f4ec;
+    --hp-info: #006ce4;
     --hp-warning: #8b5a0a;
-    --hp-radius: 18px;
-    --hp-radius-sm: 12px;
-    --hp-shadow: 0 12px 34px rgba(47, 41, 38, 0.08);
-    --hp-shadow-lg: 0 24px 56px rgba(47, 41, 38, 0.14);
+    --hp-radius: 16px;
+    --hp-radius-sm: 10px;
+    --hp-shadow: 0 8px 26px rgba(35, 31, 29, 0.08);
+    --hp-shadow-lg: 0 18px 46px rgba(35, 31, 29, 0.16);
 }
 
 #wrapwrap {
@@ -56,7 +56,7 @@
     color: var(--hp-primary-ink) !important;
     font-weight: 700;
     border-radius: var(--hp-radius-sm);
-    transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
+    transition: background-color 0.16s ease, transform 0.14s ease, box-shadow 0.16s ease;
 }
 #wrapwrap .btn-primary:hover,
 #wrapwrap .hp-btn-primary:hover {
@@ -64,7 +64,7 @@
     border-color: var(--hp-primary-hover) !important;
     color: #1f140e !important;
     transform: translateY(-1px);
-    box-shadow: 0 10px 22px rgba(242, 140, 82, 0.30);
+    box-shadow: 0 8px 20px rgba(242, 140, 82, 0.32);
 }
 
 .hp-btn-gold {
@@ -78,7 +78,7 @@
     padding: 13px 26px;
     border-radius: var(--hp-radius-sm);
     border: 0;
-    transition: background-color 0.18s ease, transform 0.15s ease;
+    transition: background-color 0.16s ease, transform 0.14s ease;
 }
 .hp-btn-gold:hover {
     background: var(--hp-primary-hover);
@@ -90,17 +90,17 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.14);
     border: 1.5px solid rgba(255, 255, 255, 0.65);
     color: #fff !important;
     font-weight: 600;
     padding: 12px 24px;
     border-radius: var(--hp-radius-sm);
     backdrop-filter: blur(8px);
-    transition: background-color 0.18s ease;
+    transition: background-color 0.16s ease;
 }
 .hp-btn-outline-light:hover {
-    background: rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.25);
     color: #fff !important;
 }
 
@@ -114,19 +114,18 @@
     font-weight: 600;
     padding: 10px 20px;
     border-radius: var(--hp-radius-sm);
-    transition: all 0.18s ease;
+    transition: all 0.16s ease;
 }
 .hp-btn-outline:hover {
     background: var(--hp-ink);
     color: #fff !important;
 }
 
-/* Navbar */
+/* Navbar (Booking.com / Traveloka clean top bar) */
 #wrapwrap header .navbar {
-    background: rgba(255, 252, 249, 0.96) !important;
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--hp-border);
-    box-shadow: 0 4px 18px rgba(47, 41, 38, 0.04);
+    background: #2b231f !important;
+    border-bottom: 1px solid #3f332d;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     padding-top: 10px;
     padding-bottom: 10px;
 }
@@ -140,17 +139,17 @@
     height: 11px;
     border-radius: 50%;
     background: var(--hp-primary);
-    box-shadow: 0 0 0 4px var(--hp-primary-soft);
+    box-shadow: 0 0 0 4px rgba(242, 140, 82, 0.28);
     margin-right: 10px;
     vertical-align: middle;
 }
 #wrapwrap header .navbar-brand::after {
     content: "Hoa Phượng";
-    color: var(--hp-ink);
+    color: #fff;
     font-family: "Be Vietnam Pro", Georgia, serif;
-    font-size: 22px;
+    font-size: 21px;
     font-weight: 800;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.02em;
 }
 #wrapwrap header a[href^='/contactus'],
 #wrapwrap header a[href^='/contact-us'],
@@ -164,16 +163,19 @@
 body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     display: none !important;
 }
-#wrapwrap header .nav-link {
+#wrapwrap header .nav-link,
+#wrapwrap header .dropdown-toggle,
+#wrapwrap header .navbar-nav .btn-link {
     font-weight: 600;
-    color: #493f3b !important;
+    color: #f4ece6 !important;
     padding: 8px 14px !important;
     border-radius: 999px;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
-#wrapwrap header .nav-link:hover {
-    background: var(--hp-primary-soft);
-    color: var(--hp-primary-text) !important;
+#wrapwrap header .nav-link:hover,
+#wrapwrap header .dropdown-toggle:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff !important;
 }
 #wrapwrap header a[href*='/web/login'],
 #wrapwrap header a[href*='/web/signup'] {
@@ -183,9 +185,9 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     font-size: 13.5px;
 }
 #wrapwrap header a[href*='/web/login'] {
-    border: 1.5px solid var(--hp-border) !important;
-    color: var(--hp-ink) !important;
-    background: #fff !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
+    color: #fff !important;
+    background: transparent !important;
 }
 #wrapwrap header a[href*='/web/signup'] {
     background: var(--hp-primary) !important;
@@ -205,25 +207,25 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
 #wrapwrap .form-control:focus,
 #wrapwrap .form-select:focus {
     border-color: var(--hp-primary);
-    box-shadow: 0 0 0 0.22rem rgba(242, 140, 82, 0.22);
+    box-shadow: 0 0 0 0.2rem rgba(242, 140, 82, 0.24);
 }
 
-/* Shared container & headings */
+/* Layout helpers */
 .hp-container {
-    max-width: 1180px;
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 0 24px;
+    padding: 0 20px;
 }
 .hp-eyebrow {
     display: inline-block;
     color: var(--hp-primary-text);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
 }
 .hp-section {
-    padding: 72px 0;
+    padding: 58px 0;
 }
 .hp-section-alt {
     background: var(--hp-cream);
@@ -234,10 +236,10 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     justify-content: space-between;
     align-items: flex-end;
     gap: 16px;
-    margin-bottom: 34px;
+    margin-bottom: 28px;
 }
 .hp-section-head h2 {
-    font-size: clamp(26px, 3.6vw, 38px);
+    font-size: clamp(24px, 3.2vw, 34px);
     font-weight: 800;
     color: var(--hp-ink);
     letter-spacing: -0.025em;
@@ -245,56 +247,56 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
 }
 .hp-section-head p {
     color: var(--hp-muted);
-    margin: 6px 0 0;
-    max-width: 560px;
+    margin: 4px 0 0;
+    max-width: 580px;
 }
 
 /* ==========================================================================
-   Homepage Hero & Quick Search
+   OTA Hero & Signature Highlighted Search Bar
    ========================================================================== */
 .hp-hero {
     position: relative;
-    min-height: 540px;
+    min-height: 440px;
     display: flex;
     align-items: center;
     color: #fff;
     background:
-        linear-gradient(105deg, rgba(47, 36, 30, 0.90) 0%, rgba(74, 49, 36, 0.72) 55%, rgba(47, 36, 30, 0.30) 100%),
+        linear-gradient(100deg, rgba(43, 35, 31, 0.94) 0%, rgba(56, 41, 33, 0.78) 55%, rgba(43, 35, 31, 0.35) 100%),
         url('/homestay_website_booking/static/src/img/rooms/room-302.jpg') center / cover no-repeat;
-    padding: 84px 0 116px;
+    padding: 64px 0 98px;
 }
 .hp-hero-content {
-    max-width: 680px;
+    max-width: 690px;
 }
 .hp-hero-badge {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    background: rgba(242, 140, 82, 0.24);
+    background: rgba(242, 140, 82, 0.25);
     border: 1px solid rgba(255, 206, 174, 0.6);
     color: #ffe8d6;
-    padding: 6px 14px;
+    padding: 5px 14px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
-    margin-bottom: 18px;
+    margin-bottom: 16px;
 }
 .hp-hero h1 {
-    font-size: clamp(34px, 5.2vw, 56px);
+    font-size: clamp(32px, 4.8vw, 52px);
     font-weight: 800;
     line-height: 1.14;
     letter-spacing: -0.03em;
-    margin: 0 0 18px;
+    margin: 0 0 14px;
     color: #fff;
 }
 .hp-hero p {
-    font-size: 17px;
-    line-height: 1.65;
-    color: rgba(255, 248, 242, 0.90);
-    max-width: 560px;
-    margin: 0 0 28px;
+    font-size: 16.5px;
+    line-height: 1.6;
+    color: rgba(255, 248, 242, 0.92);
+    max-width: 580px;
+    margin: 0 0 24px;
 }
 .hp-hero-actions {
     display: flex;
@@ -307,46 +309,45 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     position: relative;
     z-index: 5;
 }
-.hp-search-card {
+.hp-ota-search {
     background: #fff;
-    border: 1px solid var(--hp-border);
-    border-radius: 22px;
-    padding: 24px;
+    border: 3px solid var(--hp-primary);
+    border-radius: 18px;
+    padding: 18px 20px;
     box-shadow: var(--hp-shadow-lg);
 }
-.hp-search-card .form-label {
-    font-size: 11.5px;
+.hp-ota-search .form-label {
+    font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--hp-muted);
-    margin-bottom: 6px;
+    margin-bottom: 5px;
 }
 .hp-presets {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid #f4ebe4;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid #f2eae2;
 }
 .hp-presets-label {
     font-size: 12px;
     color: var(--hp-muted);
     font-weight: 600;
-    margin-right: 4px;
 }
 .hp-preset-pill {
     border: 1.5px solid var(--hp-border);
     background: var(--hp-cream);
     color: var(--hp-ink);
     border-radius: 999px;
-    padding: 6px 14px;
-    font-size: 12.5px;
+    padding: 5px 13px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.16s ease;
+    transition: all 0.14s ease;
 }
 .hp-preset-pill:hover,
 .hp-preset-pill.active {
@@ -355,61 +356,275 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     color: #fff;
 }
 
-/* ==========================================================================
-   Filter Bar (StudioHub-style crisp controls)
-   ========================================================================== */
-.hp-filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
+/* Trust Strip (Traveloka / Booking.com style) */
+.hp-trust-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
     gap: 14px;
-    background: #fff;
-    border: 1.5px solid var(--hp-border);
-    border-radius: 16px;
-    padding: 14px 18px;
-    margin-bottom: 24px;
-    box-shadow: 0 6px 18px rgba(47, 41, 38, 0.04);
+    margin-top: 22px;
 }
-.hp-filter-controls {
+.hp-trust-item {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: 12px;
+    padding: 12px 16px;
 }
-.hp-filter-controls .form-select {
+.hp-trust-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--hp-primary-soft);
+    color: var(--hp-primary-text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+.hp-trust-item strong {
+    display: block;
+    font-size: 13.5px;
+    color: var(--hp-ink);
+}
+.hp-trust-item span {
+    font-size: 12px;
+    color: var(--hp-muted);
+}
+
+/* Category Browse Cards */
+.hp-cat-card {
+    display: block;
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    box-shadow: var(--hp-shadow);
+    border: 1px solid var(--hp-border);
+}
+.hp-cat-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.45s ease;
+}
+.hp-cat-card:hover img {
+    transform: scale(1.06);
+}
+.hp-cat-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 20px;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(35, 27, 23, 0.85) 100%);
+    color: #fff;
+}
+.hp-cat-overlay h3 {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 2px;
+    color: #fff;
+}
+.hp-cat-overlay span {
+    font-size: 13px;
+    color: #ffd9bf;
+    font-weight: 600;
+}
+
+/* ==========================================================================
+   Subpage Hero (/dat-phong)
+   ========================================================================== */
+.hp-subhero {
+    background:
+        linear-gradient(100deg, rgba(43, 35, 31, 0.94) 0%, rgba(56, 41, 33, 0.80) 100%),
+        url('/homestay_website_booking/static/src/img/rooms/room-202.jpg') center / cover no-repeat;
+    color: #fff;
+    padding: 46px 0 78px;
+}
+.hp-subhero h1 {
+    font-size: clamp(26px, 3.8vw, 40px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    margin: 8px 0 8px;
+    color: #fff;
+}
+.hp-subhero p {
+    color: rgba(255, 248, 242, 0.88);
+    font-size: 15.5px;
+    margin: 0;
+    max-width: 620px;
+}
+
+/* ==========================================================================
+   OTA 2-Column Listing: Sticky Sidebar + Horizontal Room Cards
+   ========================================================================== */
+.hp-sidebar {
+    position: sticky;
+    top: 84px;
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(35, 31, 29, 0.05);
+}
+.hp-sidebar-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--hp-ink);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0 0 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f2eae2;
+}
+.hp-sidebar .form-select {
     min-height: 40px;
     font-size: 13.5px;
-    font-weight: 500;
-    width: auto;
-    min-width: 165px;
 }
 .hp-count-pill {
+    display: inline-flex;
+    align-items: center;
     background: var(--hp-primary-soft);
     color: var(--hp-primary-text);
     font-weight: 700;
     font-size: 13px;
-    padding: 7px 14px;
+    padding: 6px 14px;
     border-radius: 999px;
 }
+.hp-sidebar-trust {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid #f2eae2;
+    font-size: 13px;
+    color: var(--hp-muted);
+    line-height: 1.75;
+}
+.hp-sidebar-trust i {
+    color: var(--hp-success);
+    width: 18px;
+}
 
-/* ==========================================================================
-   Room Cards Grid
-   ========================================================================== */
+/* Horizontal OTA Card */
+.hp-ota-card {
+    display: grid;
+    grid-template-columns: 270px 1fr 220px;
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 18px rgba(35, 31, 29, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.hp-ota-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--hp-shadow);
+    border-color: #dab39b;
+}
+.hp-ota-media {
+    position: relative;
+    overflow: hidden;
+    min-height: 210px;
+    background: #efe6de;
+}
+.hp-ota-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.4s ease;
+}
+.hp-ota-card:hover .hp-ota-media img {
+    transform: scale(1.05);
+}
+.hp-ota-body {
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+.hp-ota-title {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--hp-ink);
+    margin: 0 0 4px;
+}
+.hp-ota-meta {
+    font-size: 13px;
+    color: var(--hp-muted);
+    margin-bottom: 10px;
+}
+.hp-perks {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--hp-success);
+    font-weight: 600;
+    line-height: 1.75;
+}
+.hp-perks i {
+    width: 18px;
+}
+.hp-ota-price-col {
+    padding: 18px 20px;
+    border-left: 1px solid #f2eae2;
+    background: #fffdfb;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: flex-end;
+    text-align: right;
+}
+.hp-score-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.hp-score-label {
+    font-size: 12px;
+    line-height: 1.25;
+}
+.hp-score-label strong {
+    display: block;
+    color: var(--hp-ink);
+    font-size: 13px;
+}
+.hp-score-label span {
+    color: var(--hp-muted);
+}
+.hp-score-badge {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px 8px 8px 2px;
+    background: #2b231f;
+    color: #fff;
+    font-weight: 800;
+    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Homepage Vertical Room Card */
 .hp-room-card {
     display: flex;
     flex-direction: column;
     height: 100%;
     background: var(--hp-surface);
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: var(--hp-radius);
     overflow: hidden;
-    box-shadow: 0 6px 22px rgba(47, 41, 38, 0.05);
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+    box-shadow: 0 4px 18px rgba(35, 31, 29, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .hp-room-card:hover {
     transform: translateY(-4px);
     box-shadow: var(--hp-shadow);
-    border-color: #d9b59e;
+    border-color: #dab39b;
 }
 .hp-room-media {
     position: relative;
@@ -421,7 +636,7 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.45s ease;
 }
 .hp-room-card:hover .hp-room-media img {
     transform: scale(1.06);
@@ -440,7 +655,7 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     position: absolute;
     bottom: 10px;
     right: 12px;
-    background: rgba(47, 41, 38, 0.78);
+    background: rgba(35, 27, 23, 0.78);
     color: #fff;
     padding: 4px 10px;
     border-radius: 999px;
@@ -451,33 +666,24 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
 .hp-pill {
     display: inline-flex;
     align-items: center;
-    padding: 5px 11px;
+    padding: 4px 10px;
     border-radius: 999px;
     font-size: 11.5px;
     font-weight: 700;
     backdrop-filter: blur(8px);
 }
-.hp-pill-dark {
-    background: rgba(47, 41, 38, 0.85);
-    color: #fff;
-}
-.hp-pill-gold {
-    background: rgba(255, 242, 232, 0.95);
-    color: var(--hp-primary-text);
-    border: 1px solid rgba(242, 140, 82, 0.45);
-}
-.hp-pill-success {
-    background: rgba(36, 114, 74, 0.92);
-    color: #fff;
-}
+.hp-pill-dark { background: rgba(35, 27, 23, 0.85); color: #fff; }
+.hp-pill-gold { background: rgba(255, 242, 232, 0.96); color: var(--hp-primary-text); border: 1px solid rgba(242, 140, 82, 0.45); }
+.hp-pill-success { background: rgba(0, 130, 52, 0.92); color: #fff; }
+
 .hp-room-body {
     display: flex;
     flex-direction: column;
     flex: 1;
-    padding: 20px;
+    padding: 18px 20px;
 }
 .hp-room-title {
-    font-size: 20px;
+    font-size: 19px;
     font-weight: 700;
     color: var(--hp-ink);
     margin: 0 0 4px;
@@ -485,13 +691,12 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
 .hp-room-meta {
     font-size: 13px;
     color: var(--hp-muted);
-    margin-bottom: 14px;
+    margin-bottom: 12px;
 }
 .hp-amenities {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    margin-bottom: 18px;
 }
 .hp-chip {
     background: var(--hp-cream);
@@ -499,7 +704,7 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     color: #544640;
     font-size: 11.5px;
     font-weight: 600;
-    padding: 4px 10px;
+    padding: 3px 10px;
     border-radius: 999px;
 }
 .hp-room-footer {
@@ -508,7 +713,7 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     border-top: 1px solid #f4ebe4;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
 }
 .hp-price-row {
     display: flex;
@@ -518,16 +723,17 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     gap: 8px;
 }
 .hp-price-main {
-    font-size: 20px;
+    font-size: 21px;
     font-weight: 800;
     color: var(--hp-primary-text);
 }
 .hp-price-unit {
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--hp-muted);
     font-weight: 500;
 }
 .hp-price-est {
+    display: inline-block;
     background: var(--hp-primary-soft);
     color: var(--hp-primary-text);
     font-size: 12px;
@@ -539,9 +745,9 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
 /* Feature cards */
 .hp-feature-card {
     background: #fff;
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: var(--hp-radius);
-    padding: 26px;
+    padding: 24px;
     height: 100%;
     transition: box-shadow 0.2s ease, transform 0.2s ease;
 }
@@ -550,66 +756,44 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     box-shadow: var(--hp-shadow);
 }
 .hp-feature-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
     background: var(--hp-primary-soft);
     color: var(--hp-primary-text);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 20px;
-    margin-bottom: 16px;
+    font-size: 19px;
+    margin-bottom: 14px;
 }
 .hp-feature-card h3 {
-    font-size: 17px;
+    font-size: 16.5px;
     font-weight: 700;
     color: var(--hp-ink);
-    margin: 0 0 8px;
+    margin: 0 0 6px;
 }
 .hp-feature-card p {
-    font-size: 14px;
+    font-size: 13.5px;
     line-height: 1.6;
     color: var(--hp-muted);
     margin: 0;
 }
 
-/* Subpage Hero (/dat-phong) */
-.hp-subhero {
-    background:
-        linear-gradient(105deg, rgba(47, 36, 30, 0.92) 0%, rgba(74, 49, 36, 0.78) 100%),
-        url('/homestay_website_booking/static/src/img/rooms/room-202.jpg') center / cover no-repeat;
-    color: #fff;
-    padding: 58px 0 86px;
-}
-.hp-subhero h1 {
-    font-size: clamp(28px, 4.2vw, 44px);
-    font-weight: 800;
-    letter-spacing: -0.025em;
-    margin: 10px 0 10px;
-    color: #fff;
-}
-.hp-subhero p {
-    color: rgba(255, 248, 242, 0.88);
-    font-size: 16px;
-    margin: 0;
-    max-width: 600px;
-}
-
 /* Policy Card */
 .hp-policy-card {
     background: #fff;
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-left: 4px solid var(--hp-primary);
     border-radius: 14px;
-    padding: 22px 26px;
-    box-shadow: 0 4px 16px rgba(47, 41, 38, 0.04);
+    padding: 20px 24px;
+    box-shadow: 0 4px 16px rgba(35, 31, 29, 0.04);
 }
 .hp-policy-card h3 {
-    font-size: 14px;
+    font-size: 13.5px;
     font-weight: 700;
     color: var(--hp-ink);
-    letter-spacing: 0.06em;
+    letter-spacing: 0.05em;
     text-transform: uppercase;
     margin: 0 0 10px;
 }
@@ -621,10 +805,10 @@ dialog.hp-booking-dialog {
     width: min(880px, calc(100vw - 24px));
     max-height: calc(100vh - 32px);
     border: 0;
-    border-radius: 22px;
+    border-radius: 20px;
     padding: 0;
     background: #fff;
-    box-shadow: 0 30px 80px rgba(47, 41, 38, 0.36);
+    box-shadow: 0 30px 80px rgba(35, 27, 23, 0.36);
     overflow: hidden;
     color: var(--hp-ink);
 }
@@ -638,7 +822,7 @@ dialog.hp-booking-dialog::backdrop {
     align-items: flex-start;
     gap: 16px;
     padding: 20px 26px;
-    background: var(--hp-ink);
+    background: #2b231f;
     color: #fff;
 }
 .hp-dialog-header h2 {
@@ -711,7 +895,7 @@ dialog.hp-booking-dialog::backdrop {
 }
 .hp-summary-box {
     background: var(--hp-cream);
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: 14px;
     padding: 18px;
 }
@@ -774,7 +958,7 @@ dialog.hp-booking-dialog::backdrop {
     max-width: 440px;
     background: #fff;
     padding: 32px;
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: 20px;
     box-shadow: var(--hp-shadow);
 }
@@ -786,11 +970,9 @@ dialog.hp-booking-dialog::backdrop {
     max-width: 1140px;
     min-height: 62vh;
     margin: 0 auto;
-    padding: 56px 24px 80px;
+    padding: 52px 24px 80px;
 }
-.hp-page-heading {
-    margin-bottom: 28px;
-}
+.hp-page-heading { margin-bottom: 26px; }
 .hp-page-heading h1,
 .hp-result-card h1 {
     color: var(--hp-ink);
@@ -799,16 +981,13 @@ dialog.hp-booking-dialog::backdrop {
     letter-spacing: -0.025em;
     margin: 8px 0;
 }
-.hp-page-heading p,
-.hp-empty p {
-    color: var(--hp-muted);
-}
+.hp-page-heading p, .hp-empty p { color: var(--hp-muted); }
 .hp-kpi-card {
     background: #fff;
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: 16px;
     padding: 20px 22px;
-    box-shadow: 0 4px 16px rgba(47, 41, 38, 0.04);
+    box-shadow: 0 4px 16px rgba(35, 31, 29, 0.04);
 }
 .hp-kpi-label {
     font-size: 12px;
@@ -823,35 +1002,17 @@ dialog.hp-booking-dialog::backdrop {
     color: var(--hp-ink);
     margin-top: 6px;
 }
-.hp-empty,
-.hp-result-card,
-.hp-table {
+.hp-empty, .hp-result-card, .hp-table {
     background: #fff;
-    border: 1.5px solid var(--hp-border);
+    border: 1px solid var(--hp-border);
     border-radius: 18px;
     box-shadow: var(--hp-shadow);
 }
-.hp-empty {
-    padding: 44px 32px;
-    text-align: center;
-}
-.hp-empty h2 {
-    color: var(--hp-ink);
-    font-size: 22px;
-    font-weight: 700;
-}
-.hp-table {
-    overflow-x: auto;
-}
-.hp-table table {
-    margin: 0;
-    min-width: 720px;
-}
-.hp-table th,
-.hp-table td {
-    padding: 16px 20px;
-    vertical-align: middle;
-}
+.hp-empty { padding: 44px 32px; text-align: center; }
+.hp-empty h2 { color: var(--hp-ink); font-size: 22px; font-weight: 700; }
+.hp-table { overflow-x: auto; }
+.hp-table table { margin: 0; min-width: 720px; }
+.hp-table th, .hp-table td { padding: 16px 20px; vertical-align: middle; }
 .hp-table thead th {
     background: var(--hp-cream);
     color: #544640;
@@ -932,15 +1093,9 @@ dialog.hp-booking-dialog::backdrop {
 #wrapwrap footer #footer h3,
 #wrapwrap footer #footer h4,
 #wrapwrap footer #footer h5,
-#wrapwrap footer #footer h6 {
-    color: #fff !important;
-}
-#wrapwrap footer a {
-    color: #f7b388 !important;
-}
-#wrapwrap footer a:hover {
-    color: #fff !important;
-}
+#wrapwrap footer #footer h6 { color: #fff !important; }
+#wrapwrap footer a { color: #f7b388 !important; }
+#wrapwrap footer a:hover { color: #fff !important; }
 #wrapwrap footer .o_footer_copyright,
 #wrapwrap footer .o_footer_copyright span,
 #wrapwrap footer .o_footer_copyright p {
@@ -949,11 +1104,22 @@ dialog.hp-booking-dialog::backdrop {
 }
 
 /* Responsive */
-@media (max-width: 767px) {
-    .hp-hero { padding: 62px 0 92px; min-height: 440px; }
-    .hp-search-card { padding: 18px; }
-    .hp-section { padding: 48px 0; }
-    .hp-filter-controls .form-select { width: 100%; }
-    #wrapwrap .hp-account-page { padding: 36px 16px 56px; }
+@media (max-width: 991px) {
+    .hp-trust-strip { grid-template-columns: repeat(2, 1fr); }
+    .hp-ota-card { grid-template-columns: 1fr; }
+    .hp-ota-media { aspect-ratio: 16 / 10; min-height: 0; }
+    .hp-ota-price-col {
+        border-left: 0;
+        border-top: 1px solid #f2eae2;
+        align-items: stretch;
+        text-align: left;
+    }
+    .hp-sidebar { position: static; margin-bottom: 16px; }
+}
+@media (max-width: 575px) {
+    .hp-trust-strip { grid-template-columns: 1fr; }
+    .hp-hero { padding: 52px 0 84px; min-height: 400px; }
+    .hp-section { padding: 42px 0; }
+    #wrapwrap .hp-account-page { padding: 34px 16px 52px; }
     #wrapwrap .oe_login_form, #wrapwrap .oe_signup_form { padding: 24px 20px; }
 }
