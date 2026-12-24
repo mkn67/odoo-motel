@@ -193,7 +193,7 @@
     <record id="action_homestay_stock_request" model="ir.actions.act_window">
         <field name="name">Yêu cầu xuất kho</field>
         <field name="res_model">homestay.stock.request</field>
-        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="search_view_id" ref="view_homestay_stock_request_search"/>
     </record>
 </odoo>

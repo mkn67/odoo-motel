@@ -13,43 +13,48 @@
                                 <p>Nhấn vào một thẻ để mở danh sách tương ứng.</p>
                             </div>
                         </div>
-                        <div class="hp-dash-kpis">
-                            <div class="hp-kpi">
+                        <div class="hp-dash-kpis hp-dash-kpis-compact">
+                            <div class="hp-kpi hp-kpi-hp-accent">
                                 <small>Tổng phòng</small>
                                 <strong><field name="room_total" nolabel="1"/></strong>
                             </div>
-                            <div class="hp-kpi hp-kpi-hp-ok">
-                                <small>Sẵn sàng</small>
-                                <strong><field name="room_available" nolabel="1"/></strong>
-                            </div>
                             <div class="hp-kpi hp-kpi-hp-info">
-                                <small>Đã đặt</small>
-                                <strong><field name="room_reserved" nolabel="1"/></strong>
-                            </div>
-                            <div class="hp-kpi hp-kpi-hp-accent">
-                                <small>Đang có khách</small>
-                                <strong><field name="room_occupied" nolabel="1"/></strong>
-                            </div>
-                            <div class="hp-kpi hp-kpi-hp-warn">
-                                <small>Đang dọn</small>
-                                <strong><field name="room_cleaning" nolabel="1"/></strong>
-                            </div>
-                            <div class="hp-kpi hp-kpi-hp-danger">
-                                <small>Bảo trì</small>
-                                <strong><field name="room_maintenance" nolabel="1"/></strong>
-                            </div>
-                            <div class="hp-kpi">
                                 <small>Tỷ lệ lấp đầy</small>
                                 <strong><field name="occupancy_rate" nolabel="1"/>%</strong>
                             </div>
-                            <div class="hp-kpi">
+                            <div class="hp-kpi hp-kpi-hp-ok">
                                 <small>Doanh thu hôm nay</small>
                                 <strong><field name="revenue_today" nolabel="1"/></strong>
                             </div>
-                            <div class="hp-kpi">
+                            <div class="hp-kpi hp-kpi-hp-warn">
                                 <small>Doanh thu tháng này</small>
                                 <strong><field name="revenue_month" nolabel="1"/></strong>
                             </div>
+                        </div>
+                        <div class="hp-operation-dashboard">
+                            <div class="hp-dashboard-data">
+                                <field name="chart_payload"/>
+                                <field name="queue_payload"/>
+                            </div>
+                            <section class="hp-chart-card hp-room-chart">
+                                <div class="hp-chart-head">
+                                    <div><small>Hiện trạng phòng</small><strong>Phân bổ trạng thái</strong></div>
+                                </div>
+                                <div class="hp-room-donut" data-hp-room-donut="1"></div>
+                                <div class="hp-chart-legend" data-hp-room-legend="1"></div>
+                            </section>
+                            <section class="hp-chart-card hp-revenue-chart">
+                                <div class="hp-chart-head">
+                                    <div><small>Doanh thu 7 ngày</small><strong>Xu hướng gần nhất</strong></div>
+                                </div>
+                                <div class="hp-revenue-bars" data-hp-revenue-bars="1"></div>
+                            </section>
+                            <section class="hp-chart-card hp-queue-chart">
+                                <div class="hp-chart-head">
+                                    <div><small>Hàng đợi vận hành</small><strong>Công việc cần xử lý</strong></div>
+                                </div>
+                                <div class="hp-queue-bars" data-hp-queue-bars="1"></div>
+                            </section>
                         </div>
                         <div class="hp-dash-grid">
                             <button name="action_view_checkin" type="object" class="hp-dash-card">

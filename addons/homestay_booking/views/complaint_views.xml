@@ -173,7 +173,7 @@
     <record id="action_homestay_complaints" model="ir.actions.act_window">
         <field name="name">Khiếu nại khách hàng</field>
         <field name="res_model">homestay.complaint</field>
-        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="domain">[('ticket_type', '=', 'complaint')]</field>
         <field name="context">{'default_ticket_type': 'complaint'}</field>
         <field name="search_view_id" ref="view_homestay_complaint_search"/>
@@ -181,7 +181,7 @@
     <record id="action_homestay_maintenance" model="ir.actions.act_window">
         <field name="name">Bảo trì &amp; Sửa chữa</field>
         <field name="res_model">homestay.complaint</field>
-        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="view_mode">kanban,list,form</field>
         <field name="domain">[('ticket_type', '=', 'maintenance')]</field>
         <field name="context">{'default_ticket_type': 'maintenance', 'default_department': 'maintenance', 'default_category': 'equipment'}</field>
         <field name="search_view_id" ref="view_homestay_complaint_search"/>
@@ -189,7 +189,7 @@
     <record id="action_homestay_tickets_report" model="ir.actions.act_window">
         <field name="name">Chi phí Bảo trì &amp; Khiếu nại</field>
         <field name="res_model">homestay.complaint</field>
-        <field name="view_mode">pivot,graph,list,form</field>
+        <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_homestay_complaint_search"/>
     </record>
     <record id="view_homestay_booking_form_handover" model="ir.ui.view">

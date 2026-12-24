@@ -235,7 +235,7 @@
     <record id="action_homestay_booking" model="ir.actions.act_window">
         <field name="name">Phiếu thuê</field>
         <field name="res_model">homestay.booking</field>
-        <field name="view_mode">kanban,list,form,calendar,pivot,graph</field>
+        <field name="view_mode">kanban,list,form,calendar</field>
         <field name="search_view_id" ref="view_homestay_booking_search"/>
     </record>
 </odoo>

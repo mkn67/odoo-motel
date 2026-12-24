@@ -407,6 +407,179 @@
     border-radius: 999px;
 }
 
+.hp-dash-kpis-compact {
+    grid-template-columns: repeat(4, minmax(150px, 1fr));
+}
+.hp-operation-dashboard {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.8fr) minmax(380px, 1.35fr) minmax(300px, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+}
+.hp-dashboard-data {
+    display: none;
+}
+.hp-chart-card {
+    min-width: 0;
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius);
+    padding: 18px;
+    box-shadow: var(--hp-shadow);
+}
+.hp-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+.hp-chart-head small,
+.hp-chart-head strong {
+    display: block;
+}
+.hp-chart-head small {
+    color: var(--hp-muted);
+    font-size: 12px;
+}
+.hp-chart-head strong {
+    color: var(--hp-ink);
+    font-size: 16px;
+    margin-top: 2px;
+}
+.hp-room-chart {
+    display: grid;
+    grid-template-columns: 150px 1fr;
+    align-items: center;
+    gap: 12px;
+}
+.hp-room-chart .hp-chart-head {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+}
+.hp-room-donut {
+    width: 138px;
+    height: 138px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    position: relative;
+}
+.hp-room-donut::after {
+    content: "";
+    position: absolute;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    background: #fff;
+}
+.hp-room-donut div {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+}
+.hp-room-donut strong,
+.hp-room-donut small {
+    display: block;
+}
+.hp-room-donut strong {
+    color: var(--hp-ink);
+    font-size: 22px;
+}
+.hp-room-donut small {
+    color: var(--hp-muted);
+    font-size: 10px;
+}
+.hp-chart-legend {
+    display: grid;
+    gap: 7px;
+}
+.hp-chart-legend div {
+    display: grid;
+    grid-template-columns: 9px 1fr auto;
+    align-items: center;
+    gap: 7px;
+    color: var(--hp-muted);
+    font-size: 12px;
+}
+.hp-chart-legend i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+}
+.hp-chart-legend strong {
+    color: var(--hp-ink);
+}
+.hp-revenue-bars {
+    height: 210px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(30px, 1fr));
+    align-items: end;
+    gap: 9px;
+    border-bottom: 1px solid var(--hp-border);
+    padding-top: 22px;
+}
+.hp-revenue-bar {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    position: relative;
+}
+.hp-revenue-bar i {
+    width: 70%;
+    min-height: 4px;
+    display: block;
+    border-radius: 5px 5px 0 0;
+    background: linear-gradient(180deg, var(--hp-accent), #f2ad82);
+}
+.hp-revenue-bar small {
+    height: 18px;
+    color: var(--hp-muted);
+    font-size: 10px;
+    white-space: nowrap;
+}
+.hp-revenue-value {
+    position: absolute;
+    bottom: calc(100% - 14px);
+    color: var(--hp-muted);
+    font-size: 9px;
+    white-space: nowrap;
+}
+.hp-queue-bars {
+    display: grid;
+    gap: 9px;
+}
+.hp-queue-row {
+    display: grid;
+    grid-template-columns: 90px 1fr 24px;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+}
+.hp-queue-row > span {
+    color: var(--hp-muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.hp-queue-row > div {
+    height: 8px;
+    background: #eeeae4;
+    border-radius: 999px;
+    overflow: hidden;
+}
+.hp-queue-row i {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--hp-primary-soft);
+}
+.hp-queue-row strong {
+    text-align: right;
+    color: var(--hp-ink);
+}
+
 /* ---------- Tablets & phones ---------- */
 @media (max-width: 991.98px) {
     .o_web_client .o_homestay_rooms {
@@ -422,5 +595,12 @@
     }
     .hp-dash {
         padding: 12px;
+    }
+    .hp-dash-kpis-compact,
+    .hp-operation-dashboard {
+        grid-template-columns: 1fr;
+    }
+    .hp-room-chart {
+        grid-template-columns: 150px 1fr;
     }
 }

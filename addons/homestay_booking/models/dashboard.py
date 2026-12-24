@@ -1,4 +1,5 @@
 from datetime import timedelta
+import json
 
 from odoo import api, fields, models
 
@@ -18,6 +19,14 @@ class HomestayDashboard(models.TransientModel):
     occupancy_rate = fields.Float(compute='_compute_kpis')
     revenue_today = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
     revenue_month = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_1 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_2 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_3 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_4 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_5 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_6 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_7 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    chart_payload = fields.Text(compute='_compute_kpis')
     queue_checkin = fields.Integer(compute='_compute_queues')
     queue_checkout = fields.Integer(compute='_compute_queues')
     queue_cleaning = fields.Integer(compute='_compute_queues')
@@ -26,6 +35,7 @@ class HomestayDashboard(models.TransientModel):
     queue_bill = fields.Integer(compute='_compute_queues')
     queue_ticket = fields.Integer(compute='_compute_queues')
     queue_maintenance = fields.Integer(compute='_compute_queues')
+    queue_payload = fields.Text(compute='_compute_queues')
 
     def _compute_currency(self):
         for dashboard in self:
@@ -45,14 +55,39 @@ class HomestayDashboard(models.TransientModel):
             today = fields.Date.context_today(dashboard)
             month_start = today.replace(day=1)
             Payment = self.env['homestay.payment'].sudo()
-            for field, domain in (
-                ('revenue_today', [('payment_datetime', '>=', fields.Datetime.to_datetime(today))]),
-                ('revenue_month', [('payment_datetime', '>=', fields.Datetime.to_datetime(month_start))]),
-            ):
-                amounts = Payment.read_group(
-                    [('company_id', '=', dashboard.company_id.id)] + domain, ['amount:sum'], [],
+            month_start_dt = fields.Datetime.to_datetime(month_start)
+            payments = Payment.search([
+                ('company_id', '=', dashboard.company_id.id),
+                ('payment_datetime', '>=', month_start_dt),
+            ], order='payment_datetime')
+            day_start = fields.Datetime.to_datetime(today)
+            day_end = day_start + timedelta(days=1)
+            today_revenue = sum(
+                -payment.amount if payment.payment_type == 'refund' else payment.amount
+                for payment in payments
+                if day_start <= payment.payment_datetime < day_end
+            )
+            month_revenue = sum(
+                -payment.amount if payment.payment_type == 'refund' else payment.amount
+                for payment in payments
+            )
+            dashboard.revenue_today = today_revenue
+            dashboard.revenue_month = month_revenue
+            revenues = []
+            for offset in range(7):
+                day = today - timedelta(days=6 - offset)
+                day_start = fields.Datetime.to_datetime(day)
+                revenue = sum(
+                    -payment.amount if payment.payment_type == 'refund' else payment.amount
+                    for payment in payments
+                    if day_start <= payment.payment_datetime < day_start + timedelta(days=1)
                 )
-                setattr(dashboard, field, amounts[0]['amount'] or 0.0)
+                setattr(dashboard, 'revenue_%d' % (offset + 1), revenue)
+                revenues.append(revenue)
+            dashboard.chart_payload = json.dumps({
+                'rooms': {state: getattr(dashboard, 'room_%s' % state) for state in states},
+                'revenues': revenues,
+            }, ensure_ascii=False)
 
     def _queue_domains(self):
         self.ensure_one()
@@ -94,6 +129,10 @@ class HomestayDashboard(models.TransientModel):
                 model_cls = self.env[model].sudo()
                 extra = [('company_id', '=', company)] if 'company_id' in model_cls._fields else []
                 setattr(dashboard, 'queue_%s' % key, model_cls.search_count(extra + domains[key]))
+            dashboard.queue_payload = json.dumps({
+                key: getattr(dashboard, 'queue_%s' % key)
+                for key in ('checkin', 'checkout', 'cleaning', 'purchase', 'stock', 'bill', 'ticket', 'maintenance')
+            }, ensure_ascii=False)
 
     def _open_queue(self, key, name, model):
         self.ensure_one()
