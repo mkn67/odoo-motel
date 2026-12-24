@@ -19,7 +19,6 @@
         ],
         'web.assets_backend': [
             'homestay_website_booking/static/src/css/backend.css',
-            'homestay_website_booking/static/src/js/operation_dashboard.js',
         ],
     },
     'installable': True,
