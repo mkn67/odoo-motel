@@ -259,10 +259,88 @@
         });
     }
 
+    function initRoomDetail() {
+        const mainImg = document.querySelector('#hpDetailMainImg');
+        const thumbs = document.querySelectorAll('#hpDetailThumbs .hp-thumb-btn');
+        if (mainImg && thumbs.length) {
+            thumbs.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const url = btn.dataset.imgSrc;
+                    if (url) mainImg.src = url;
+                    thumbs.forEach((el) => el.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+            });
+        }
+
+        const box = document.querySelector('#hpDetailBookingBox');
+        if (!box) return;
+
+        const startInput = box.querySelector('#hpSearchStart');
+        const endInput = box.querySelector('#hpSearchEnd');
+        const pricingSelect = box.querySelector('#hpSearchPricing');
+        const paymentSelect = box.querySelector('#hpDetailPaymentChoice');
+
+        const unitPriceEl = box.querySelector('#hpDetailUnitPrice');
+        const unitLabelEl = box.querySelector('#hpDetailUnitLabel');
+        const unitsEl = box.querySelector('#hpDetailUnits');
+        const subtotalEl = box.querySelector('#hpDetailSubtotal');
+        const payableLabelEl = box.querySelector('#hpDetailPayableLabel');
+        const payableEl = box.querySelector('#hpDetailPayable');
+
+        const rates = {
+            hourly: Number(box.dataset.rateHourly || 0),
+            overnight: Number(box.dataset.rateOvernight || 0),
+            daily: Number(box.dataset.rateDaily || box.dataset.rateOvernight || 0),
+        };
+        const unitLabels = {
+            hourly: 'giờ',
+            overnight: 'đêm',
+            daily: 'ngày',
+        };
+
+        function recalc() {
+            const pType = pricingSelect ? pricingSelect.value : 'overnight';
+            const rate = rates[pType] || rates.overnight || 0;
+            const uLabel = unitLabels[pType] || 'đêm';
+            if (unitPriceEl) unitPriceEl.textContent = formatVND(rate);
+            if (unitLabelEl) unitLabelEl.textContent = '/ ' + uLabel;
+
+            let units = 1;
+            if (startInput && endInput && startInput.value && endInput.value) {
+                const startMs = new Date(startInput.value).getTime();
+                const endMs = new Date(endInput.value).getTime();
+                if (!isNaN(startMs) && !isNaN(endMs) && endMs > startMs) {
+                    const hours = (endMs - startMs) / 3600000;
+                    units = pType === 'hourly' ? Math.max(1, Math.ceil(hours)) : Math.max(1, Math.ceil(hours / 24));
+                }
+            }
+            const subtotal = rate * units;
+            const choice = paymentSelect ? paymentSelect.value : 'deposit';
+            const payable = choice === 'full' ? subtotal : subtotal * 0.30;
+
+            if (unitsEl) unitsEl.textContent = units + ' ' + uLabel;
+            if (subtotalEl) subtotalEl.textContent = formatVND(subtotal);
+            if (payableLabelEl) {
+                payableLabelEl.textContent = choice === 'full' ? 'Thanh toán dự kiến (100%)' : 'Đặt cọc dự kiến (30%)';
+            }
+            if (payableEl) payableEl.textContent = formatVND(payable);
+        }
+
+        [startInput, endInput, pricingSelect, paymentSelect].forEach((el) => {
+            if (el) {
+                el.addEventListener('change', recalc);
+                el.addEventListener('input', recalc);
+            }
+        });
+        recalc();
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
         initPresets();
         initFilters();
         initBookingDialog();
+        initRoomDetail();
         initCopyButtons();
     });
 })();

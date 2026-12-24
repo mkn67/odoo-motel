@@ -123,6 +123,51 @@ class WebsiteBooking(http.Controller):
             values['catalog_rooms'] = _all_catalog_rooms()
         return request.render('homestay_website_booking.search_page', values)
 
+    @http.route('/dat-phong/phong/<int:room_id>', type='http', auth='public', website=True, sitemap=True)
+    def room_detail(self, room_id, start='', end='', pricing_type='overnight', **kwargs):
+        company = request.website.company_id
+        room = request.env['homestay.room'].sudo().browse(room_id).exists()
+        if not room or not room.active or room.company_id != company:
+            return request.not_found()
+        if pricing_type not in VALID_PRICING_TYPES:
+            pricing_type = 'overnight'
+        query = {k: v for k, v in (('start', start), ('end', end), ('pricing_type', pricing_type)) if v}
+        return_url = f'/dat-phong/phong/{room.id}' + (('?' + urlencode(query)) if query else '')
+        booking_policy = request.env['ir.config_parameter'].sudo().get_param(
+            'homestay_website_booking.booking_policy', ''
+        ) or DEFAULT_POLICY
+        is_public = request.env.user._is_public()
+        partner = None if is_public else request.env.user.partner_id
+        upcoming_bookings = request.env['homestay.booking'].sudo().search([
+            ('room_id', '=', room.id),
+            ('company_id', '=', company.id),
+            ('state', 'in', ('confirmed', 'checkin')),
+            ('planned_checkout_datetime', '>', fields.Datetime.now()),
+        ], order='planned_checkin_datetime asc', limit=5)
+        is_blocked = bool(request.env['homestay.complaint'].sudo().search_count([
+            ('room_id', '=', room.id),
+            ('company_id', '=', company.id),
+            ('blocks_room', '=', True),
+            ('state', 'not in', ('resolved', 'closed')),
+        ], limit=1))
+        values = {
+            'room': room,
+            'room_gallery': room.get_gallery_image_urls(),
+            'is_maintenance': room.state == 'maintenance' or is_blocked,
+            'upcoming_bookings': upcoming_bookings,
+            'start': start,
+            'end': end,
+            'pricing_type': pricing_type,
+            'pricing_unit_label': _pricing_label(pricing_type),
+            'booking_policy': booking_policy,
+            'is_public': is_public,
+            'guest_name_default': (partner.name or '') if partner else '',
+            'guest_phone_default': (partner.phone or partner.mobile or '') if partner else '',
+            'login_url': '/web/login?' + urlencode({'redirect': return_url}),
+            'signup_url': '/web/signup?' + urlencode({'redirect': return_url}),
+        }
+        return request.render('homestay_website_booking.room_detail_page', values)
+
     @http.route('/dat-phong/gui', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def submit(self, room_id='', start='', end='', pricing_type='', guest_name='', guest_phone='', payment_choice='deposit', **kwargs):
         try:
