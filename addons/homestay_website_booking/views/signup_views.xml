@@ -1,11 +1,29 @@
 <odoo>
     <template id="signup_phone" inherit_id="auth_signup.signup" name="Số điện thoại đăng ký">
+        <xpath expr="//form[hasclass('oe_signup_form')]" position="before">
+            <div class="hp-auth-heading text-center mb-3" t-if="not token">
+                <span class="hp-eyebrow">TÀI KHOẢN KHÁCH HÀNG</span>
+                <h1 class="hp-auth-title">Tạo tài khoản Hoa Phượng</h1>
+                <p class="hp-auth-subtitle">Đăng ký nhanh để gửi yêu cầu đặt phòng và theo dõi lịch sử lưu trú của bạn.</p>
+            </div>
+        </xpath>
         <xpath expr="//t[@t-call='auth_signup.fields']" position="after">
             <div class="mb-3" t-if="not token">
-                <label for="homestay_signup_phone">Số điện thoại</label>
+                <label class="form-label fw-semibold" for="homestay_signup_phone">Số điện thoại liên hệ</label>
                 <input type="tel" id="homestay_signup_phone" name="phone"
                        class="form-control" required="required" maxlength="30"
+                       placeholder="Ví dụ: 0912 345 678"
                        t-att-value="request.params.get('phone', '')" autocomplete="tel"/>
+                <small class="text-muted">Lễ tân sẽ dùng số này để xác nhận giữ phòng nhanh hơn.</small>
+            </div>
+        </xpath>
+    </template>
+    <template id="login_heading_homestay" inherit_id="web.login" name="Tiêu đề đăng nhập Hoa Phượng">
+        <xpath expr="//form[@role='form']" position="before">
+            <div class="hp-auth-heading text-center mb-3">
+                <span class="hp-eyebrow">CHÀO MỪNG TRỞ LẠI</span>
+                <h1 class="hp-auth-title">Đăng nhập Hoa Phượng</h1>
+                <p class="hp-auth-subtitle">Đăng nhập để đặt phòng, quản lý yêu cầu và theo dõi thanh toán.</p>
             </div>
         </xpath>
     </template>

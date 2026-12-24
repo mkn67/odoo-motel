@@ -6,13 +6,17 @@
         <field name="arch" type="xml">
             <kanban class="o_homestay_rooms">
                 <field name="code"/><field name="name"/><field name="room_type"/>
+                <field name="floor"/><field name="capacity"/><field name="current_guest_name"/>
+                <field name="open_ticket_count"/>
                 <field name="state"/><field name="price_per_hour"/><field name="price_per_night"/><field name="price_per_day"/><field name="currency_id"/>
                 <templates>
                     <t t-name="card">
                         <div class="hp-room-card">
-                            <div class="hp-room-top"><span>PHÒNG <field name="code"/></span><field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/></div>
+                            <div class="hp-room-top"><span>PHÒNG <field name="code"/> · Tầng <field name="floor"/></span><field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/></div>
                             <h3><field name="name"/></h3>
-                            <p><field name="room_type"/></p>
+                            <p><field name="room_type"/> · Tối đa <field name="capacity"/> khách</p>
+                            <p class="mb-1 text-primary" t-if="record.current_guest_name.raw_value"><strong>Khách:</strong> <field name="current_guest_name"/></p>
+                            <p class="mb-1 text-danger" t-if="record.open_ticket_count.raw_value &gt; 0"><strong>Sự cố đang mở:</strong> <field name="open_ticket_count"/></p>
                             <div class="hp-room-prices">
                                 <div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div>
                                 <div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div>
@@ -35,8 +39,12 @@
                 <field name="code"/>
                 <field name="name"/>
                 <field name="room_type"/>
+                <field name="floor"/>
+                <field name="capacity"/>
+                <field name="current_guest_name"/>
                 <field name="price_per_hour"/>
                 <field name="price_per_night"/>
+                <field name="open_ticket_count" optional="show"/>
                 <field name="state" widget="badge"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
@@ -64,6 +72,10 @@
                         <group>
                             <field name="code"/>
                             <field name="room_type"/>
+                            <field name="floor"/>
+                            <field name="capacity"/>
+                            <field name="current_booking_id" invisible="not current_booking_id"/>
+                            <field name="current_guest_name" invisible="not current_guest_name"/>
                             <field name="company_id" groups="base.group_multi_company"/>
                         </group>
                         <group>
@@ -84,6 +96,19 @@
                                     <field name="guest_name"/>
                                     <field name="planned_checkin_datetime"/>
                                     <field name="planned_checkout_datetime"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bảo trì &amp; Khiếu nại">
+                            <field name="complaint_ids" readonly="True">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="ticket_type"/>
+                                    <field name="category"/>
+                                    <field name="severity"/>
+                                    <field name="assigned_user_id"/>
+                                    <field name="cost_amount"/>
                                     <field name="state" widget="badge"/>
                                 </list>
                             </field>
@@ -110,16 +135,41 @@
                 <filter name="maintenance" string="Bảo trì" domain="[('state', '=', 'maintenance')]"/>
                 <group string="Nhóm theo">
                     <filter name="group_room_type" string="Loại phòng" context="{'group_by': 'room_type'}"/>
+                    <filter name="group_floor" string="Tầng" context="{'group_by': 'floor'}"/>
                     <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
                 </group>
             </search>
         </field>
     </record>
 
+    <record id="view_homestay_room_pivot" model="ir.ui.view">
+        <field name="name">homestay.room.pivot</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <pivot string="Thống kê phòng">
+                <field name="room_type" type="row"/>
+                <field name="state" type="col"/>
+                <field name="capacity" type="measure"/>
+                <field name="price_per_night" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_homestay_room_graph" model="ir.ui.view">
+        <field name="name">homestay.room.graph</field>
+        <field name="model">homestay.room</field>
+        <field name="arch" type="xml">
+            <graph string="Tình trạng phòng" type="bar">
+                <field name="state"/>
+                <field name="room_type"/>
+            </graph>
+        </field>
+    </record>
+
     <record id="action_homestay_room" model="ir.actions.act_window">
         <field name="name">Phòng</field>
         <field name="res_model">homestay.room</field>
-        <field name="view_mode">kanban,list,form</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
         <field name="search_view_id" ref="view_homestay_room_search"/>
     </record>
 

@@ -48,6 +48,8 @@ class HomestayRoom(models.Model):
         default='available',
         index=True,
     )
+    floor = fields.Integer(string='Tầng', default=1)
+    capacity = fields.Integer(string='Sức chứa (khách)', default=2)
     price_per_day = fields.Monetary(
         string='Giá theo ngày',
         required=False,
@@ -74,7 +76,38 @@ class HomestayRoom(models.Model):
         'room_id',
         string='Lịch sử phiếu thuê',
     )
-    complaint_ids = fields.One2many('homestay.complaint', 'room_id', string='Phiếu khiếu nại')
+    complaint_ids = fields.One2many('homestay.complaint', 'room_id', string='Phiếu khiếu nại & bảo trì')
+    current_booking_id = fields.Many2one(
+        'homestay.booking',
+        string='Phiếu đang lưu trú',
+        compute='_compute_current_stay',
+    )
+    current_guest_name = fields.Char(
+        string='Khách đang ở',
+        compute='_compute_current_stay',
+    )
+    open_ticket_count = fields.Integer(
+        string='Sự cố đang mở',
+        compute='_compute_open_ticket_count',
+    )
+
+    def _compute_current_stay(self):
+        Booking = self.env['homestay.booking'].sudo()
+        for room in self:
+            active = Booking.search([
+                ('room_id', '=', room.id),
+                ('state', '=', 'checkin'),
+            ], order='actual_checkin_datetime desc, id desc', limit=1)
+            room.current_booking_id = active
+            room.current_guest_name = active.guest_name if active else False
+
+    def _compute_open_ticket_count(self):
+        Complaint = self.env['homestay.complaint'].sudo()
+        for room in self:
+            room.open_ticket_count = Complaint.search_count([
+                ('room_id', '=', room.id),
+                ('state', 'not in', ('resolved', 'closed')),
+            ])
 
     def _lock_for_operations(self):
         if self.ids:
@@ -89,7 +122,7 @@ class HomestayRoom(models.Model):
 
     def _has_blocking_complaint(self):
         return bool(self.env['homestay.complaint'].sudo().search_count([
-            ('room_id', 'in', self.ids), ('blocks_room', '=', True), ('state', '!=', 'closed'),
+            ('room_id', 'in', self.ids), ('blocks_room', '=', True), ('state', 'not in', ('resolved', 'closed')),
         ], limit=1))
 
     def action_view_complaints(self):
@@ -98,8 +131,28 @@ class HomestayRoom(models.Model):
         self.check_access('read')
         action = self.env['ir.actions.actions']._for_xml_id('homestay_booking.action_homestay_complaints')
         action.update({
-            'domain': [('room_id', '=', self.id)],
-            'context': {'default_room_id': self.id, 'default_company_id': self.company_id.id},
+            'domain': [('room_id', '=', self.id), ('ticket_type', '=', 'complaint')],
+            'context': {
+                'default_room_id': self.id,
+                'default_company_id': self.company_id.id,
+                'default_ticket_type': 'complaint',
+            },
+        })
+        return action
+
+    def action_view_maintenance(self):
+        self.ensure_one()
+        self.check_access('read')
+        action = self.env['ir.actions.actions']._for_xml_id('homestay_booking.action_homestay_maintenance')
+        action.update({
+            'domain': [('room_id', '=', self.id), ('ticket_type', '=', 'maintenance')],
+            'context': {
+                'default_room_id': self.id,
+                'default_company_id': self.company_id.id,
+                'default_ticket_type': 'maintenance',
+                'default_department': 'maintenance',
+                'default_category': 'equipment',
+            },
         })
         return action
 
@@ -128,6 +181,12 @@ class HomestayRoom(models.Model):
         for room in self:
             if room.price_per_night < 0 or room.price_per_hour < 0 or room.price_per_day < 0:
                 raise ValidationError(_('Giá thuê không được âm.'))
+
+    @api.constrains('capacity')
+    def _check_capacity(self):
+        for room in self:
+            if room.capacity < 1:
+                raise ValidationError(_('Sức chứa phòng phải lớn hơn hoặc bằng 1.'))
 
     def _check_manager(self):
         if not self.env.user.has_group('homestay_booking.group_homestay_manager'):
@@ -163,6 +222,8 @@ class HomestayRoom(models.Model):
             'code',
             'name',
             'room_type',
+            'floor',
+            'capacity',
             'price_per_night',
             'price_per_hour',
             'price_per_day',
@@ -205,6 +266,8 @@ class HomestayRoom(models.Model):
         self._lock_for_operations()
         if any(room.state != 'maintenance' for room in self):
             raise ValidationError(_('Chỉ phòng đang bảo trì mới được bàn giao cho buồng phòng.'))
+        if any(room._has_blocking_complaint() for room in self):
+            raise ValidationError(_('QT-06: Phòng vẫn còn phiếu bảo trì/sự cố mức Ngừng khai thác chưa xử lý xong, không thể mở lại phòng!'))
         return super().write({'state': 'cleaning'})
 
     def action_set_available(self):

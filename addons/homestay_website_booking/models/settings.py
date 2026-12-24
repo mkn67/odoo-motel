@@ -8,6 +8,11 @@ class ResConfigSettings(models.TransientModel):
         string='Thông tin chuyển khoản',
         help='Tên ngân hàng, số tài khoản và tên chủ tài khoản hiển thị cho khách.',
     )
+    booking_policy = fields.Text(
+        string='Chính sách đặt phòng & hủy phòng',
+        config_parameter='homestay_website_booking.booking_policy',
+        help='Quy định nhận/trả phòng, đặt cọc và hủy phòng hiển thị trên trang /dat-phong.',
+    )
 
     def get_values(self):
         values = super().get_values()

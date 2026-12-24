@@ -1,29 +1,110 @@
-/* Odoo backend palette and room cards. */
-.o_web_client .o_main_navbar { background-color: #e9f1e8 !important; border-bottom: 1px solid #d6e5d8; color: #294a3e !important; }
+/* Modernized Odoo backend navbar & Homestay Room Kanban cards */
+.o_web_client .o_main_navbar {
+    background: linear-gradient(90deg, #0f3d34 0%, #165045 100%) !important;
+    border-bottom: 1px solid #0b2e27;
+    color: #f4f7f5 !important;
+    box-shadow: 0 2px 10px rgba(15, 61, 52, 0.14);
+}
 .o_web_client .o_main_navbar .o_menu_brand,
 .o_web_client .o_main_navbar .nav-link,
 .o_web_client .o_main_navbar .dropdown-toggle,
-.o_web_client .o_main_navbar button { color: #294a3e !important; }
-.o_web_client .o_main_navbar .dropdown-toggle:hover,
-.o_web_client .o_main_navbar .nav-link:hover { background-color: #d7e7d9 !important; }
-.o_web_client .btn-primary { background: #527a69; border-color: #527a69; }
-.o_web_client .btn-primary:hover { background: #3e6656; border-color: #3e6656; }
-.o_web_client .o_homestay_rooms { background: #f4f7f3; padding: 22px; gap: 16px; }
-.o_web_client .o_homestay_rooms .o_kanban_record { border: 1px solid #dfe9df; border-radius: 14px; background: white; padding: 20px; min-width: 250px; box-shadow: 0 4px 18px #2446340c; }
-.hp-room-card .hp-room-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 11px; font-weight: 700; color: #628374; letter-spacing: .08em; }
-.hp-room-card h3 { font-size: 20px; color: #28473c; margin: 18px 0 4px; }
-.hp-room-card p { color: #70877c; margin-bottom: 18px; }
-.hp-room-prices { display: flex; justify-content: space-between; border-top: 1px solid #edf1ec; padding-top: 15px; gap: 12px; }
-.hp-room-prices small, .hp-room-prices strong { display: block; }
-.hp-room-prices small { color: #798e83; margin-bottom: 4px; }
-.hp-room-prices strong { color: #355f4e; }
-
-/* Odoo's menu sections have their own background, separate from the navbar. */
+.o_web_client .o_main_navbar button {
+    color: #edf5f1 !important;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
 .o_web_client .o_main_navbar .o_menu_sections,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle,
-.o_web_client .o_main_navbar .o_menu_systray { background-color: transparent !important; }
+.o_web_client .o_main_navbar .o_menu_systray {
+    background-color: transparent !important;
+}
+.o_web_client .o_main_navbar .dropdown-toggle:hover,
+.o_web_client .o_main_navbar .nav-link:hover,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle.show,
-.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle:hover { background-color: #d7e7d9 !important; }
-.o_web_client .o_homestay_rooms .o_kanban_record:hover { border-color: #a8c7b4; box-shadow: 0 8px 24px rgba(36, 70, 52, .1); }
-.o_web_client .o_homestay_rooms .badge { letter-spacing: 0; font-size: 12px; }
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+    color: #fff !important;
+    border-radius: 6px;
+}
+
+.o_web_client .btn-primary {
+    background-color: #0f3d34;
+    border-color: #0f3d34;
+}
+.o_web_client .btn-primary:hover,
+.o_web_client .btn-primary:focus {
+    background-color: #165045;
+    border-color: #165045;
+}
+
+/* Room Kanban board */
+.o_web_client .o_homestay_rooms {
+    background: #f4f6f5;
+    padding: 24px;
+    gap: 18px;
+}
+.o_web_client .o_homestay_rooms .o_kanban_record {
+    border: 1px solid #e1e8e4;
+    border-radius: 16px;
+    background: #ffffff;
+    padding: 20px;
+    min-width: 265px;
+    box-shadow: 0 4px 16px rgba(15, 61, 52, 0.05);
+    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+.o_web_client .o_homestay_rooms .o_kanban_record:hover {
+    transform: translateY(-2px);
+    border-color: #9ec0b4;
+    box-shadow: 0 12px 28px rgba(15, 61, 52, 0.10);
+}
+.hp-room-card .hp-room-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #5b736a;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+.hp-room-card h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0f3d34;
+    margin: 14px 0 4px;
+}
+.hp-room-card p {
+    color: #5f726b;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+.hp-room-prices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid #edf1ef;
+    padding-top: 14px;
+    margin-top: 12px;
+    gap: 8px;
+}
+.hp-room-prices small,
+.hp-room-prices strong {
+    display: block;
+}
+.hp-room-prices small {
+    color: #7b8d86;
+    font-size: 11px;
+    margin-bottom: 3px;
+}
+.hp-room-prices strong {
+    color: #0f3d34;
+    font-size: 13px;
+    font-weight: 700;
+}
+.o_web_client .o_homestay_rooms .badge {
+    letter-spacing: 0;
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+}

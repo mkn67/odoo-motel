@@ -26,6 +26,8 @@ class HomestayBooking(models.Model):
     guest_name = fields.Char(string='Tên khách lưu trú', required=True)
     guest_phone = fields.Char(string='Số điện thoại')
     guest_id_card = fields.Char(string='Số CCCD/Hộ chiếu')
+    id_card_verified = fields.Boolean(string='Đã xác minh CCCD', tracking=True)
+    cancel_reason = fields.Text(string='Lý do hủy', tracking=True)
     room_id = fields.Many2one(
         'homestay.room',
         string='Phòng thuê',
@@ -470,6 +472,8 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state != 'confirmed':
                 raise UserError(_('Chỉ phiếu đã xác nhận mới được check-in.'))
+            if not (booking.guest_id_card or '').strip():
+                raise ValidationError(_('QT-04: Bắt buộc nhập số CCCD/Hộ chiếu của khách trước khi Check-in.'))
             booking.room_id._check_bookable()
             if booking.room_id._active_checkin_exists():
                 raise ValidationError(_('Phòng vẫn có khách chưa trả phòng.'))
@@ -556,6 +560,8 @@ class HomestayBooking(models.Model):
         for booking in self:
             if booking.state not in ('draft', 'confirmed'):
                 raise UserError(_('Chỉ phiếu Nháp hoặc Đã xác nhận mới được hủy.'))
+            if not (booking.cancel_reason or '').strip():
+                raise ValidationError(_('QT-05: Bắt buộc nhập Lý do hủy trước khi hủy phiếu thuê.'))
             if not booking.currency_id.is_zero(booking.amount_paid):
                 raise UserError(_('Hãy xử lý khoản đã thu trước khi hủy phiếu thuê.'))
             booking._transition({

@@ -11,6 +11,11 @@
                             <field name="homestay_bank_details" placeholder="Ngân hàng, số tài khoản, chủ tài khoản"/>
                         </setting>
                     </block>
+                    <block title="Chính sách đặt phòng &amp; hủy phòng">
+                        <setting string="Nội dung chính sách" help="Hiển thị trên trang /dat-phong để khách nắm quy định nhận/trả phòng, cọc và hủy phòng.">
+                            <field name="booking_policy" placeholder="Ví dụ: Đặt cọc 30% giữ phòng. Miễn phí hủy trước 24 giờ..."/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

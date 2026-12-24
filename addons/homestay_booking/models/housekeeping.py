@@ -20,6 +20,11 @@ class HomestayHousekeeping(models.Model):
         ('todo', 'Chờ dọn'), ('in_progress', 'Đang dọn'), ('done', 'Đã dọn'),
     ], required=True, default='todo', string='Trạng thái')
     note = fields.Text(string='Ghi chú vệ sinh và kiểm tra')
+    started_at = fields.Datetime(string='Bắt đầu lúc', readonly=True)
+    checklist_bed = fields.Boolean(string='Thay ga gối & dọn giường')
+    checklist_bathroom = fields.Boolean(string='Vệ sinh nhà tắm & khử mùi')
+    checklist_amenities = fields.Boolean(string='Bổ sung đồ dùng & minibar')
+    checklist_equipment = fields.Boolean(string='Kiểm tra điện, nước, điều hòa')
     completed_at = fields.Datetime(string='Hoàn thành lúc', readonly=True)
     completed_by = fields.Many2one('res.users', string='Người xác nhận', readonly=True)
 
@@ -34,7 +39,7 @@ class HomestayHousekeeping(models.Model):
 
     def write(self, vals):
         self.check_access('write')
-        if set(vals) & {'booking_id', 'state', 'completed_at', 'completed_by'}:
+        if set(vals) & {'booking_id', 'state', 'started_at', 'completed_at', 'completed_by'}:
             raise AccessError(_('Hãy cập nhật công việc dọn phòng qua nút nghiệp vụ.'))
         if 'assigned_user_id' in vals:
             self.room_id._check_manager()
@@ -59,7 +64,7 @@ class HomestayHousekeeping(models.Model):
         for task in self:
             if task.state != 'todo':
                 raise UserError(_('Chỉ công việc đang chờ dọn mới được bắt đầu.'))
-            values = {'state': 'in_progress'}
+            values = {'state': 'in_progress', 'started_at': fields.Datetime.now()}
             if not task.assigned_user_id and self.env.user.has_group('homestay_booking.group_homestay_housekeeping'):
                 values['assigned_user_id'] = self.env.uid
             super(HomestayHousekeeping, task).write(values)

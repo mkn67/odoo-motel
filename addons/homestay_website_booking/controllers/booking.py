@@ -1,3 +1,4 @@
+import math
 from datetime import datetime
 from urllib.parse import urlencode
 
@@ -9,6 +10,15 @@ from odoo.http import request
 
 # The website presents local times explicitly in Vietnam time.
 LOCAL_TZ = pytz.timezone('Asia/Ho_Chi_Minh')
+
+VALID_PRICING_TYPES = ('overnight', 'hourly', 'daily')
+
+DEFAULT_POLICY = (
+    '• Khách hàng xuất trình CCCD/Hộ chiếu hợp lệ khi nhận phòng (Check-in).\n'
+    '• Yêu cầu đặt phòng online chỉ được giữ chỗ sau khi lễ tân xác nhận và ghi nhận đặt cọc 30%.\n'
+    '• Miễn phí hủy trước 24 giờ; hủy cần ghi nhận lý do tại quầy lễ tân.\n'
+    '• Trả phòng trễ quá 15 phút có thể phát sinh phụ thu theo giờ.'
+)
 
 
 def _parse_period(start, end):
@@ -24,6 +34,30 @@ def _parse_period(start, end):
     return start_utc, end_utc
 
 
+def _compute_stay_units(start_utc, end_utc, pricing_type):
+    hours = (end_utc - start_utc).total_seconds() / 3600.0
+    if pricing_type == 'hourly':
+        return max(1, math.ceil(hours))
+    return max(1, math.ceil(hours / 24.0))
+
+
+def _rate_for_room(room, pricing_type):
+    if pricing_type == 'hourly':
+        return room.price_per_hour
+    if pricing_type == 'daily':
+        return room.price_per_day or room.price_per_night
+    return room.price_per_night
+
+
+def _all_catalog_rooms():
+    company = request.website.company_id
+    return request.env['homestay.room'].sudo().search([
+        ('company_id', '=', company.id),
+        ('active', '=', True),
+        ('state', '!=', 'maintenance'),
+    ], order='code')
+
+
 def _available_rooms(start, end):
     company = request.website.company_id
     Booking = request.env['homestay.booking'].sudo()
@@ -33,40 +67,67 @@ def _available_rooms(start, end):
         ('planned_checkout_datetime', '<=', fields.Datetime.now()),
     ])
     blocked = request.env['homestay.complaint'].sudo().search([
-        ('company_id', '=', company.id), ('blocks_room', '=', True), ('state', '!=', 'closed'),
+        ('company_id', '=', company.id), ('blocks_room', '=', True), ('state', 'not in', ('resolved', 'closed')),
     ]).room_id
     return request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
+        ('active', '=', True),
         ('state', '!=', 'maintenance'),
         ('id', 'not in', ((bookings | overdue).room_id | blocked).ids),
     ], order='code')
 
 
+def _pricing_label(pricing_type):
+    return {'hourly': 'giờ', 'daily': 'ngày'}.get(pricing_type, 'đêm')
+
+
 class WebsiteBooking(http.Controller):
     @http.route('/dat-phong', type='http', auth='public', website=True, sitemap=True)
     def search(self, start='', end='', pricing_type='overnight', **kwargs):
+        if pricing_type not in VALID_PRICING_TYPES:
+            pricing_type = 'overnight'
         return_url = '/dat-phong?' + urlencode({
             'start': start, 'end': end, 'pricing_type': pricing_type,
         })
-        values = {'start': start, 'end': end, 'pricing_type': pricing_type,
-                  'rooms': None, 'error': None,
-                  'login_url': '/web/login?' + urlencode({'redirect': return_url}),
-                  'signup_url': '/web/signup?' + urlencode({'redirect': return_url})}
+        booking_policy = request.env['ir.config_parameter'].sudo().get_param(
+            'homestay_website_booking.booking_policy', ''
+        ) or DEFAULT_POLICY
+        is_public = request.env.user._is_public()
+        partner = None if is_public else request.env.user.partner_id
+        values = {
+            'start': start,
+            'end': end,
+            'pricing_type': pricing_type,
+            'pricing_unit_label': _pricing_label(pricing_type),
+            'rooms': None,
+            'catalog_rooms': None,
+            'stay_units': 1,
+            'error': None,
+            'booking_policy': booking_policy,
+            'is_public': is_public,
+            'guest_name_default': (partner.name or '') if partner else '',
+            'guest_phone_default': (partner.phone or partner.mobile or '') if partner else '',
+            'currency_symbol': request.website.company_id.currency_id.symbol or '₫',
+            'login_url': '/web/login?' + urlencode({'redirect': return_url}),
+            'signup_url': '/web/signup?' + urlencode({'redirect': return_url}),
+        }
         if start or end:
             try:
-                if pricing_type not in ('hourly', 'overnight'):
-                    raise ValueError('Hình thức thuê không hợp lệ.')
                 begin, finish = _parse_period(start, end)
                 values['rooms'] = _available_rooms(begin, finish)
+                values['stay_units'] = _compute_stay_units(begin, finish, pricing_type)
             except ValueError as exc:
                 values['error'] = str(exc)
+                values['catalog_rooms'] = _all_catalog_rooms()
+        else:
+            values['catalog_rooms'] = _all_catalog_rooms()
         return request.render('homestay_website_booking.search_page', values)
 
     @http.route('/dat-phong/gui', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def submit(self, room_id='', start='', end='', pricing_type='', guest_name='', guest_phone='', payment_choice='deposit', **kwargs):
         try:
             begin, finish = _parse_period(start, end)
-            if pricing_type not in ('hourly', 'overnight'):
+            if pricing_type not in VALID_PRICING_TYPES:
                 raise ValueError('Hình thức thuê không hợp lệ.')
             if payment_choice not in ('deposit', 'full'):
                 raise ValueError('Phương án thanh toán không hợp lệ.')
@@ -78,7 +139,7 @@ class WebsiteBooking(http.Controller):
             room = _available_rooms(begin, finish).filtered(lambda item: item.id == int(room_id))
             if not room:
                 raise ValueError('Phòng không còn phù hợp. Vui lòng tìm lại phòng trống.')
-            rate = room.price_per_hour if pricing_type == 'hourly' else room.price_per_night
+            rate = _rate_for_room(room, pricing_type)
             if rate <= 0:
                 raise ValueError('Phòng chưa có giá hợp lệ. Vui lòng liên hệ nhà nghỉ.')
             company = request.website.company_id
@@ -90,6 +151,7 @@ class WebsiteBooking(http.Controller):
                 'planned_checkin_datetime': begin,
                 'planned_checkout_datetime': finish,
                 'pricing_type': pricing_type,
+                'room_rate': rate,
                 'company_id': company.id,
                 'website_request': True,
                 'website_payment_choice': payment_choice,
@@ -116,12 +178,21 @@ class WebsiteBooking(http.Controller):
 
     @http.route('/dat-phong/cua-toi', type='http', auth='user', website=True, sitemap=False)
     def my_bookings(self, **kwargs):
+        company = request.website.company_id
         bookings = request.env['homestay.booking'].sudo().search([
             ('partner_id', '=', request.env.user.partner_id.id),
             ('website_request', '=', True),
-            ('company_id', '=', request.website.company_id.id),
+            ('company_id', '=', company.id),
         ], order='id desc')
-        return request.render('homestay_website_booking.my_bookings_page', {'bookings': bookings})
+        active_states = ('draft', 'confirmed', 'checkin')
+        values = {
+            'bookings': bookings,
+            'total_count': len(bookings),
+            'active_count': len(bookings.filtered(lambda b: b.state in active_states)),
+            'total_paid': sum(bookings.mapped('amount_paid')),
+            'currency': company.currency_id,
+        }
+        return request.render('homestay_website_booking.my_bookings_page', values)
 
     @http.route('/dat-phong/hoan-tat', type='http', auth='user', website=True, sitemap=False)
     def complete(self, **kwargs):
