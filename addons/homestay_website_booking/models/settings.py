@@ -14,6 +14,17 @@ class ResConfigSettings(models.TransientModel):
         help='Quy định nhận/trả phòng, đặt cọc và hủy phòng hiển thị trên trang /dat-phong.',
     )
 
+    homestay_bank_bin = fields.Char(
+        string='Mã BIN ngân hàng (VietQR)', config_parameter='homestay_website_booking.bank_bin',
+        help='Mã BIN ngân hàng nhận tiền, ví dụ 970436 (Vietcombank).',
+    )
+    homestay_bank_account = fields.Char(
+        string='Số tài khoản nhận tiền', config_parameter='homestay_website_booking.bank_account',
+    )
+    homestay_bank_account_name = fields.Char(
+        string='Tên chủ tài khoản', config_parameter='homestay_website_booking.bank_account_name',
+    )
+
     def get_values(self):
         values = super().get_values()
         values['homestay_bank_details'] = self.env['ir.config_parameter'].sudo().get_param(

@@ -11,8 +11,8 @@
                 <field name="planned_checkin_datetime"/>
                 <field name="planned_checkout_datetime"/>
                 <field name="pricing_type"/>
-                <field name="total_amount"/>
-                <field name="balance_due"/>
+                <field name="total_amount" sum="Tổng doanh thu"/>
+                <field name="balance_due" sum="Tổng công nợ" optional="show"/>
                 <field name="state" widget="badge"/>
             </list>
         </field>
@@ -24,9 +24,6 @@
         <field name="arch" type="xml">
             <form string="Phiếu thuê">
                 <header>
-                    <button name="action_print_confirmation" type="object" string="In phiếu xác nhận" invisible="state == 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_print_receipt" type="object" string="In phiếu thanh toán" invisible="state in ('draft', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_open_payment_wizard" type="object" string="Ghi nhận thu / hoàn cọc" class="btn-secondary" invisible="state in ('done', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_confirm" type="object" string="Xác nhận" class="btn-primary" invisible="state != 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkin" type="object" string="Nhận phòng" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state != 'checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
@@ -35,9 +32,34 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,checkin,checkout,done,cancelled" readonly="True"/>
                 </header>
                 <sheet>
+                    <widget name="web_ribbon" title="Hoàn tất" bg_color="text-bg-success" invisible="state != 'done'"/>
+                    <widget name="web_ribbon" title="Đã hủy" bg_color="text-bg-secondary" invisible="state != 'cancelled'"/>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_print_confirmation" type="object" class="oe_stat_button" icon="fa-qrcode" invisible="state == 'draft'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                            <div class="o_stat_info"><span class="o_stat_text">Phiếu xác nhận</span></div>
+                        </button>
+                        <button name="action_print_receipt" type="object" class="oe_stat_button" icon="fa-print" invisible="state in ('draft', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                            <div class="o_stat_info"><span class="o_stat_text">Phiếu thanh toán</span></div>
+                        </button>
+                        <button name="action_open_payment_wizard" type="object" class="oe_stat_button" icon="fa-money" invisible="state in ('done', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                            <field name="payment_count" widget="statinfo" string="Khoản thu"/>
+                        </button>
+                        <button name="action_view_complaints" type="object" class="oe_stat_button" icon="fa-exclamation-circle" invisible="not complaint_count" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                            <field name="complaint_count" widget="statinfo" string="Khiếu nại"/>
+                        </button>
+                        <button name="action_view_housekeeping" type="object" class="oe_stat_button" icon="fa-broom" invisible="state not in ('checkin', 'checkout', 'done') or not housekeeping_count">
+                            <field name="housekeeping_count" widget="statinfo" string="Dọn phòng"/>
+                        </button>
+                    </div>
                     <div class="oe_title">
                         <label for="name" class="oe_edit_only"/>
                         <h1><field name="name"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not id_card_missing">
+                        QT-04: Chưa nhập số CCCD/Hộ chiếu. Phiếu sẽ không thể nhận phòng cho đến khi bổ sung.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state not in ('checkin', 'checkout', 'done') or balance_due &lt;= 0">
+                        Khách còn nợ <field name="balance_due"/> chưa thanh toán.
                     </div>
                     <group>
                         <group string="Khách lưu trú">
@@ -113,6 +135,11 @@
         <field name="model">homestay.booking</field>
         <field name="arch" type="xml">
             <search string="Tìm phiếu thuê">
+                <searchpanel>
+                    <field name="state" icon="fa-calendar-check-o" enable_counters="1"/>
+                    <field name="room_id" icon="fa-bed" enable_counters="1"/>
+                    <field name="pricing_type" icon="fa-clock-o" enable_counters="1"/>
+                </searchpanel>
                 <field name="name"/>
                 <field name="guest_name"/>
                 <field name="room_id"/>
@@ -131,6 +158,41 @@
         </field>
     </record>
 
+    <record id="view_homestay_booking_kanban" model="ir.ui.view">
+        <field name="name">homestay.booking.kanban</field>
+        <field name="model">homestay.booking</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="guest_name"/>
+                <field name="room_id"/>
+                <field name="planned_checkin_datetime"/>
+                <field name="planned_checkout_datetime"/>
+                <field name="total_amount"/>
+                <field name="balance_due"/>
+                <field name="currency_id"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_title"><field name="name"/></div>
+                            <div class="text-muted small mb-1"><field name="room_id"/></div>
+                            <ul class="mb-2">
+                                <li><strong><field name="guest_name"/></strong></li>
+                                <li><field name="planned_checkin_datetime"/></li>
+                            </ul>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <field name="total_amount"/>
+                                    <span class="badge text-bg-danger ms-1" t-if="record.balance_due.raw_value &gt; 0"><field name="balance_due"/></span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
     <record id="view_homestay_booking_calendar" model="ir.ui.view">
         <field name="name">homestay.booking.calendar</field>
         <field name="model">homestay.booking</field>
@@ -173,7 +235,7 @@
     <record id="action_homestay_booking" model="ir.actions.act_window">
         <field name="name">Phiếu thuê</field>
         <field name="res_model">homestay.booking</field>
-        <field name="view_mode">list,form,calendar,pivot,graph</field>
+        <field name="view_mode">kanban,list,form,calendar,pivot,graph</field>
         <field name="search_view_id" ref="view_homestay_booking_search"/>
     </record>
 </odoo>

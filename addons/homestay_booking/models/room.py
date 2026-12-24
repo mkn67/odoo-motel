@@ -93,6 +93,25 @@ class HomestayRoom(models.Model):
         string='Sự cố đang mở',
         compute='_compute_open_ticket_count',
     )
+    booking_count = fields.Integer(compute='_compute_ticket_counts', string='Số lượt thuê')
+    maintenance_count = fields.Integer(compute='_compute_ticket_counts', string='Số phiếu bảo trì')
+    complaint_count = fields.Integer(compute='_compute_ticket_counts', string='Số phiếu khiếu nại')
+
+    @api.depends('booking_ids', 'complaint_ids')
+    def _compute_ticket_counts(self):
+        for room in self:
+            room.booking_count = len(room.booking_ids)
+            room.maintenance_count = len(room.complaint_ids.filtered(lambda t: t.ticket_type == 'maintenance'))
+            room.complaint_count = len(room.complaint_ids.filtered(lambda t: t.ticket_type == 'complaint'))
+
+    def action_view_room_bookings(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {
+            'name': _('Lượt thuê của phòng'), 'type': 'ir.actions.act_window',
+            'res_model': 'homestay.booking', 'view_mode': 'list,form',
+            'domain': [('id', 'in', self.booking_ids.ids)], 'context': {'create': False},
+        }
 
     def _compute_current_stay(self):
         Booking = self.env['homestay.booking'].sudo()
@@ -119,6 +138,64 @@ class HomestayRoom(models.Model):
         if self.image_url and self.image_url.strip():
             return self.image_url.strip()
         return '/homestay_website_booking/static/src/img/booking-room.png'
+
+    def get_kanban_image_url(self):
+        self.ensure_one()
+        base = self.get_cover_image_url()
+        if base.startswith('/web/image/'):
+            return base.replace('/image_1920', '/image_1920/256x256')
+        return base
+
+    def action_create_booking(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.booking',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_room_id': self.id,
+                'default_company_id': self.company_id.id,
+            },
+        }
+
+    def action_view_current_stay(self):
+        self.ensure_one()
+        self.check_access('read')
+        booking = self.current_booking_id
+        if not booking:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'homestay.booking',
+                'name': _('Phiếu đang ở'),
+                'view_mode': 'list,form',
+                'domain': [('room_id', '=', self.id), ('state', '=', 'checkin')],
+                'context': {'create': False},
+            }
+        booking.check_access('read')
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.booking',
+            'res_id': booking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_report_broken(self):
+        self.ensure_one()
+        self.check_access('read')
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.complaint',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_ticket_type': 'maintenance',
+                'default_room_id': self.id,
+                'default_company_id': self.company_id.id,
+            },
+        }
 
     def get_gallery_image_urls(self):
         self.ensure_one()

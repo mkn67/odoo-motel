@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_homestay" model="ir.ui.view">
+        <field name="name">res.partner.form.homestay</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_stay_history" type="object" class="oe_stat_button" icon="fa-bed" invisible="not homestay_booking_count">
+                    <field name="homestay_booking_count" widget="statinfo" string="Lượt lưu trú"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='vat']" position="after">
+                <field name="homestay_id_card" placeholder="Số CCCD hoặc hộ chiếu"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

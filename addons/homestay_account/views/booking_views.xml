@@ -1,12 +1,32 @@
 <odoo>
+    <record id="view_homestay_booking_list_account" model="ir.ui.view">
+        <field name="name">homestay.booking.list.account</field>
+        <field name="model">homestay.booking</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_booking_list"/>
+        <field name="arch" type="xml">
+            <field name="state" position="before">
+                <field name="financial_state" widget="badge" optional="show"
+                       decoration-success="financial_state in ('settled', 'no_charge')"
+                       decoration-warning="financial_state in ('pending_receipts', 'needs_review')"
+                       decoration-danger="financial_state == 'open'"/>
+            </field>
+        </field>
+    </record>
     <record id="view_booking_form_account" model="ir.ui.view">
         <field name="name">homestay.booking.form.account</field>
         <field name="model">homestay.booking</field>
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//header" position="inside">
-                <button name="action_create_invoice" type="object" string="Tạo hóa đơn nháp" invisible="state not in ('checkout', 'done')" groups="account.group_account_invoice"/>
-                <button name="action_sync_receipts" type="object" string="Đối soát khoản thu" invisible="state not in ('checkout', 'done')" groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_create_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="state not in ('checkout', 'done')" groups="account.group_account_invoice">
+                    <div class="o_stat_info"><span class="o_stat_text">Tạo hóa đơn nháp</span></div>
+                </button>
+                <button name="action_sync_receipts" type="object" class="oe_stat_button" icon="fa-check-square-o" invisible="state not in ('checkout', 'done')" groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
+                    <div class="o_stat_info"><span class="o_stat_text">Đối soát khoản thu</span></div>
+                </button>
+                <button name="action_view_booking_invoices" type="object" class="oe_stat_button" icon="fa-book" invisible="not invoice_count" groups="account.group_account_invoice">
+                    <field name="invoice_count" widget="statinfo" string="Hóa đơn"/>
+                </button>
             </xpath>
             <xpath expr="//field[@name='payment_ids']/list/field[@name='note']" position="after">
                 <field name="account_payment_id" readonly="1" groups="account.group_account_invoice"/>

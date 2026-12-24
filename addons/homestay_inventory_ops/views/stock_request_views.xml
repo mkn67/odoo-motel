@@ -109,9 +109,91 @@
         </field>
     </record>
 
+    <record id="view_homestay_stock_request_search" model="ir.ui.view">
+        <field name="name">homestay.stock.request.search</field>
+        <field name="model">homestay.stock.request</field>
+        <field name="arch" type="xml">
+            <search string="Tìm yêu cầu xuất kho">
+                <searchpanel>
+                    <field name="state" icon="fa-truck" enable_counters="1"/>
+                    <field name="department" icon="fa-users" enable_counters="1"/>
+                    <field name="issue_type" icon="fa-cubes" enable_counters="1"/>
+                </searchpanel>
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="room_id"/>
+                <field name="line_ids" string="Sản phẩm" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
+                <filter name="my_requests" string="Yêu cầu của tôi" domain="[('requester_id', '=', uid)]"/>
+                <filter name="shortage" string="Thiếu hàng" domain="[('state', 'in', ('shortage', 'waiting_stock'))]"/>
+                <filter name="waiting_transfer" string="Chờ bàn giao" domain="[('state', '=', 'waiting_transfer')]"/>
+                <separator/>
+                <filter name="filter_request_date" string="Ngày yêu cầu" date="request_date"/>
+                <group string="Nhóm theo">
+                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
+                    <filter name="group_department" string="Bộ phận" context="{'group_by': 'department'}"/>
+                    <filter name="group_room" string="Phòng" context="{'group_by': 'room_id'}"/>
+                    <filter name="group_requester" string="Người yêu cầu" context="{'group_by': 'requester_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_homestay_stock_request_kanban" model="ir.ui.view">
+        <field name="name">homestay.stock.request.kanban</field>
+        <field name="model">homestay.stock.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="name"/>
+                <field name="requester_id"/>
+                <field name="department"/>
+                <field name="request_date"/>
+                <field name="room_id"/>
+                <field name="has_shortage"/>
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_title"><field name="name"/></div>
+                            <div class="text-muted small mb-1"><field name="request_date"/></div>
+                            <ul class="mb-2">
+                                <li><field name="requester_id"/></li>
+                                <li t-if="record.room_id.raw_value"><field name="room_id"/></li>
+                            </ul>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <span class="badge text-bg-danger" t-if="record.has_shortage.raw_value">Thiếu hàng</span>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+    <record id="view_homestay_stock_request_pivot" model="ir.ui.view">
+        <field name="name">homestay.stock.request.pivot</field>
+        <field name="model">homestay.stock.request</field>
+        <field name="arch" type="xml">
+            <pivot string="Phân tích lượng xuất tiêu hao">
+                <field name="department" type="row"/>
+                <field name="request_date" interval="month" type="col"/>
+                <field name="line_ids" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+    <record id="view_homestay_stock_request_graph" model="ir.ui.view">
+        <field name="name">homestay.stock.request.graph</field>
+        <field name="model">homestay.stock.request</field>
+        <field name="arch" type="xml">
+            <graph string="Yêu cầu xuất kho theo bộ phận" type="bar">
+                <field name="department"/>
+                <field name="line_ids" type="measure"/>
+            </graph>
+        </field>
+    </record>
     <record id="action_homestay_stock_request" model="ir.actions.act_window">
         <field name="name">Yêu cầu xuất kho</field>
         <field name="res_model">homestay.stock.request</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_homestay_stock_request_search"/>
     </record>
 </odoo>

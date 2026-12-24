@@ -16,6 +16,17 @@
                             <field name="booking_policy" placeholder="Ví dụ: Đặt cọc 30% giữ phòng. Miễn phí hủy trước 24 giờ..."/>
                         </setting>
                     </block>
+                    <block title="VietQR chuyển khoản">
+                        <setting string="Mã BIN ngân hàng" help="Mã BIN của ngân hàng nhận tiền, ví dụ 970436 cho Vietcombank, 970415 cho VietinBank.">
+                            <field name="homestay_bank_bin" placeholder="970436"/>
+                        </setting>
+                        <setting string="Số tài khoản nhận tiền">
+                            <field name="homestay_bank_account"/>
+                        </setting>
+                        <setting string="Tên chủ tài khoản">
+                            <field name="homestay_bank_account_name"/>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

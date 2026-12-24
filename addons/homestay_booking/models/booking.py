@@ -138,6 +138,22 @@ class HomestayBooking(models.Model):
     housekeeping_done = fields.Boolean(string='Đã xác nhận dọn phòng', copy=False, readonly=True)
     housekeeping_ids = fields.One2many('homestay.housekeeping', 'booking_id', string='Công việc dọn phòng')
     complaint_ids = fields.One2many('homestay.complaint', 'booking_id', string='Phiếu khiếu nại')
+    payment_count = fields.Integer(compute='_compute_related_counts')
+    complaint_count = fields.Integer(compute='_compute_related_counts')
+    housekeeping_count = fields.Integer(compute='_compute_related_counts')
+    id_card_missing = fields.Boolean(compute='_compute_id_card_missing')
+
+    @api.depends('payment_ids', 'complaint_ids', 'housekeeping_ids')
+    def _compute_related_counts(self):
+        for booking in self:
+            booking.payment_count = len(booking.payment_ids)
+            booking.complaint_count = len(booking.complaint_ids)
+            booking.housekeeping_count = len(booking.housekeeping_ids)
+
+    @api.depends('guest_id_card', 'state')
+    def _compute_id_card_missing(self):
+        for booking in self:
+            booking.id_card_missing = booking.state in ('draft', 'confirmed') and not (booking.guest_id_card or '').strip()
     has_late_fee = fields.Boolean(string='Tách thời gian trả trễ khỏi tiền phòng', copy=False, readonly=True, default=False)
     note = fields.Text(string='Ghi chú')
     company_id = fields.Many2one(
@@ -195,6 +211,22 @@ class HomestayBooking(models.Model):
                         'default_partner_id': self.partner_id.id, 'default_company_id': self.company_id.id},
         })
         return action
+
+    def action_view_housekeeping(self):
+        self.ensure_one()
+        self.check_access('read')
+        task = self.housekeeping_ids[:1]
+        if task:
+            task.check_access('read')
+            return {
+                'type': 'ir.actions.act_window', 'res_model': 'homestay.housekeeping',
+                'res_id': task.id, 'view_mode': 'form', 'target': 'current',
+            }
+        return {
+            'type': 'ir.actions.act_window', 'res_model': 'homestay.housekeeping',
+            'name': _('Công việc dọn phòng'), 'view_mode': 'list,form',
+            'domain': [('booking_id', '=', self.id)], 'context': {'create': False},
+        }
 
     def action_print_receipt(self):
         self.ensure_one()
@@ -298,6 +330,11 @@ class HomestayBooking(models.Model):
             booking.occupied_from = min(filter(None, (
                 booking.planned_checkin_datetime, booking.actual_checkin_datetime,
             )), default=False)
+
+    @api.onchange('partner_id')
+    def _onchange_partner_id(self):
+        if self.partner_id and not (self.guest_id_card or '').strip():
+            self.guest_id_card = self.partner_id.homestay_id_card or ''
 
     @api.onchange('room_id', 'pricing_type')
     def _onchange_room_or_pricing(self):

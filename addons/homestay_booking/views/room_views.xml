@@ -4,26 +4,35 @@
         <field name="name">homestay.room.kanban</field>
         <field name="model">homestay.room</field>
         <field name="arch" type="xml">
-            <kanban class="o_homestay_rooms">
+            <kanban class="o_homestay_rooms" default_group_by="state">
                 <field name="code"/><field name="name"/><field name="room_type"/>
                 <field name="floor"/><field name="capacity"/><field name="current_guest_name"/>
-                <field name="open_ticket_count"/>
+                <field name="open_ticket_count"/><field name="current_booking_id"/>
                 <field name="state"/><field name="price_per_hour"/><field name="price_per_night"/><field name="price_per_day"/><field name="currency_id"/>
                 <templates>
                     <t t-name="card">
-                        <div class="hp-room-card">
-                            <div class="hp-room-top"><span>PHÒNG <field name="code"/> · Tầng <field name="floor"/></span><field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/></div>
-                            <h3><field name="name"/></h3>
-                            <p><field name="room_type"/> · Tối đa <field name="capacity"/> khách</p>
-                            <p class="mb-1 text-primary" t-if="record.current_guest_name.raw_value"><strong>Khách:</strong> <field name="current_guest_name"/></p>
-                            <p class="mb-1 text-danger" t-if="record.open_ticket_count.raw_value &gt; 0"><strong>Sự cố đang mở:</strong> <field name="open_ticket_count"/></p>
-                            <div class="hp-room-prices">
-                                <div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div>
-                                <div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div>
-                                <div><small>Theo ngày</small><strong><field name="price_per_day"/></strong></div>
+                        <div t-attf-class="hp-room-card hp-room-state-#{record.state.raw_value}">
+                            <div class="hp-room-media">
+                                <img t-att-src="record.get_kanban_image_url(1)" alt="Ảnh phòng" loading="lazy"/>
+                                <span class="hp-room-code-badge"><field name="code"/></span>
+                                <field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/>
                             </div>
-                            <div class="mt-2 d-flex gap-1" t-if="record.state.raw_value == 'cleaning'">
-                                <button name="action_set_available" type="object" class="btn btn-sm btn-primary" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager">Đã dọn xong</button>
+                            <div class="hp-room-body">
+                                <h3><field name="name"/></h3>
+                                <p class="hp-room-meta"><field name="room_type"/> · Tầng <field name="floor"/> · Tối đa <field name="capacity"/> khách</p>
+                                <p class="mb-1 hp-room-guest" t-if="record.current_guest_name.raw_value"><strong>Khách:</strong> <field name="current_guest_name"/></p>
+                                <p class="mb-1 hp-room-ticket" t-if="record.open_ticket_count.raw_value &gt; 0"><strong>Sự cố đang mở:</strong> <field name="open_ticket_count"/></p>
+                                <div class="hp-room-prices">
+                                    <div><small>Theo giờ</small><strong><field name="price_per_hour"/></strong></div>
+                                    <div><small>Qua đêm</small><strong><field name="price_per_night"/></strong></div>
+                                    <div t-if="record.price_per_day.raw_value"><small>Theo ngày</small><strong><field name="price_per_day"/></strong></div>
+                                </div>
+                                <div class="hp-room-actions">
+                                    <button name="action_create_booking" type="object" class="btn btn-sm hp-btn-act" invisible="state not in ('available', 'reserved')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">Tạo phiếu thuê</button>
+                                    <button name="action_view_current_stay" type="object" class="btn btn-sm hp-btn-act" invisible="state != 'occupied'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">Xem phiếu đang ở</button>
+                                    <button name="action_set_available" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state != 'cleaning'" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager">Đã dọn xong</button>
+                                    <button name="action_report_broken" type="object" class="btn btn-sm hp-btn-act hp-btn-danger" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">Báo hỏng</button>
+                                </div>
                             </div>
                         </div>
                     </t>
@@ -125,6 +134,11 @@
         <field name="model">homestay.room</field>
         <field name="arch" type="xml">
             <search string="Tìm phòng">
+                <searchpanel>
+                    <field name="state" icon="fa-dot-circle-o" enable_counters="1"/>
+                    <field name="room_type" icon="fa-bed" enable_counters="1"/>
+                    <field name="floor" icon="fa-building-o" enable_counters="1"/>
+                </searchpanel>
                 <field name="code"/>
                 <field name="name"/>
                 <field name="room_type"/>

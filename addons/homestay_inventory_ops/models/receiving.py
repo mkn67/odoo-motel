@@ -18,6 +18,10 @@ class StockPicking(models.Model):
     homestay_delivery_ref = fields.Char(string='Số phiếu giao hàng NCC', copy=False)
     homestay_delivery_date = fields.Date(string='Ngày giao hàng thực tế', copy=False)
     homestay_supplier_followup = fields.Text(string='Xử lý với nhà cung cấp', copy=False)
+    homestay_discrepancy_state = fields.Selection([
+        ('none', 'Không có chênh lệch'), ('open', 'Chờ xử lý chênh lệch'),
+        ('resolved', 'Đã xử lý chênh lệch'), ('closed', 'Đã đóng phiếu'),
+    ], string='Trạng thái xử lý chênh lệch', compute='_compute_homestay_discrepancy_state', store=True, copy=False)
     homestay_inspection_result = fields.Selection([
         ('accepted', 'Nhận đủ'), ('partial', 'Nhận một phần'), ('rejected', 'Chưa nhận hàng'),
     ], string='Kết quả kiểm hàng', readonly=True, copy=False, tracking=True)
@@ -52,6 +56,19 @@ class StockPicking(models.Model):
             self.flush_recordset()
             self.env.cr.execute('UPDATE stock_picking SET id = id WHERE id IN %s', [tuple(sorted(self.ids))])
             self.invalidate_recordset()
+
+    @api.depends('homestay_inspection_data', 'homestay_supplier_followup', 'state')
+    def _compute_homestay_discrepancy_state(self):
+        for picking in self:
+            lines = (picking.homestay_inspection_data or {}).get('lines', [])
+            has_gap = any(line[3] != line[4] or line[4] != line[5] for line in lines)
+            if picking.state in ('done', 'cancel'):
+                state = 'closed'
+            elif has_gap:
+                state = 'resolved' if picking.homestay_supplier_followup else 'open'
+            else:
+                state = 'none'
+            picking.homestay_discrepancy_state = state
 
     def _homestay_receipt_report(self):
         self.ensure_one()

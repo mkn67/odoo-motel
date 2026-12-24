@@ -169,12 +169,28 @@ class AccountMove(models.Model):
         if self.homestay_payment_stage != 'matched' or self.state != 'posted' or self.payment_state != 'not_paid':
             raise UserError(_('Chỉ lập đề nghị chi cho hóa đơn đã vào sổ, khớp và chưa thanh toán.'))
         self._homestay_check_matching_snapshot()
+        threshold = self._homestay_ap_threshold()
+        auto_approve = threshold > 0 and self.currency_id.compare_amounts(self.amount_residual, threshold) <= 0
         self._homestay_set_payment_stage(
-            homestay_payment_stage='requested', homestay_payment_amount=self.amount_residual,
-            homestay_payment_requested_by=self.env.uid, homestay_payment_approved_at=False,
-            homestay_payment_approved_by=False,
+            homestay_payment_stage='approved' if auto_approve else 'requested',
+            homestay_payment_amount=self.amount_residual,
+            homestay_payment_requested_by=self.env.uid,
+            homestay_payment_approved_at=fields.Datetime.now() if auto_approve else False,
+            homestay_payment_approved_by=self.env.uid if auto_approve else False,
         )
+        if auto_approve:
+            self.sudo().with_context(mail_notify_force_send=False).message_post(body=_(
+                'Hóa đơn %.2f ≤ hạn mức phê duyệt %.2f nên được duyệt chi tự động (3 chứng từ đã khớp).'
+            ) % (self.amount_residual, threshold))
         return True
+
+    def _homestay_ap_threshold(self):
+        company = self.company_id or self.env.company
+        value = self.env['ir.config_parameter'].sudo().get_param('homestay.ap_approval_threshold')
+        try:
+            return float(value or 0)
+        except ValueError:
+            return 0.0
 
     def action_homestay_approve_payment(self):
         return self._homestay_decide_payment(approve=True)

@@ -26,6 +26,11 @@
         <field name="model">homestay.complaint</field>
         <field name="arch" type="xml">
             <search>
+                <searchpanel>
+                    <field name="state" icon="fa-tasks" enable_counters="1"/>
+                    <field name="ticket_type" icon="fa-ticket" enable_counters="1"/>
+                    <field name="department" icon="fa-users" enable_counters="1"/>
+                </searchpanel>
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="room_id"/>
@@ -48,6 +53,48 @@
                     <filter name="state" string="Trạng thái" context="{'group_by': 'state'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+    <record id="view_homestay_complaint_kanban" model="ir.ui.view">
+        <field name="name">homestay.complaint.kanban</field>
+        <field name="model">homestay.complaint</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_homestay_tickets">
+                <field name="name"/>
+                <field name="ticket_type"/>
+                <field name="room_id"/>
+                <field name="partner_id"/>
+                <field name="severity"/>
+                <field name="assigned_user_id"/>
+                <field name="state"/>
+                <field name="category"/>
+                <field name="blocks_room"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_title">
+                                <field name="name"/>
+                            </div>
+                            <div class="text-muted small mb-1">
+                                <field name="ticket_type" widget="badge"/>
+                                <field name="category"/>
+                            </div>
+                            <ul class="mb-2">
+                                <li t-if="record.room_id.raw_value"><field name="room_id"/></li>
+                                <li t-if="record.partner_id.raw_value"><field name="partner_id"/></li>
+                            </ul>
+                            <div class="o_kanban_record_bottom">
+                                <div class="oe_kanban_bottom_left">
+                                    <field name="severity" widget="badge" decoration-danger="severity == 'high'" decoration-info="severity == 'low'"/>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <field name="assigned_user_id" widget="many2one_avatar_user"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
     <record id="view_homestay_complaint_form" model="ir.ui.view">
@@ -126,7 +173,7 @@
     <record id="action_homestay_complaints" model="ir.actions.act_window">
         <field name="name">Khiếu nại khách hàng</field>
         <field name="res_model">homestay.complaint</field>
-        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
         <field name="domain">[('ticket_type', '=', 'complaint')]</field>
         <field name="context">{'default_ticket_type': 'complaint'}</field>
         <field name="search_view_id" ref="view_homestay_complaint_search"/>
@@ -134,7 +181,7 @@
     <record id="action_homestay_maintenance" model="ir.actions.act_window">
         <field name="name">Bảo trì &amp; Sửa chữa</field>
         <field name="res_model">homestay.complaint</field>
-        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
         <field name="domain">[('ticket_type', '=', 'maintenance')]</field>
         <field name="context">{'default_ticket_type': 'maintenance', 'default_department': 'maintenance', 'default_category': 'equipment'}</field>
         <field name="search_view_id" ref="view_homestay_complaint_search"/>
@@ -160,17 +207,6 @@
                 <button name="action_view_complaints" type="object" string="Khiếu nại của lượt thuê" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
             </xpath>
             <xpath expr="//form/sheet" position="after"><chatter/></xpath>
-        </field>
-    </record>
-    <record id="view_homestay_room_form_complaints" model="ir.ui.view">
-        <field name="name">homestay.room.form.complaints</field>
-        <field name="model">homestay.room</field>
-        <field name="inherit_id" ref="view_homestay_room_form"/>
-        <field name="arch" type="xml">
-            <xpath expr="//header" position="inside">
-                <button name="action_view_maintenance" type="object" string="Phiếu bảo trì" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_manager"/>
-                <button name="action_view_complaints" type="object" string="Phiếu khiếu nại" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-            </xpath>
         </field>
     </record>
 </odoo>

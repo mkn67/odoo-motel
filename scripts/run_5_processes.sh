@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Chạy 5 kịch bản quy trình ERP (Bán hàng, Mua hàng, Nhập kho, Xuất kho, Kế toán)
+# Chạy 6 kịch bản quy trình ERP (Bán hàng, Mua hàng, Nhập kho, Xuất kho, Kế toán, Kiểm kê kho)
 # Mặc định chạy ở chế độ AN TOÀN (dry-run rollback trên VPS).
 #
 # Cách dùng:
-#   ./scripts/run_5_processes.sh all                # chạy cả 5 quy trình (VPS, rollback)
+#   ./scripts/run_5_processes.sh all                # chạy cả 6 quy trình (VPS, rollback)
 #   ./scripts/run_5_processes.sh 01                 # chỉ chạy Bán hàng
 #   ./scripts/run_5_processes.sh 05 --local         # chạy trên container local
 #   ./scripts/run_5_processes.sh all --commit       # LƯU dữ liệu demo vào DB (cẩn thận!)
@@ -19,7 +19,7 @@ COMMIT="0"
 
 for arg in "$@"; do
   case "$arg" in
-    all|01|02|03|04|05) TARGET="$arg" ;;
+    all|01|02|03|04|05|06) TARGET="$arg" ;;
     --vps) MODE="vps" ;;
     --local) MODE="local" ;;
     --commit) COMMIT="1" ;;
@@ -35,12 +35,13 @@ for arg in "$@"; do
 done
 
 case "$TARGET" in
-  all) FILES=("01_ban_hang.py" "02_mua_hang.py" "03_nhap_kho.py" "04_xuat_kho.py" "05_ke_toan.py") ;;
+  all) FILES=("01_ban_hang.py" "02_mua_hang.py" "03_nhap_kho.py" "04_xuat_kho.py" "05_ke_toan.py" "06_kiem_ke.py") ;;
   01)  FILES=("01_ban_hang.py") ;;
   02)  FILES=("02_mua_hang.py") ;;
   03)  FILES=("03_nhap_kho.py") ;;
   04)  FILES=("04_xuat_kho.py") ;;
   05)  FILES=("05_ke_toan.py") ;;
+  06)  FILES=("06_kiem_ke.py") ;;
 esac
 
 VPS_HOST="${VPS_HOST:-azureuser@70.153.136.111}"

@@ -18,6 +18,8 @@
         'wizard/payment_wizard_views.xml',
         'report/booking_confirmation.xml',
         'report/booking_receipt.xml',
+        'views/dashboard_views.xml',
+        'views/partner_views.xml',
         'views/menus.xml',
         'views/qr_scanner.xml',
     ],

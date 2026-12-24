@@ -1,4 +1,4 @@
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 
@@ -54,6 +54,14 @@ class HomestayHousekeeping(models.Model):
 
 class HomestayBooking(models.Model):
     _inherit = 'homestay.booking'
+
+    stock_request_ids = fields.One2many('homestay.stock.request', 'booking_id', string='Yêu cầu xuất kho')
+    stock_request_count = fields.Integer(compute='_compute_stock_request_count')
+
+    @api.depends('stock_request_ids')
+    def _compute_stock_request_count(self):
+        for booking in self:
+            booking.stock_request_count = len(booking.stock_request_ids)
 
     def action_view_stock_requests(self):
         self.ensure_one()

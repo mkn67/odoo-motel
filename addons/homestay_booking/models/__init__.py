@@ -5,3 +5,5 @@ from . import complaint
 from . import service
 from . import service_line
 from . import payment
+from . import dashboard
+from . import partner

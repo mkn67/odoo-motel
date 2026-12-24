@@ -1,15 +1,39 @@
-/* Modernized Odoo backend navbar & Homestay Room Kanban cards */
+/* ============================================================
+   Hoa Phuong backend theme - synced with the public website palette
+   (canvas #f7f4f0, terracotta #e07638, ink #231f1d, forest #1f4a40)
+   NOTE: load fonts via <link> in website.layout head, never via CSS import rules.
+   ============================================================ */
+
+:root {
+    --hp-ink: #231f1d;
+    --hp-canvas: #f6f4f1;
+    --hp-cream: #fff7f0;
+    --hp-primary: #1f4a40;
+    --hp-primary-soft: #2c6456;
+    --hp-accent: #e07638;
+    --hp-accent-soft: #fdeadd;
+    --hp-border: #e6e0d8;
+    --hp-muted: #6f6a66;
+    --hp-ok: #2f9e6f;
+    --hp-info: #2f7fd1;
+    --hp-warn: #d99a1b;
+    --hp-danger: #d1483c;
+    --hp-radius: 10px;
+    --hp-shadow: 0 2px 10px rgba(35, 31, 29, 0.06);
+}
+
+/* ---------- Navbar ---------- */
 .o_web_client .o_main_navbar {
-    background: linear-gradient(90deg, #0f3d34 0%, #165045 100%) !important;
-    border-bottom: 1px solid #0b2e27;
-    color: #f4f7f5 !important;
-    box-shadow: 0 2px 10px rgba(15, 61, 52, 0.14);
+    background: linear-gradient(90deg, #1f4a40 0%, #2c6456 100%) !important;
+    border-bottom: 2px solid var(--hp-accent);
+    color: #fbf6f0 !important;
+    box-shadow: 0 2px 10px rgba(31, 74, 64, 0.18);
 }
 .o_web_client .o_main_navbar .o_menu_brand,
 .o_web_client .o_main_navbar .nav-link,
 .o_web_client .o_main_navbar .dropdown-toggle,
 .o_web_client .o_main_navbar button {
-    color: #edf5f1 !important;
+    color: #f6efe6 !important;
     transition: background-color 0.15s ease, color 0.15s ease;
 }
 .o_web_client .o_main_navbar .o_menu_sections,
@@ -18,93 +42,385 @@
 .o_web_client .o_main_navbar .o_menu_systray {
     background-color: transparent !important;
 }
+.o_web_client .o_main_navbar .o_menu_brand {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.o_web_client .o_main_navbar .o_menu_brand::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background: var(--hp-accent);
+}
 .o_web_client .o_main_navbar .dropdown-toggle:hover,
 .o_web_client .o_main_navbar .nav-link:hover,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle.show,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle:hover {
-    background-color: rgba(255, 255, 255, 0.12) !important;
+    background-color: rgba(255, 255, 255, 0.14) !important;
     color: #fff !important;
     border-radius: 6px;
 }
 
+/* ---------- Buttons ---------- */
 .o_web_client .btn-primary {
-    background-color: #0f3d34;
-    border-color: #0f3d34;
+    background-color: var(--hp-primary);
+    border-color: var(--hp-primary);
 }
 .o_web_client .btn-primary:hover,
 .o_web_client .btn-primary:focus {
-    background-color: #165045;
-    border-color: #165045;
+    background-color: var(--hp-primary-soft);
+    border-color: var(--hp-primary-soft);
 }
 
-/* Room Kanban board */
+/* ---------- Form sheet, statusbar, alerts ---------- */
+.o_web_client .o_form_sheet_bg {
+    background: var(--hp-canvas);
+}
+.o_web_client .o_form_sheet_bg .o_form_sheet {
+    border-radius: var(--hp-radius);
+    border: 1px solid var(--hp-border);
+    box-shadow: var(--hp-shadow);
+    background: #fff;
+}
+.o_web_client .o_form_statusbar .o_statusbar_buttons .btn {
+    border-radius: 8px;
+}
+.o_form_sheet .alert-hp-warning {
+    background: #fff5e3;
+    color: #7a4f05;
+    border-left: 4px solid var(--hp-warn);
+}
+.o_form_sheet .alert-hp-danger {
+    background: #fdeceb;
+    color: #8a2a21;
+    border-left: 4px solid var(--hp-danger);
+}
+.o_form_sheet .alert-hp-info {
+    background: #eaf3fd;
+    color: #1d4f86;
+    border-left: 4px solid var(--hp-info);
+}
+
+/* ---------- Ribbons ---------- */
+.o_form_sheet .ribbon-hp {
+    position: absolute;
+    top: 12px;
+    right: -38px;
+    width: 190px;
+    padding: 6px 44px;
+    text-align: center;
+    transform: rotate(45deg);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fff;
+    z-index: 2;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+}
+.ribbon-hp-done {
+    background: var(--hp-ok);
+}
+.ribbon-hp-cancelled {
+    background: #8c8c8c;
+}
+
+/* ---------- Smart stat buttons ---------- */
+.o_form_view .oe_button_box .oe_stat_button {
+    border-radius: 8px;
+    margin: 3px;
+    color: var(--hp-muted);
+    border-color: var(--hp-border);
+}
+.o_form_view .oe_button_box .oe_stat_button:hover {
+    background: var(--hp-accent-soft);
+    color: var(--hp-accent);
+}
+
+/* ---------- List view ---------- */
+.o_web_client .o_list_view table.table td,
+.o_web_client .o_list_view table.table th {
+    vertical-align: middle;
+}
+.o_web_client .o_list_view table.table tbody tr:hover > td.o_data_cell {
+    background-color: #fbf7f1;
+}
+
+/* ---------- Room kanban cards ---------- */
 .o_web_client .o_homestay_rooms {
-    background: #f4f6f5;
-    padding: 24px;
-    gap: 18px;
+    background: var(--hp-canvas);
+    padding: 20px;
+    gap: 16px;
+}
+.o_web_client .o_homestay_rooms .o_kanban_renderer .o_kanban_group {
+    background: transparent;
 }
 .o_web_client .o_homestay_rooms .o_kanban_record {
-    border: 1px solid #e1e8e4;
-    border-radius: 16px;
-    background: #ffffff;
-    padding: 20px;
-    min-width: 265px;
-    box-shadow: 0 4px 16px rgba(15, 61, 52, 0.05);
-    transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    border: 1px solid var(--hp-border);
+    border-left-width: 4px;
+    border-radius: var(--hp-radius);
+    background: #fff;
+    padding: 0;
+    min-width: 250px;
+    max-width: 290px;
+    overflow: hidden;
+    box-shadow: var(--hp-shadow);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 .o_web_client .o_homestay_rooms .o_kanban_record:hover {
     transform: translateY(-2px);
-    border-color: #9ec0b4;
-    box-shadow: 0 12px 28px rgba(15, 61, 52, 0.10);
+    box-shadow: 0 10px 24px rgba(35, 31, 29, 0.12);
 }
-.hp-room-card .hp-room-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    font-size: 11px;
+.o_web_client .o_homestay_rooms .o_kanban_record:focus,
+.o_web_client .o_homestay_rooms .o_kanban_record:focus-within {
+    outline: none;
+    border-color: var(--hp-accent);
+}
+.hp-room-state-available {
+    border-left-color: var(--hp-ok) !important;
+}
+.hp-room-state-reserved {
+    border-left-color: var(--hp-info) !important;
+}
+.hp-room-state-occupied {
+    border-left-color: var(--hp-accent) !important;
+}
+.hp-room-state-cleaning {
+    border-left-color: var(--hp-warn) !important;
+}
+.hp-room-state-maintenance {
+    border-left-color: var(--hp-danger) !important;
+}
+.hp-room-media {
+    position: relative;
+    height: 128px;
+    background: #efe9e2 center / cover no-repeat;
+    overflow: hidden;
+}
+.hp-room-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.hp-room-code-badge {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    background: rgba(35, 31, 29, 0.82);
+    color: #fff;
+    font-size: 12px;
     font-weight: 700;
-    color: #5b736a;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+}
+.hp-room-media .badge {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+}
+.hp-room-body {
+    padding: 12px 14px 14px;
 }
 .hp-room-card h3 {
-    font-size: 20px;
+    font-size: 17px;
     font-weight: 700;
-    color: #0f3d34;
-    margin: 14px 0 4px;
+    color: var(--hp-ink);
+    margin: 0 0 4px;
 }
 .hp-room-card p {
-    color: #5f726b;
-    margin-bottom: 10px;
-    font-size: 13px;
+    color: var(--hp-muted);
+    font-size: 12.5px;
+    margin: 0 0 4px;
+}
+.hp-room-guest {
+    color: var(--hp-accent);
+}
+.hp-room-ticket {
+    color: var(--hp-danger);
 }
 .hp-room-prices {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid #edf1ef;
-    padding-top: 14px;
-    margin-top: 12px;
-    gap: 8px;
+    grid-template-columns: repeat(auto-fit, minmax(70px, 1fr));
+    border-top: 1px solid #f0ebe4;
+    padding-top: 10px;
+    margin-top: 8px;
+    gap: 6px;
 }
 .hp-room-prices small,
 .hp-room-prices strong {
     display: block;
 }
 .hp-room-prices small {
-    color: #7b8d86;
-    font-size: 11px;
-    margin-bottom: 3px;
+    color: #8b8580;
+    font-size: 10.5px;
+    margin-bottom: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }
 .hp-room-prices strong {
-    color: #0f3d34;
-    font-size: 13px;
+    color: var(--hp-primary);
+    font-size: 12.5px;
     font-weight: 700;
 }
-.o_web_client .o_homestay_rooms .badge {
-    letter-spacing: 0;
-    font-size: 11.5px;
-    padding: 5px 10px;
+.hp-room-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+}
+.hp-room-actions .hp-btn-act {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 7px;
+    line-height: 1.5;
+}
+.hp-room-actions .hp-btn-primary {
+    background: var(--hp-primary);
+    border-color: var(--hp-primary);
+    color: #fff;
+}
+.hp-room-actions .hp-btn-danger {
+    color: var(--hp-danger);
+    border-color: #f1c7c3;
+}
+.hp-room-actions .hp-btn-act:hover {
+    background: var(--hp-accent-soft);
+    color: var(--hp-accent);
+    border-color: var(--hp-accent);
+}
+.hp-room-actions .hp-btn-primary:hover {
+    background: var(--hp-accent);
+    border-color: var(--hp-accent);
+    color: #fff;
+}
+
+/* ---------- Dashboard ---------- */
+.hp-dash {
+    background: var(--hp-canvas);
+    min-height: 100%;
+    padding: 20px 24px 32px;
+    overflow: auto;
+}
+.hp-dash-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+.hp-dash-head h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--hp-ink);
+    margin: 0;
+}
+.hp-dash-head p {
+    margin: 4px 0 0;
+    color: var(--hp-muted);
+    font-size: 13px;
+}
+.hp-dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+}
+.hp-kpi {
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius);
+    padding: 14px 16px;
+    box-shadow: var(--hp-shadow);
+}
+.hp-kpi small {
+    display: block;
+    color: var(--hp-muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+.hp-kpi strong {
+    display: block;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--hp-ink);
+    line-height: 1.2;
+}
+.hp-kpi-hp-accent {
+    border-top: 3px solid var(--hp-accent);
+}
+.hp-kpi-hp-ok {
+    border-top: 3px solid var(--hp-ok);
+}
+.hp-kpi-hp-info {
+    border-top: 3px solid var(--hp-info);
+}
+.hp-kpi-hp-warn {
+    border-top: 3px solid var(--hp-warn);
+}
+.hp-kpi-hp-danger {
+    border-top: 3px solid var(--hp-danger);
+}
+.hp-dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 12px;
+}
+.hp-dash-card {
+    background: #fff;
+    border: 1px solid var(--hp-border);
+    border-radius: var(--hp-radius);
+    padding: 14px 16px;
+    box-shadow: var(--hp-shadow);
+    display: block;
+    color: var(--hp-ink);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+.hp-dash-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--hp-accent);
+    box-shadow: 0 10px 24px rgba(35, 31, 29, 0.12);
+    text-decoration: none;
+    color: var(--hp-ink);
+}
+.hp-dash-card small {
+    display: block;
+    color: var(--hp-muted);
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+.hp-dash-card strong {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+}
+.hp-dash-card .badge {
+    font-size: 11px;
+    padding: 3px 8px;
     border-radius: 999px;
-    font-weight: 600;
+}
+
+/* ---------- Tablets & phones ---------- */
+@media (max-width: 991.98px) {
+    .o_web_client .o_homestay_rooms {
+        padding: 12px;
+        gap: 12px;
+    }
+    .o_web_client .o_homestay_rooms .o_kanban_record {
+        min-width: 220px;
+        max-width: none;
+    }
+    .o_web_client .o_form_statusbar .o_statusbar_buttons {
+        flex-wrap: wrap;
+    }
+    .hp-dash {
+        padding: 12px;
+    }
 }

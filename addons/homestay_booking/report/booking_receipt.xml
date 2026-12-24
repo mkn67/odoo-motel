@@ -86,6 +86,11 @@
                             <p class="mb-1"><strong>Thông tin chuyển khoản ngân hàng:</strong></p>
                             <p class="mb-1" style="white-space: pre-line;"><t t-esc="bank_info"/></p>
                             <p class="mb-0"><strong>Nội dung chuyển khoản:</strong> <span t-field="o.name"/></p>
+                            <t t-set="vietqr_url" t-value="o.get_vietqr_url()"/>
+                            <div t-if="vietqr_url" class="mt-2 d-flex align-items-center gap-3">
+                                <img t-att-src="vietqr_url" style="width:150px;height:150px" alt="VietQR"/>
+                                <span>Quét mã để thanh toán số còn thiếu: <strong t-field="o.balance_due"/></span>
+                            </div>
                         </div>
                     </div>
                 </t>

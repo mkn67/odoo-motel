@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_dashboard_form" model="ir.ui.view">
+        <field name="name">homestay.dashboard.form</field>
+        <field name="model">homestay.dashboard</field>
+        <field name="arch" type="xml">
+            <form string="Tổng quan nhà nghỉ" create="false" edit="false" delete="false" duplicate="false">
+                <sheet>
+                    <div class="hp-dash">
+                        <div class="hp-dash-head">
+                            <div>
+                                <h2>Tổng quan vận hành</h2>
+                                <p>Nhấn vào một thẻ để mở danh sách tương ứng.</p>
+                            </div>
+                        </div>
+                        <div class="hp-dash-kpis">
+                            <div class="hp-kpi">
+                                <small>Tổng phòng</small>
+                                <strong><field name="room_total" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi hp-kpi-hp-ok">
+                                <small>Sẵn sàng</small>
+                                <strong><field name="room_available" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi hp-kpi-hp-info">
+                                <small>Đã đặt</small>
+                                <strong><field name="room_reserved" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi hp-kpi-hp-accent">
+                                <small>Đang có khách</small>
+                                <strong><field name="room_occupied" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi hp-kpi-hp-warn">
+                                <small>Đang dọn</small>
+                                <strong><field name="room_cleaning" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi hp-kpi-hp-danger">
+                                <small>Bảo trì</small>
+                                <strong><field name="room_maintenance" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi">
+                                <small>Tỷ lệ lấp đầy</small>
+                                <strong><field name="occupancy_rate" nolabel="1"/>%</strong>
+                            </div>
+                            <div class="hp-kpi">
+                                <small>Doanh thu hôm nay</small>
+                                <strong><field name="revenue_today" nolabel="1"/></strong>
+                            </div>
+                            <div class="hp-kpi">
+                                <small>Doanh thu tháng này</small>
+                                <strong><field name="revenue_month" nolabel="1"/></strong>
+                            </div>
+                        </div>
+                        <div class="hp-dash-grid">
+                            <button name="action_view_checkin" type="object" class="hp-dash-card">
+                                <small>Check-in hôm nay</small>
+                                <strong><field name="queue_checkin"/></strong>
+                            </button>
+                            <button name="action_view_checkout" type="object" class="hp-dash-card">
+                                <small>Trả phòng hôm nay</small>
+                                <strong><field name="queue_checkout"/></strong>
+                            </button>
+                            <button name="action_view_cleaning" type="object" class="hp-dash-card">
+                                <small>Dọn phòng chờ làm</small>
+                                <strong><field name="queue_cleaning"/></strong>
+                            </button>
+                            <button name="action_view_purchase" type="object" class="hp-dash-card">
+                                <small>YCMH chờ kiểm / duyệt</small>
+                                <strong><field name="queue_purchase"/></strong>
+                            </button>
+                            <button name="action_view_stock" type="object" class="hp-dash-card">
+                                <small>YCXK thiếu hàng / chờ bàn giao</small>
+                                <strong><field name="queue_stock"/></strong>
+                            </button>
+                            <button name="action_view_bill" type="object" class="hp-dash-card">
+                                <small>Hóa đơn NCC chờ duyệt chi</small>
+                                <strong><field name="queue_bill"/></strong>
+                            </button>
+                            <button name="action_view_ticket" type="object" class="hp-dash-card">
+                                <small>Khiếu nại đang mở</small>
+                                <strong><field name="queue_ticket"/></strong>
+                            </button>
+                            <button name="action_view_maintenance" type="object" class="hp-dash-card">
+                                <small>Bảo trì đang xử lý</small>
+                                <strong><field name="queue_maintenance"/></strong>
+                            </button>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_homestay_dashboard" model="ir.actions.act_window">
+        <field name="name">Tổng quan</field>
+        <field name="res_model">homestay.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+    </record>
+</odoo>

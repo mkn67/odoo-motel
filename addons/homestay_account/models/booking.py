@@ -15,6 +15,12 @@ class HomestayBooking(models.Model):
     _inherit = 'homestay.booking'
 
     invoice_ids = fields.One2many('account.move', 'homestay_booking_id', string='Hóa đơn')
+    invoice_count = fields.Integer(compute='_compute_invoice_count')
+
+    @api.depends('invoice_ids')
+    def _compute_invoice_count(self):
+        for booking in self:
+            booking.invoice_count = len(booking.invoice_ids)
     financial_state = fields.Selection([
         ('no_invoice', 'Chưa lập hóa đơn'), ('draft', 'Hóa đơn nháp'),
         ('pending_receipts', 'Còn khoản thu chờ đối soát'), ('open', 'Còn công nợ'),
@@ -105,6 +111,16 @@ class HomestayBooking(models.Model):
             raise UserError(_('Tổng hóa đơn khác tổng phiếu thuê. Kiểm tra cấu hình thuế của sản phẩm trước khi tiếp tục.'))
         return {'type': 'ir.actions.act_window', 'res_model': 'account.move',
                 'res_id': invoice.id, 'view_mode': 'form', 'target': 'current'}
+
+    def action_view_booking_invoices(self):
+        self.ensure_one()
+        self.check_access('read')
+        self.env['account.move'].check_access('read')
+        return {
+            'name': _('Hóa đơn của phiếu thuê'), 'type': 'ir.actions.act_window',
+            'res_model': 'account.move', 'view_mode': 'list,form',
+            'domain': [('id', 'in', self.invoice_ids.ids)], 'context': {'create': False},
+        }
 
     def action_sync_receipts(self):
         """Ghi các khoản đã thu vào hóa đơn đã ghi sổ bằng wizard Odoo."""

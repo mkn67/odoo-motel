@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_homestay_receipt_inspection" model="ir.actions.report">
+        <field name="name">Biên bản kiểm hàng nhập kho</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">homestay_inventory_ops.report_homestay_receipt_inspection</field>
+        <field name="report_file">homestay_inventory_ops.report_homestay_receipt_inspection</field>
+    </record>
+    <record id="action_report_homestay_inventory_count" model="ir.actions.report">
+        <field name="name">Biên bản kiểm kê kho</field>
+        <field name="model">homestay.inventory.count</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">homestay_inventory_ops.report_homestay_inventory_count</field>
+        <field name="report_file">homestay_inventory_ops.report_homestay_inventory_count</field>
+    </record>
+
+    <template id="report_homestay_receipt_inspection">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="text-center">BIÊN BẢN KIỂM HÀNG NHẬP KHO</h2>
+                        <t t-set="info" t-value="o.homestay_inspection_data or {}"/>
+                        <t t-set="lines" t-value="info.get('lines', [])"/>
+                        <t t-set="has_diff" t-value="any(line[3] != line[4] or line[4] != line[5] for line in lines)"/>
+                        <p class="text-center" t-if="has_diff"><strong>BIÊN BẢN CHÊNH LỆCH NHẬP KHO</strong></p>
+                        <p class="text-center">
+                            <strong>Trạng thái xử lý chênh lệch: </strong>
+                            <span t-esc="dict(o._fields['homestay_discrepancy_state']._description_selection(env)).get(o.homestay_discrepancy_state, '')"/>
+                        </p>
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <p><strong>Số phiếu nhập:</strong> <span t-field="o.name"/></p>
+                                <p><strong>Nhà cung cấp:</strong> <span t-field="o.partner_id"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Số phiếu giao hàng NCC:</strong> <span t-esc="info.get('reference') or '—'"/></p>
+                                <p><strong>Ngày giao hàng:</strong> <span t-esc="info.get('date') or '—'"/></p>
+                                <p><strong>Người kiểm hàng:</strong> <span t-field="o.homestay_inspected_by_id"/></p>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Sản phẩm</th>
+                                    <th>ĐVT</th>
+                                    <th class="text-end">Dự kiến</th>
+                                    <th class="text-end">Giao</th>
+                                    <th class="text-end">Đạt</th>
+                                    <th class="text-end">Loại</th>
+                                    <th class="text-end">Chưa giao</th>
+                                    <th>Ghi chú</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="lines" t-as="line">
+                                    <td><span t-esc="line_index + 1"/></td>
+                                    <td><span t-esc="line[1]"/></td>
+                                    <td><span t-esc="line[2]"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line[3]"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line[4]"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line[5]"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % (line[4] - line[5])"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % (line[3] - line[4])"/></td>
+                                    <td><span t-esc="line[6] or ''"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-3"><strong>Xử lý với nhà cung cấp:</strong> <span t-esc="info.get('followup') or '—'"/></p>
+                        <p t-if="has_diff" class="mt-2">
+                            <strong>Cách xử lý chênh lệch:</strong> nhận số đạt ghi nhận vào kho; phần thiếu (chưa giao) và phần loại
+                            được ghi nhận để nhà cung cấp giao bù hoặc hoàn tiền theo thỏa thuận.
+                        </p>
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">Người kiểm hàng</div>
+                            <div class="col-4 text-center">Thủ kho</div>
+                            <div class="col-4 text-center">Kế toán</div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <template id="report_homestay_inventory_count">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <h2 class="text-center">BIÊN BẢN KIỂM KÊ KHO</h2>
+                        <div class="row mb-2">
+                            <div class="col-6">
+                                <p><strong>Mã phiên:</strong> <span t-field="o.name"/></p>
+                                <p><strong>Kho:</strong> <span t-field="o.warehouse_id"/></p>
+                                <p><strong>Vị trí đếm:</strong> <span t-field="o.location_id"/></p>
+                            </div>
+                            <div class="col-6">
+                                <p><strong>Giờ chốt:</strong> <span t-field="o.cutoff_at"/></p>
+                                <p><strong>Người đếm 1:</strong> <span t-field="o.counter_a_id"/></p>
+                                <p><strong>Người đếm 2:</strong> <span t-field="o.counter_b_id"/></p>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-bordered">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Sản phẩm</th>
+                                    <th>Lô</th>
+                                    <th class="text-end">Tồn sổ sách</th>
+                                    <th class="text-end">Thực đếm</th>
+                                    <th class="text-end">Chênh lệch</th>
+                                    <th>Giải trình</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="o.line_ids" t-as="line">
+                                    <td><span t-esc="line_index + 1"/></td>
+                                    <td><span t-field="line.product_id.display_name"/></td>
+                                    <td><span t-field="line.lot_id.display_name"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line.cutoff_qty"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line.agreed_qty"/></td>
+                                    <td class="text-end"><span t-esc="'%g' % line.difference"/></td>
+                                    <td><span t-esc="line.explanation or ''"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p class="mt-2"><strong>Trạng thái:</strong> <span t-esc="dict(o._fields['state']._description_selection(env)).get(o.state, o.state)"/></p>
+                        <div class="row mt-5">
+                            <div class="col-4 text-center">Quản lý phụ trách</div>
+                            <div class="col-4 text-center">Người đếm 1</div>
+                            <div class="col-4 text-center">Người đếm 2</div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>

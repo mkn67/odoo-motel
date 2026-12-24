@@ -28,6 +28,9 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//header" position="inside">
+                <button name="%(homestay_inventory_ops.action_report_homestay_receipt_inspection)d" type="action" string="In biên bản kiểm hàng" invisible="not homestay_inspection_required or not homestay_inspection_data" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant"/>
+            </xpath>
+            <xpath expr="//header" position="inside">
                 <button name="action_homestay_inspect" type="object" string="Lập biên bản kiểm hàng"
                         invisible="not homestay_inspection_required or state in ('draft', 'done', 'cancel')"
                         groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
@@ -50,6 +53,7 @@
                         <field name="purchase_id" readonly="1"/>
                         <field name="homestay_delivery_ref" readonly="state in ('done', 'cancel')"/>
                         <field name="homestay_delivery_date" readonly="state in ('done', 'cancel')"/>
+                        <field name="homestay_discrepancy_state"/>
                         <field name="homestay_inspection_result"/>
                         <field name="homestay_inspected_by_id"/>
                         <field name="homestay_inspected_at"/>

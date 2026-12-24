@@ -842,6 +842,16 @@
                             <h3>Thông tin chuyển khoản</h3>
                             <p class="mb-0" style="white-space:pre-line;color:#231f1d;font-size:14.5px" t-esc="bank_details"/>
                         </div>
+                        <t t-set="vietqr_url" t-value="booking.get_vietqr_url(booking.website_deposit_amount)"/>
+                        <div class="hp-policy-card mb-4" t-if="vietqr_url">
+                            <h3>Quét mã để chuyển khoản cọc</h3>
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                <img t-att-src="vietqr_url" alt="VietQR chuyển khoản cọc" style="width:180px;height:180px" loading="lazy"/>
+                                <p class="mb-0" style="color:#5a4d47;font-size:13.5px;line-height:1.7">
+                                    Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền cọc và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
+                                </p>
+                            </div>
+                        </div>
 
                         <div class="d-flex flex-wrap gap-2">
                             <a href="/dat-phong/cua-toi" class="btn btn-primary">Xem đặt phòng của tôi</a>

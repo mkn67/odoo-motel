@@ -27,6 +27,13 @@ class HomestayHousekeeping(models.Model):
     checklist_equipment = fields.Boolean(string='Kiểm tra điện, nước, điều hòa')
     completed_at = fields.Datetime(string='Hoàn thành lúc', readonly=True)
     completed_by = fields.Many2one('res.users', string='Người xác nhận', readonly=True)
+    checklist_progress = fields.Integer(compute='_compute_checklist_progress', string='Tiến độ checklist')
+
+    @api.depends('checklist_bed', 'checklist_bathroom', 'checklist_amenities', 'checklist_equipment')
+    def _compute_checklist_progress(self):
+        for task in self:
+            done = sum(1 for flag in (task.checklist_bed, task.checklist_bathroom, task.checklist_amenities, task.checklist_equipment) if flag)
+            task.checklist_progress = int(round(100.0 * done / 4))
 
     @api.constrains('assigned_user_id', 'booking_id')
     def _check_assignee(self):
