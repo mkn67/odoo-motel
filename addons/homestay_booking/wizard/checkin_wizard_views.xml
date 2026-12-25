@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_checkin_wizard_form" model="ir.ui.view">
+        <field name="name">homestay.checkin.wizard.form</field>
+        <field name="model">homestay.checkin.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Check-in nhận phòng — Nhập CCCD/Hộ chiếu">
+                <div class="alert alert-info" role="alert">
+                    QT-04: Lễ tân bắt buộc nhập và đối chiếu số CCCD/Hộ chiếu của khách trước khi bàn giao phòng.
+                </div>
+                <group>
+                    <group string="Thông tin phiếu thuê">
+                        <field name="booking_id"/>
+                        <field name="room_id"/>
+                        <field name="guest_name"/>
+                        <field name="guest_phone"/>
+                    </group>
+                    <group string="Xác minh giấy tờ">
+                        <field name="guest_id_card" placeholder="Ví dụ: 001204012345 hoặc số hộ chiếu"/>
+                        <field name="id_card_verified"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_confirm_checkin" type="object" string="Xác nhận Check-in" class="btn-primary"/>
+                    <button string="Hủy" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

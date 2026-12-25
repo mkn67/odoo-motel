@@ -286,6 +286,53 @@ class TestHomestayBooking(TransactionCase):
             booking.action_checkin()
         self.assertEqual(booking.state, 'checkin')
 
+    def test_checkin_wizard_requires_and_saves_id_card(self):
+        partner = self.env['res.partner'].create({'name': 'Khách đặt online'})
+        booking = self.booking_model.create({
+            'guest_name': 'Khách đặt online',
+            'partner_id': partner.id,
+            'room_id': self.room.id,
+            'planned_checkin_datetime': self.start,
+            'planned_checkout_datetime': self.end,
+            'pricing_type': 'hourly',
+        })
+        self.assertTrue(booking.id_card_missing)
+        booking.action_confirm()
+        self.assertTrue(booking.id_card_missing)
+        booking.action_mark_payment_confirmed()
+        self.assertEqual(booking.state, 'ready_checkin')
+        self.assertTrue(booking.id_card_missing)
+
+        wizard_model = self.env['homestay.checkin.wizard'].with_user(self.test_user)
+        blank_wizard = wizard_model.create({
+            'booking_id': booking.id,
+            'guest_id_card': '   ',
+            'id_card_verified': True,
+        })
+        with self.assertRaises(ValidationError):
+            blank_wizard.action_confirm_checkin()
+
+        unverified_wizard = wizard_model.create({
+            'booking_id': booking.id,
+            'guest_id_card': '001204012345',
+            'id_card_verified': False,
+        })
+        with self.assertRaises(ValidationError):
+            unverified_wizard.action_confirm_checkin()
+
+        valid_wizard = wizard_model.create({
+            'booking_id': booking.id,
+            'guest_id_card': '001204012345',
+            'id_card_verified': True,
+        })
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            valid_wizard.action_confirm_checkin()
+        self.assertEqual(booking.state, 'checked_in')
+        self.assertEqual(booking.guest_id_card, '001204012345')
+        self.assertTrue(booking.id_card_verified)
+        self.assertFalse(booking.id_card_missing)
+        self.assertEqual(partner.homestay_id_card, '001204012345')
+
     def test_qt05_cancel_requires_reason(self):
         booking = self._booking()
         booking.action_confirm()

@@ -169,14 +169,8 @@
 
         function updatePayable() {
             if (!payableEl || !payableLabelEl) return;
-            const choice = paymentSelect ? paymentSelect.value : 'deposit';
-            if (choice === 'full') {
-                payableLabelEl.textContent = 'Thanh toán dự kiến (100%)';
-                payableEl.textContent = formatVND(currentSubtotal);
-            } else {
-                payableLabelEl.textContent = 'Đặt cọc dự kiến (30%)';
-                payableEl.textContent = formatVND(currentSubtotal * 0.30);
-            }
+            payableLabelEl.textContent = 'Tổng thanh toán (100%)';
+            payableEl.textContent = formatVND(currentSubtotal);
         }
 
         document.querySelectorAll('[data-hp-book]').forEach((btn) => {
@@ -317,13 +311,13 @@
                 }
             }
             const subtotal = rate * units;
-            const choice = paymentSelect ? paymentSelect.value : 'deposit';
-            const payable = choice === 'full' ? subtotal : subtotal * 0.30;
+            const choice = 'full';
+            const payable = subtotal;
 
             if (unitsEl) unitsEl.textContent = units + ' ' + uLabel;
             if (subtotalEl) subtotalEl.textContent = formatVND(subtotal);
             if (payableLabelEl) {
-                payableLabelEl.textContent = choice === 'full' ? 'Thanh toán dự kiến (100%)' : 'Đặt cọc dự kiến (30%)';
+                payableLabelEl.textContent = 'Cần thanh toán (100%)';
             }
             if (payableEl) payableEl.textContent = formatVND(payable);
 

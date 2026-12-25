@@ -16,6 +16,7 @@
         'views/housekeeping_views.xml',
         'views/complaint_views.xml',
         'wizard/payment_wizard_views.xml',
+        'wizard/checkin_wizard_views.xml',
         'report/booking_confirmation.xml',
         'report/booking_receipt.xml',
         'views/dashboard_views.xml',

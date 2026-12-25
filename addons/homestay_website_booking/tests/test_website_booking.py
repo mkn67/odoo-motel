@@ -56,8 +56,9 @@ class TestWebsiteBooking(HttpCase):
             ('guest_name', '=', 'Khách website'), ('room_id', '=', room.id),
         ], limit=1)
         self.assertTrue(booking)
-        self.assertEqual(booking.state, 'draft')
-        self.assertEqual(booking.website_deposit_amount, 120000)
+        self.assertEqual(booking.state, 'pending')
+        self.assertEqual(booking.website_payment_choice, 'full')
+        self.assertEqual(booking.website_deposit_amount, 400000)
         self.assertFalse(booking.payment_ids)
         self.assertTrue(booking.activity_ids.filtered(lambda activity: activity.user_id == receptionist))
 

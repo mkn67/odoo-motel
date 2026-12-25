@@ -6,14 +6,14 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
                 <app string="Đặt phòng trực tuyến" name="homestay_website_booking" groups="base.group_system">
-                    <block title="Thanh toán tiền cọc">
+                    <block title="Thông tin thanh toán chuyển khoản">
                         <setting string="Thông tin chuyển khoản" help="Nhập ngân hàng, số tài khoản và chủ tài khoản. Để trống sẽ tạm ngừng nhận yêu cầu trên website.">
                             <field name="homestay_bank_details" placeholder="Ngân hàng, số tài khoản, chủ tài khoản"/>
                         </setting>
                     </block>
                     <block title="Chính sách đặt phòng &amp; hủy phòng">
-                        <setting string="Nội dung chính sách" help="Hiển thị trên trang /dat-phong để khách nắm quy định nhận/trả phòng, cọc và hủy phòng.">
-                            <field name="booking_policy" placeholder="Ví dụ: Đặt cọc 30% giữ phòng. Miễn phí hủy trước 24 giờ..."/>
+                        <setting string="Nội dung chính sách" help="Hiển thị trên trang /dat-phong để khách nắm quy định nhận/trả phòng, thanh toán và hủy phòng.">
+                            <field name="booking_policy" placeholder="Ví dụ: Thanh toán 100% qua VietQR. Xuất trình CCCD/Hộ chiếu khi Check-in. Miễn phí hủy trước 24 giờ..."/>
                         </setting>
                     </block>
                     <block title="VietQR chuyển khoản">

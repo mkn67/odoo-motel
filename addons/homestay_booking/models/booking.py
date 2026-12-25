@@ -167,7 +167,7 @@ class HomestayBooking(models.Model):
     @api.depends('guest_id_card', 'state')
     def _compute_id_card_missing(self):
         for booking in self:
-            booking.id_card_missing = booking.state in ('draft', 'confirmed') and not (booking.guest_id_card or '').strip()
+            booking.id_card_missing = booking.state in ('draft', 'pending', 'confirmed', 'ready_checkin') and not (booking.guest_id_card or '').strip()
     has_late_fee = fields.Boolean(string='Tách thời gian trả trễ khỏi tiền phòng', copy=False, readonly=True, default=False)
     note = fields.Text(string='Ghi chú')
     company_id = fields.Many2one(
@@ -484,8 +484,7 @@ class HomestayBooking(models.Model):
         units = max(1, math.ceil(hours)) if pricing_type == 'hourly' else max(1, math.ceil(hours / 24.0))
         rate = self._rate_for(room, pricing_type)
         subtotal = room.currency_id.round(rate * units)
-        ratio = 0.30 if payment_choice == 'deposit' else 1.0
-        payable = room.currency_id.round(subtotal * ratio)
+        payable = subtotal
         return {
             'room_id': room.id,
             'rate': rate,
@@ -493,7 +492,7 @@ class HomestayBooking(models.Model):
             'unit_label': {'hourly': 'giờ', 'overnight': 'đêm', 'daily': 'ngày'}[pricing_type],
             'subtotal': subtotal,
             'payable': payable,
-            'payment_choice': payment_choice,
+            'payment_choice': 'full',
         }
 
     @staticmethod
@@ -579,6 +578,22 @@ class HomestayBooking(models.Model):
             if booking.room_id.state == 'available':
                 booking._set_room_state('reserved')
         return True
+
+    def action_open_checkin_wizard(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state in ('draft', 'pending'):
+            raise UserError(_('Đơn phải được xác nhận trước khi Check-in.'))
+        if self.state not in ('confirmed', 'ready_checkin'):
+            raise UserError(_('Chỉ phiếu đã xác nhận hoặc chờ Check-in mới được check-in.'))
+        return {
+            'name': _('Check-in nhận phòng — Nhập CCCD/Hộ chiếu'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.checkin.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_booking_id': self.id},
+        }
 
     def action_checkin(self):
         self._check_reception_or_manager()
