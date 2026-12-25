@@ -29,11 +29,66 @@
 
 /* ---------- Acrylic Top Navbar ---------- */
 .o_web_client .o_main_navbar {
+    --NavBar-entry-backgroundColor: transparent;
+    --NavBar-entry-backgroundColor--hover: rgba(255, 255, 255, 0.14);
+    --NavBar-entry-backgroundColor--active: rgba(255, 255, 255, 0.18);
+    --NavBar-entry-backgroundColor--focus: rgba(255, 255, 255, 0.16);
+    --NavBar-entry-color: #e6eef0;
+    --NavBar-entry-color--hover: #ffffff;
+    --NavBar-entry-color--active: #ffffff;
+    --NavBar-brand-color: #ffffff;
     background: var(--motel-acrylic-dark) !important;
     backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
     -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
     border-bottom: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: var(--motel-shadow-sm);
+}
+
+.o_web_client .o_main_navbar .o_nav_entry,
+.o_web_client .o_main_navbar .o_menu_sections > a,
+.o_web_client .o_main_navbar .o_menu_sections > button,
+.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry,
+.o_web_client .o_main_navbar .o_menu_brand,
+.o_web_client .o_main_navbar .o_menu_toggle,
+.o_web_client .o_main_navbar .o_menu_sections_more {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: var(--motel-r-ctrl);
+    color: #e6eef0 !important;
+    transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .o_main_navbar .o_nav_entry:hover,
+.o_web_client .o_main_navbar .o_menu_sections > a:hover,
+.o_web_client .o_main_navbar .o_menu_sections > button:hover,
+.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry:hover,
+.o_web_client .o_main_navbar .o_menu_brand:hover,
+.o_web_client .o_main_navbar .o_menu_toggle:hover,
+.o_web_client .o_main_navbar .o_menu_sections_more:hover {
+    background-color: rgba(255, 255, 255, 0.14) !important;
+    color: #ffffff !important;
+}
+
+.o_web_client .o_main_navbar .o_nav_entry:focus,
+.o_web_client .o_main_navbar .o_nav_entry:focus-visible,
+.o_web_client .o_main_navbar .o_menu_sections > a:focus,
+.o_web_client .o_main_navbar .o_menu_sections > button:focus,
+.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry:focus {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+    outline: none;
+    box-shadow: none !important;
+}
+
+.o_web_client .o_main_navbar .o_nav_entry.active,
+.o_web_client .o_main_navbar .o_menu_sections > a.active,
+.o_web_client .o_main_navbar .o_menu_sections > button.active,
+.o_web_client .o_main_navbar .o_menu_sections .o_nav_entry.active,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle.show {
+    background-color: rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
 }
 
 .o_web_client .o_main_navbar .o_menu_brand::before {
@@ -48,6 +103,14 @@
     -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
     border-bottom: 1px solid var(--motel-line);
     box-shadow: 0 4px 16px rgba(18, 38, 43, 0.05);
+}
+
+.o_web_client .o_control_panel .o_switch_view.active,
+.o_web_client .o_control_panel .btn.active {
+    background-color: var(--motel-teal-soft) !important;
+    border-color: var(--motel-teal) !important;
+    color: var(--motel-teal) !important;
+    box-shadow: none !important;
 }
 
 /* ---------- Acrylic Modals & Notifications ---------- */
