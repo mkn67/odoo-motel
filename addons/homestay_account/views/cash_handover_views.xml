@@ -123,11 +123,19 @@
 
     <menuitem id="menu_homestay_finance_ops" name="Tài chính &amp; Chốt ca"
               parent="homestay_booking.menu_homestay_root" sequence="35"
-              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+
+    <record id="menu_homestay_finance_ops" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('homestay_booking.group_homestay_reception'), ref('homestay_booking.group_homestay_manager')])]"/>
+    </record>
 
     <menuitem id="menu_homestay_cash_handover_ops" name="Bảng kê chốt ca / Nộp quỹ"
               parent="menu_homestay_finance_ops" action="action_homestay_cash_handover" sequence="10"
-              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+
+    <record id="menu_homestay_cash_handover_ops" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('homestay_booking.group_homestay_reception'), ref('homestay_booking.group_homestay_manager')])]"/>
+    </record>
 
     <menuitem id="menu_homestay_cash_handover_acct" name="Chốt ca tiền mặt (Lễ tân nộp)"
               parent="menu_homestay_account_root" action="action_homestay_cash_handover" sequence="20"

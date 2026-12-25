@@ -33,4 +33,18 @@
         <field name="model_id" ref="model_homestay_cash_handover"/>
         <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
+
+    <record id="rule_homestay_cash_handover_reception" model="ir.rule">
+        <field name="name">Lễ tân chỉ xem và nộp bảng kê chốt ca của chính mình</field>
+        <field name="model_id" ref="model_homestay_cash_handover"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_reception'))]"/>
+        <field name="domain_force">[('receptionist_id', '=', user.id)]</field>
+    </record>
+
+    <record id="rule_homestay_cash_handover_accountant_manager" model="ir.rule">
+        <field name="name">Kế toán và Quản lý xem toàn bộ bảng kê chốt ca</field>
+        <field name="model_id" ref="model_homestay_cash_handover"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
 </odoo>

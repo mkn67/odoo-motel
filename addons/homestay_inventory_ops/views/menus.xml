@@ -4,7 +4,7 @@
               name="Đề xuất Kho &amp; Mua hàng"
               parent="homestay_booking.menu_homestay_root"
               sequence="40"
-              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_manager"/>
 
     <menuitem id="menu_homestay_purchase_requests"
               name="Yêu cầu mua hàng"
@@ -18,5 +18,5 @@
               parent="menu_homestay_inventory_ops"
               action="action_homestay_stock_request"
               sequence="20"
-              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_manager"/>
 </odoo>

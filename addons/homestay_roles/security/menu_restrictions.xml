@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Dùng eval="(6, 0, [...])" để THAY THẾ hoàn toàn groups_id (khắc phục hành vi chỉ cộng thêm của thẻ <menuitem groups="..."/>) -->
+
+    <!-- 1. Khóa menu hệ thống Odoo -->
+    <record id="base.menu_management" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_system')])]"/>
+    </record>
+
+    <record id="website.menu_website_configuration" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_system'), ref('homestay_booking.group_homestay_manager')])]"/>
+    </record>
+
+    <record id="spreadsheet_dashboard.spreadsheet_dashboard_menu_root" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_system'), ref('homestay_booking.group_homestay_manager'), ref('homestay_booking.group_homestay_accountant')])]"/>
+    </record>
+
+    <!-- 2. Tách sạch menu Quản Lý Nhà Nghỉ (ẩn khỏi Kế toán — Kế toán dùng app Kế toán nhà nghỉ & Invoicing riêng) -->
+    <record id="homestay_booking.menu_homestay_root" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_housekeeping'),
+            ref('homestay_booking.group_homestay_warehouse_keeper'),
+            ref('homestay_booking.group_homestay_maintenance'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_dashboard" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_housekeeping'),
+            ref('homestay_booking.group_homestay_warehouse_keeper'),
+            ref('homestay_booking.group_homestay_maintenance'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_complaints" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_maintenance" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_housekeeping'),
+            ref('homestay_booking.group_homestay_maintenance'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_reports" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_housekeeping'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_report_bookings" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('homestay_booking.group_homestay_manager')])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_report_rooms" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [
+            ref('homestay_booking.group_homestay_reception'),
+            ref('homestay_booking.group_homestay_housekeeping'),
+            ref('homestay_booking.group_homestay_manager'),
+        ])]"/>
+    </record>
+
+    <record id="homestay_booking.menu_homestay_report_tickets" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('homestay_booking.group_homestay_manager')])]"/>
+    </record>
+</odoo>
