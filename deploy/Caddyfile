@@ -1,0 +1,15 @@
+{
+    auto_https disable_redirects
+    http_port 8080
+}
+
+70-153-136-111.sslip.io {
+    tls {
+        issuer acme {
+            disable_http_challenge
+        }
+    }
+    reverse_proxy nginx:8070 {
+        flush_interval -1
+    }
+}

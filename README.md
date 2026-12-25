@@ -1,6 +1,6 @@
 # MotelHub / Hoa Phượng (Pentabug) — Odoo 18 Community ERP
 
-Hệ thống Quản lý Nhà nghỉ triển khai trên **Odoo 18.0 Community** (`http://70.153.136.111:8069`), PostgreSQL 18 (`neondb`), Nginx reverse proxy. Công ty vận hành chính: **Pentabug** (`res.company` ID `3`, VND, hệ thống tài khoản Việt Nam `l10n_vn` TT200).
+Hệ thống Quản lý Nhà nghỉ triển khai trên **Odoo 18.0 Community** (**HTTPS:** `https://70-153-136-111.sslip.io` | HTTP dự phòng: `http://70.153.136.111:8069`), PostgreSQL 18 (`neondb`), Nginx + Caddy reverse proxy (Let's Encrypt TLS-ALPN-01 tự gia hạn qua cổng `443`). Công ty vận hành chính: **Pentabug** (`res.company` ID `3`, VND, hệ thống tài khoản Việt Nam `l10n_vn` TT200).
 
 ## 1. Cấu trúc Custom Addons
 | Addon | Version | Vai trò chính |
