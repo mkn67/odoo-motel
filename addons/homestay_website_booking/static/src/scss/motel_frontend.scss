@@ -496,8 +496,8 @@
 
 .motel-qr-img {
     display: block;
-    width: min(260px, 75vw);
-    max-width: 100%;
+    width: 75vw;
+    max-width: 260px;
     height: auto;
     aspect-ratio: 1 / 1;
     object-fit: contain;
@@ -505,7 +505,8 @@
 }
 
 .motel-qr-img-compact {
-    width: min(200px, 68vw);
+    width: 68vw;
+    max-width: 200px;
 }
 
 /* ---------- Mobile Refinements ---------- */

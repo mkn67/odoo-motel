@@ -259,7 +259,8 @@
 }
 
 .hp-revenue-bar i {
-    width: min(72%, 28px);
+    width: 72%;
+    max-width: 28px;
     background: linear-gradient(180deg, var(--motel-cta), #ee907e);
 }
 
@@ -278,8 +279,14 @@
 
 .hp-dash-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 12px;
+}
+
+@media (max-width: 479.98px) {
+    .hp-dash-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 .hp-dash-card {
