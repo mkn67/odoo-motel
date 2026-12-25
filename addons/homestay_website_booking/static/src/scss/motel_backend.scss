@@ -362,6 +362,37 @@
 }
 
 @media (max-width: 767.98px) {
+    .o_web_client .o_component_with_search_panel .o_search_panel {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 200px;
+        overflow-y: auto;
+        flex: 0 0 auto;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--motel-line);
+    }
+
+    .o_web_client .o_component_with_search_panel .o_search_panel_sidebar {
+        writing-mode: horizontal-tb !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 40px;
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 12px !important;
+        border-right: 0 !important;
+        border-bottom: 1px solid var(--motel-line);
+    }
+
+    .o_web_client .o_component_with_search_panel .o_kanban_renderer {
+        flex: 1 1 auto !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+    }
+
     .o_web_client .o_homestay_rooms {
         padding: 10px;
         gap: 10px;
