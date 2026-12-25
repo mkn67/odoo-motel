@@ -1,0 +1,80 @@
+/* ==========================================================================
+   MotelHub / Hoa Phượng — Fluent Acrylic Design Tokens
+   Coastal Slate-Teal & Hoa Phượng Coral
+   NOTE: Never use CSS import rules inside Odoo asset bundles.
+   ========================================================================== */
+
+:root {
+    /* Brand & Accent */
+    --motel-brand-900: #12262b;
+    --motel-brand-800: #18343b;
+    --motel-brand-700: #224650;
+    --motel-cta: #c94028;
+    --motel-cta-hover: #ad341f;
+    --motel-cta-ink: #ffffff;
+    --motel-cta-soft: rgba(201, 64, 40, 0.12);
+    --motel-teal: #0f6b63;
+    --motel-teal-soft: #e6f4f1;
+    --motel-ink: #142229;
+    --motel-muted: #556670;
+    --motel-line: rgba(18, 38, 43, 0.12);
+
+    /* 5 Room Status Accents */
+    --motel-st-available: #0f7b4b;
+    --motel-st-reserved: #0b63b8;
+    --motel-st-occupied: #c94028;
+    --motel-st-cleaning: #b47408;
+    --motel-st-maintenance: #b92d2d;
+
+    /* Ambient Mesh Canvas */
+    --motel-canvas-bg: #f3f6f9;
+    --motel-ambient-mesh:
+        radial-gradient(960px circle at 6% -8%, rgba(15, 107, 99, 0.08), transparent 56%),
+        radial-gradient(840px circle at 96% 8%, rgba(201, 64, 40, 0.06), transparent 54%),
+        linear-gradient(180deg, #f3f6f9 0%, #eef3f7 100%);
+
+    /* Fluent Acrylic Surfaces */
+    --motel-acrylic-bg: rgba(255, 255, 255, 0.80);
+    --motel-acrylic-strong: rgba(255, 255, 255, 0.90);
+    --motel-acrylic-dark: rgba(18, 38, 43, 0.88);
+    --motel-acrylic-blur: 14px;
+    --motel-acrylic-sat: 140%;
+    --motel-acrylic-border: rgba(255, 255, 255, 0.72);
+    --motel-acrylic-rim: rgba(18, 38, 43, 0.11);
+
+    /* Multi-layer Shadows */
+    --motel-shadow-sm: 0 2px 10px rgba(18, 38, 43, 0.06), 0 1px 2px rgba(18, 38, 43, 0.05);
+    --motel-shadow-md: 0 12px 30px rgba(18, 38, 43, 0.10), 0 2px 6px rgba(18, 38, 43, 0.05);
+    --motel-shadow-lg: 0 20px 44px rgba(18, 38, 43, 0.16), 0 4px 12px rgba(18, 38, 43, 0.07);
+
+    /* Crisp Radii & GPU Motion */
+    --motel-r-card: 10px;
+    --motel-r-ctrl: 6px;
+    --motel-r-pill: 999px;
+    --motel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --motel-fast: 160ms;
+    --motel-med: 280ms;
+}
+
+@media (max-width: 767.98px) {
+    :root {
+        --motel-acrylic-blur: 8px;
+        --motel-acrylic-sat: 120%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .motel-reveal,
+    .motel-price-pulse,
+    .motel-qr-shell,
+    .motel-step-dot,
+    .hp-room-card,
+    .hp-ota-card,
+    .hp-cat-card,
+    .hp-dash-card,
+    .o_kanban_record,
+    .modal-content {
+        animation: none !important;
+        transition: none !important;
+    }
+}

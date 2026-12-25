@@ -162,8 +162,8 @@
                             </div>
                             <a href="/dat-phong" class="hp-btn-outline">Xem tất cả phòng →</a>
                         </div>
-                        <div class="row g-4">
-                            <div class="col-md-6 col-lg-4" t-foreach="featured_rooms" t-as="room">
+                        <div class="hp-featured-grid">
+                            <div t-foreach="featured_rooms" t-as="room">
                                 <t t-set="room_gallery" t-value="room.get_gallery_image_urls()"/>
                                 <div class="hp-room-card">
                                     <a t-attf-href="/dat-phong/phong/#{room.id}" class="hp-room-media d-block">
@@ -438,7 +438,7 @@
                                 <p class="mb-0">Hãy chọn lại loại phòng hoặc sức chứa để xem thêm lựa chọn.</p>
                             </div>
 
-                            <div id="hpRoomsGrid" class="d-flex flex-column gap-3 mb-4" t-if="display_rooms">
+                            <div id="hpRoomsGrid" class="hp-rooms-grid mb-4" t-if="display_rooms">
                                 <t t-foreach="display_rooms" t-as="room">
                                     <t t-set="unit_rate" t-value="room.price_per_hour if pricing_type == 'hourly' else ((room.price_per_day or room.price_per_night) if pricing_type == 'daily' else room.price_per_night)"/>
                                     <t t-set="est_total" t-value="unit_rate * stay_units"/>
@@ -791,6 +791,26 @@
                         <span class="hp-eyebrow">GỬI YÊU CẦU THÀNH CÔNG</span>
                         <h1>Đã nhận yêu cầu đặt phòng</h1>
                         <t t-set="show_payment" t-value="booking.state in ('pending', 'draft', 'confirmed') and booking.balance_due &gt; 0"/>
+                        <t t-set="st" t-value="booking.state"/>
+                        <t t-set="step_level" t-value="4 if st in ('ready_checkin', 'checked_in', 'checkin', 'checkout', 'done') else (3 if show_payment else (2 if st == 'confirmed' else 1))"/>
+                        <ol class="motel-steps" t-if="st != 'cancelled'" aria-label="Tiến trình đặt phòng">
+                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 1 else 'is-current')">
+                                <span class="motel-step-dot">1</span>
+                                <span>Chờ xác nhận</span>
+                            </li>
+                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 2 else ('is-current' if step_level == 2 else ''))">
+                                <span class="motel-step-dot">2</span>
+                                <span>Đã xác nhận</span>
+                            </li>
+                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 3 else ('is-current' if step_level == 3 else ''))">
+                                <span class="motel-step-dot">3</span>
+                                <span>Thanh toán</span>
+                            </li>
+                            <li t-att-class="'motel-step ' + ('is-done' if st in ('checked_in', 'checkin', 'checkout', 'done') else ('is-current' if st == 'ready_checkin' else ''))">
+                                <span class="motel-step-dot">4</span>
+                                <span>Sẵn sàng Check-in</span>
+                            </li>
+                        </ol>
                         <div t-if="show_payment" class="hp-notice">Vui lòng thanh toán 100% tiền phòng theo mã VietQR bên dưới. Sau khi xác nhận thanh toán, hệ thống sẽ phát hành Hóa đơn và mã QR Check-in.</div>
 
                         <div class="hp-code-box">
@@ -832,8 +852,12 @@
                         <div class="hp-policy-card mb-4" t-if="vietqr_url and show_payment">
                             <h3>Quét mã VietQR thanh toán 100% để nhận Hóa đơn &amp; QR Check-in</h3>
                             <div class="d-flex align-items-center gap-3 flex-wrap">
-                                <img t-att-src="vietqr_url" alt="VietQR thanh toán tiền phòng" style="width:180px;height:180px" loading="lazy"/>
-                                <p class="mb-0" style="color:#556670;font-size:13.5px;line-height:1.7">
+                                <div class="motel-qr-shell">
+                                    <div class="motel-qr-plate">
+                                        <img t-att-src="vietqr_url" alt="VietQR thanh toán tiền phòng" class="motel-qr-img motel-qr-img-compact" loading="lazy"/>
+                                    </div>
+                                </div>
+                                <p class="mb-0" style="color:#556670;font-size:13.5px;line-height:1.7;flex:1 1 220px">
                                     Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
                                 </p>
                             </div>
@@ -853,7 +877,11 @@
                             <p><strong>Nhận/trả dự kiến:</strong> <span t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/> – <span t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/></p>
                             <p><strong>Tổng tiền:</strong> <span t-field="booking.total_amount"/>; <strong>Đã thanh toán:</strong> <span t-field="booking.amount_paid"/></p>
                             <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
-                            <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" style="width:260px;height:260px"/>
+                            <div class="motel-qr-shell mb-2">
+                                <div class="motel-qr-plate">
+                                    <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" class="motel-qr-img"/>
+                                </div>
+                            </div>
                             <p class="small mt-2 mb-1">Đưa mã QR này cho lễ tân quét khi Check-in.</p>
                             <p class="small text-muted mb-2"><strong>Lưu ý khi nhận phòng:</strong> Vui lòng mang theo CCCD/Hộ chiếu bản gốc để lễ tân nhập thông tin và xác minh trước khi Check-in.</p>
                             <a t-att-href="'/report/pdf/homestay_booking.action_report_booking_confirmation/%s' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>

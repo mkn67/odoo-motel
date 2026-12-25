@@ -14,11 +14,17 @@
     ],
     'assets': {
         'web.assets_frontend': [
+            'homestay_website_booking/static/src/scss/motel_tokens.scss',
             'homestay_website_booking/static/src/css/website.css',
+            'homestay_website_booking/static/src/scss/motel_frontend.scss',
             'homestay_website_booking/static/src/js/booking_app.js',
+            'homestay_website_booking/static/src/js/motel_motion.js',
         ],
         'web.assets_backend': [
+            'homestay_website_booking/static/src/scss/motel_tokens.scss',
             'homestay_website_booking/static/src/css/backend.css',
+            'homestay_website_booking/static/src/scss/motel_backend.scss',
+            'homestay_website_booking/static/src/js/operation_dashboard.js',
         ],
     },
     'installable': True,

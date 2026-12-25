@@ -1,0 +1,514 @@
+/* ==========================================================================
+   MotelHub / Hoa Phượng — Fluent Acrylic Backend & Responsive Layer
+   Loaded after backend.css in web.assets_backend.
+
+   STACKING-CONTEXT SAFETY RULE:
+   NEVER apply backdrop-filter, transform, or filter to .o_action_manager,
+   .o_content, .o_form_view, .o_list_view, .o_form_sheet_bg, .o_form_sheet,
+   or .o_kanban_renderer so Odoo Owl dropdowns, DateTimePicker, Many2one
+   autocomplete, and modals always stack correctly.
+   ========================================================================== */
+
+:root {
+    --hp-ink: #142229;
+    --hp-canvas: #f3f6f9;
+    --hp-cream: #edf2f5;
+    --hp-primary: #12262b;
+    --hp-primary-soft: #0f6b63;
+    --hp-accent: #c94028;
+    --hp-accent-soft: #fdf0ed;
+    --hp-border: rgba(18, 38, 43, 0.12);
+    --hp-muted: #556670;
+    --hp-ok: #0f7b4b;
+    --hp-info: #0b63b8;
+    --hp-warn: #b47408;
+    --hp-danger: #b92d2d;
+    --hp-radius: 10px;
+    --hp-shadow: var(--motel-shadow-sm);
+}
+
+/* ---------- Acrylic Top Navbar ---------- */
+.o_web_client .o_main_navbar {
+    background: var(--motel-acrylic-dark) !important;
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: var(--motel-shadow-sm);
+}
+
+.o_web_client .o_main_navbar .o_menu_brand::before {
+    background: var(--motel-cta);
+    box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.28);
+}
+
+/* ---------- Acrylic Control Panel (no transform/filter!) ---------- */
+.o_web_client .o_control_panel {
+    background: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border-bottom: 1px solid var(--motel-line);
+    box-shadow: 0 4px 16px rgba(18, 38, 43, 0.05);
+}
+
+/* ---------- Acrylic Modals & Notifications ---------- */
+@keyframes motelModalPop {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.o_web_client .modal-content {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-lg), 0 0 0 1px var(--motel-acrylic-rim);
+    animation: motelModalPop var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .o_notification {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-md);
+}
+
+/* ---------- Ambient Canvas (plain background only — safe stacking!) ---------- */
+.o_web_client .o_form_view .o_form_sheet_bg,
+.o_web_client .o_kanban_renderer {
+    background-color: var(--motel-canvas-bg);
+    background-image: var(--motel-ambient-mesh);
+}
+
+/* ---------- Primary Buttons ---------- */
+.o_web_client .btn-primary,
+.o_web_client .o_form_button_save {
+    background-color: var(--motel-cta);
+    border-color: var(--motel-cta);
+    color: var(--motel-cta-ink);
+    border-radius: var(--motel-r-ctrl);
+    transition:
+        background-color var(--motel-fast) var(--motel-ease),
+        border-color var(--motel-fast) var(--motel-ease),
+        transform var(--motel-fast) var(--motel-ease),
+        box-shadow var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .btn-primary:hover,
+.o_web_client .btn-primary:focus,
+.o_web_client .o_form_button_save:hover {
+    background-color: var(--motel-cta-hover);
+    border-color: var(--motel-cta-hover);
+    color: var(--motel-cta-ink);
+    box-shadow: 0 4px 12px rgba(201, 64, 40, 0.24);
+}
+
+.o_web_client .btn-primary:active,
+.o_web_client .o_form_button_save:active {
+    transform: scale(0.98);
+}
+
+.o_web_client .o_form_statusbar .o_statusbar_buttons .btn,
+.o_web_client .o_form_statusbar .o_statusbar_status .o_arrow_button {
+    border-radius: var(--motel-r-ctrl);
+    transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease);
+}
+
+/* ==========================================================================
+   Dashboard (/odoo/action-462/9 — homestay.dashboard) Responsive Fix
+   ========================================================================== */
+.o_form_view .o_form_sheet_bg:has(.hp-dash) {
+    padding: clamp(6px, 1.4vw, 16px) !important;
+}
+
+.o_form_view .o_form_sheet:has(.hp-dash) {
+    padding: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.hp-dash {
+    background: transparent;
+    padding: clamp(10px, 2vw, 22px);
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow-x: clip;
+}
+
+.hp-dash-head h2 {
+    color: var(--motel-ink);
+    font-size: clamp(19px, 2.2vw, 24px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+}
+
+.hp-kpi,
+.hp-chart-card,
+.hp-dash-card {
+    background: var(--motel-acrylic-bg);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-sm), 0 0 0 1px var(--motel-acrylic-rim);
+    min-width: 0;
+    max-width: 100%;
+}
+
+.hp-kpi {
+    padding: clamp(12px, 1.6vw, 16px);
+}
+
+.hp-kpi strong {
+    font-size: clamp(20px, 2.2vw, 28px);
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.hp-dash-kpis-compact {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 1199.98px) {
+    .hp-dash-kpis-compact {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hp-dash-kpis-compact {
+        grid-template-columns: 1fr;
+    }
+}
+
+.hp-operation-dashboard {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+    min-width: 0;
+}
+
+@media (min-width: 900px) and (max-width: 1279.98px) {
+    .hp-operation-dashboard {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .hp-queue-chart {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 899.98px) {
+    .hp-operation-dashboard {
+        grid-template-columns: 1fr;
+    }
+}
+
+.hp-chart-card {
+    padding: clamp(14px, 1.8vw, 18px);
+    overflow: hidden;
+}
+
+.hp-room-chart {
+    display: grid;
+    grid-template-columns: 136px minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+}
+
+@media (max-width: 575.98px) {
+    .hp-room-chart {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+
+    .hp-chart-legend {
+        width: 100%;
+    }
+}
+
+.hp-revenue-bars {
+    height: 196px;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    align-items: end;
+    gap: clamp(4px, 1vw, 10px);
+    border-bottom: 1px solid var(--motel-line);
+    padding-top: 22px;
+    min-width: 0;
+}
+
+.hp-revenue-bar {
+    min-width: 0;
+}
+
+.hp-revenue-bar i {
+    width: min(72%, 28px);
+    background: linear-gradient(180deg, var(--motel-cta), #ee907e);
+}
+
+.hp-revenue-bar small,
+.hp-revenue-value {
+    font-size: clamp(9px, 2vw, 11px);
+}
+
+.hp-queue-row {
+    grid-template-columns: minmax(82px, 112px) minmax(0, 1fr) 28px;
+}
+
+.hp-queue-row i {
+    background: linear-gradient(90deg, var(--motel-brand-800), var(--motel-teal));
+}
+
+.hp-dash-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    gap: 12px;
+}
+
+.hp-dash-card {
+    text-align: left;
+    cursor: pointer;
+    transition:
+        transform var(--motel-fast) var(--motel-ease),
+        box-shadow var(--motel-fast) var(--motel-ease),
+        border-color var(--motel-fast) var(--motel-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .hp-dash-card:hover {
+        transform: translateY(-2px);
+        border-color: var(--motel-cta);
+        box-shadow: var(--motel-shadow-md);
+    }
+}
+
+/* ==========================================================================
+   Kanban (Rooms, Bookings, Tickets)
+   ========================================================================== */
+.o_web_client .o_kanban_renderer .o_kanban_group {
+    background: rgba(255, 255, 255, 0.56);
+    border: 1px solid var(--motel-line);
+    border-radius: var(--motel-r-card);
+    padding: 8px;
+}
+
+.o_web_client .o_kanban_record {
+    border-radius: var(--motel-r-card);
+    border: 1px solid var(--motel-line);
+    box-shadow: var(--motel-shadow-sm);
+    transition:
+        transform var(--motel-fast) var(--motel-ease),
+        box-shadow var(--motel-fast) var(--motel-ease),
+        border-color var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .o_homestay_rooms .o_kanban_record {
+    border-left-width: 4px;
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-sm);
+}
+
+.hp-room-state-available { border-left: 4px solid var(--motel-st-available) !important; }
+.hp-room-state-reserved { border-left: 4px solid var(--motel-st-reserved) !important; }
+.hp-room-state-occupied { border-left: 4px solid var(--motel-st-occupied) !important; }
+.hp-room-state-cleaning { border-left: 4px solid var(--motel-st-cleaning) !important; }
+.hp-room-state-maintenance { border-left: 4px solid var(--motel-st-maintenance) !important; }
+
+.hp-room-code-badge {
+    background: rgba(18, 38, 43, 0.86);
+    border-radius: var(--motel-r-ctrl);
+}
+
+.hp-room-prices strong {
+    color: var(--motel-brand-900);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .o_web_client .o_kanban_record:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--motel-shadow-md);
+    }
+}
+
+.o_web_client .o_kanban_record.o_dragged,
+.o_web_client .o_kanban_record.ui-sortable-helper {
+    transform: rotate(1deg) scale(1.02);
+    box-shadow: var(--motel-shadow-lg);
+}
+
+@media (max-width: 767.98px) {
+    .o_web_client .o_homestay_rooms {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .o_web_client .o_kanban_renderer .o_kanban_group {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .o_web_client .o_homestay_rooms .o_kanban_record {
+        min-width: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+    }
+
+    .hp-room-prices {
+        grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    }
+}
+
+/* ==========================================================================
+   Form View, Statusbar, List View, One2Many & Chatter Responsive
+   ========================================================================== */
+.o_web_client .o_form_view .o_form_sheet {
+    border-radius: var(--motel-r-card);
+    border: 1px solid var(--motel-line);
+    box-shadow: var(--motel-shadow-sm);
+    padding: clamp(12px, 2.4vw, 24px);
+    background: #ffffff;
+}
+
+.o_web_client .o_form_statusbar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px clamp(10px, 2vw, 16px);
+}
+
+.o_web_client .o_form_statusbar .o_statusbar_buttons {
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* List View readability & numeric alignment */
+.o_web_client .o_list_view .o_list_renderer {
+    background: #ffffff;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+.o_web_client .o_field_one2many .o_list_renderer {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+.o_web_client .o_list_view table.table tbody tr {
+    transition: background-color 140ms ease;
+}
+
+.o_web_client .o_list_view table.table tbody tr:hover > td.o_data_cell {
+    background-color: #f1f6f8;
+}
+
+.o_web_client .o_list_number,
+.o_web_client .o_data_cell.o_list_number {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Compact control panel on tablet/mobile */
+@media (max-width: 991.98px) {
+    .o_web_client .o_control_panel {
+        padding: 8px 10px !important;
+    }
+
+    .o_web_client .o_control_panel_main {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+    }
+}
+
+/* Chatter stacks cleanly below sheet under 1200px */
+@media (max-width: 1199.98px) {
+    .o_web_client .o_form_view_container .o_form_view {
+        flex-direction: column !important;
+    }
+
+    .o_web_client .o-mail-Form-chatter,
+    .o_web_client .o-mail-ChatterContainer {
+        width: 100% !important;
+        max-width: 100% !important;
+        border-left: 0 !important;
+        border-top: 1px solid var(--motel-line);
+    }
+}
+
+/* Strict mobile 1-column form layout & zero horizontal overflow */
+@media (max-width: 767.98px) {
+    .o_web_client .o_form_view .o_form_sheet_bg {
+        padding: 8px !important;
+        overflow-x: clip;
+    }
+
+    .o_web_client .o_form_view .o_form_sheet {
+        margin: 0 !important;
+        padding: 12px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .o_web_client .o_form_view .o_group {
+        display: block !important;
+        width: 100% !important;
+    }
+
+    .o_web_client .o_form_view .o_group .o_inner_group {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .o_web_client .o_form_view .o_inner_group > tbody > tr,
+    .o_web_client .o_form_view .o_inner_group .o_wrap_field {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        width: 100% !important;
+    }
+
+    .o_web_client .o_form_view .o_form_label {
+        margin-bottom: 2px;
+        white-space: normal !important;
+    }
+
+    .o_web_client .o_form_statusbar .o_statusbar_buttons .btn {
+        min-height: 38px;
+    }
+}
+
+/* ---------- No backdrop-filter Fallback ---------- */
+@supports not (backdrop-filter: blur(1px)) {
+    .o_web_client .o_main_navbar {
+        background: #12262b !important;
+    }
+
+    .o_web_client .o_control_panel,
+    .o_web_client .modal-content,
+    .o_web_client .o_notification,
+    .hp-kpi,
+    .hp-chart-card,
+    .hp-dash-card {
+        background: #ffffff !important;
+    }
+}

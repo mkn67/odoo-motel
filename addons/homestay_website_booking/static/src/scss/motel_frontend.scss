@@ -1,0 +1,581 @@
+/* ==========================================================================
+   MotelHub / Hoa Phượng — Fluent Acrylic Frontend & Responsive Layer
+   Loaded after website.css in web.assets_frontend
+   ========================================================================== */
+
+/* ---------- Ambient Mesh Canvas & Safe Overflow ---------- */
+#wrapwrap {
+    background-color: var(--motel-canvas-bg);
+    background-image: var(--motel-ambient-mesh);
+    overflow-x: clip;
+}
+
+#wrapwrap main,
+#wrapwrap #wrap {
+    overflow-x: clip;
+}
+
+/* ---------- Acrylic Navbar ---------- */
+#wrapwrap header #top .navbar,
+#wrapwrap header .navbar {
+    background: var(--motel-acrylic-dark) !important;
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: var(--motel-shadow-sm);
+}
+
+#wrapwrap header .navbar-brand::after {
+    white-space: nowrap;
+}
+
+@media (max-width: 767.98px) {
+    #wrapwrap header .navbar-brand::after {
+        font-size: 18px;
+    }
+}
+
+/* ---------- Floating Glass Search Bar ---------- */
+.hp-ota-search {
+    background: var(--motel-acrylic-strong);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-top: 3px solid var(--motel-cta);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-md), 0 0 0 1px var(--motel-acrylic-rim);
+    padding: 16px 18px;
+}
+
+@media (min-width: 992px) {
+    .booking-page .hp-ota-search {
+        position: sticky;
+        top: 72px;
+        z-index: 20;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .hp-floating-search-wrap {
+        margin-top: -32px;
+    }
+    .booking-page .hp-ota-search,
+    .hp-ota-search {
+        position: static !important;
+        top: auto;
+        padding: 14px;
+        margin-left: 0;
+        margin-right: 0;
+    }
+}
+
+/* ---------- Responsive Room Grids (1 / 2 / 3 cols) ---------- */
+.hp-featured-grid,
+.hp-rooms-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    width: 100%;
+    min-width: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1199.98px) {
+    .hp-featured-grid,
+    .hp-rooms-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .hp-featured-grid,
+    .hp-rooms-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.hp-featured-grid > div,
+.hp-rooms-grid > .hp-room-col {
+    min-width: 0;
+}
+
+.hp-room-col[hidden] {
+    display: none !important;
+}
+
+/* ---------- Crisp Fluent Acrylic Room Cards ---------- */
+.hp-room-card,
+.hp-ota-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--motel-acrylic-bg);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-sm), 0 0 0 1px var(--motel-acrylic-rim);
+    overflow: hidden;
+    transition:
+        transform var(--motel-med) var(--motel-ease),
+        box-shadow var(--motel-med) var(--motel-ease),
+        border-color var(--motel-fast) var(--motel-ease);
+}
+
+.hp-ota-card {
+    grid-template-columns: none;
+}
+
+.hp-ota-media,
+.hp-room-media {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+    width: 100%;
+    background: #dfe7ec;
+}
+
+.hp-ota-media img,
+.hp-room-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 360ms var(--motel-ease);
+}
+
+.hp-ota-body {
+    padding: 15px 16px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.hp-ota-title {
+    font-size: 17.5px;
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.hp-ota-price-col {
+    padding: 12px 16px 16px;
+    border-left: 0;
+    border-top: 1px solid var(--motel-line);
+    background: rgba(245, 248, 250, 0.72);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    text-align: left;
+    gap: 8px;
+}
+
+.hp-ota-price-col .hp-score-box {
+    align-self: flex-start;
+}
+
+.hp-ota-price-col .mt-3 {
+    margin-top: 4px !important;
+}
+
+/* Status glass pills */
+.hp-pill,
+.hp-photo-count {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: var(--motel-r-ctrl);
+}
+
+.hp-pill-success::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #86efac;
+    margin-right: 6px;
+    box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.28);
+}
+
+/* Desktop hover only (no sticky hover on touch devices) */
+@media (hover: hover) and (pointer: fine) {
+    .hp-room-card:hover,
+    .hp-ota-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--motel-shadow-lg), 0 0 0 1px rgba(201, 64, 40, 0.28);
+        border-color: rgba(201, 64, 40, 0.32);
+    }
+
+    .hp-room-card:hover .hp-room-media img,
+    .hp-ota-card:hover .hp-ota-media img,
+    .hp-cat-card:hover img {
+        transform: scale(1.03);
+    }
+
+    .hp-cat-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--motel-shadow-md);
+    }
+
+    .hp-feature-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--motel-shadow-md);
+    }
+}
+
+.hp-cat-card {
+    border-radius: var(--motel-r-card);
+    transition: transform var(--motel-med) var(--motel-ease), box-shadow var(--motel-med) var(--motel-ease);
+}
+
+/* Progressive staggered reveal (visible by default unless JS adds .motel-reveal-pending) */
+.motel-reveal-pending {
+    opacity: 0;
+    transform: translateY(14px);
+}
+
+.motel-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+    transition:
+        opacity var(--motel-med) var(--motel-ease),
+        transform var(--motel-med) var(--motel-ease);
+    transition-delay: calc(var(--motel-stagger, 0) * 50ms);
+}
+
+/* ---------- Sidebar, Trust, KPI & Policy Acrylic Surfaces ---------- */
+.hp-sidebar,
+.hp-kpi-card,
+.hp-policy-card,
+.hp-result-card,
+.hp-empty,
+.hp-table,
+.hp-detail-panel,
+.hp-trust-item,
+.hp-cat-overlay-card {
+    background: var(--motel-acrylic-bg);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border-radius: var(--motel-r-card);
+    border: 1px solid var(--motel-acrylic-border);
+    box-shadow: var(--motel-shadow-sm), 0 0 0 1px var(--motel-acrylic-rim);
+}
+
+.hp-policy-card {
+    border-left: 4px solid var(--motel-teal);
+}
+
+.hp-table {
+    background: var(--motel-acrylic-strong);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+}
+
+@media (max-width: 991.98px) {
+    .hp-sidebar {
+        position: static !important;
+        top: auto;
+        margin-bottom: 12px;
+    }
+}
+
+/* ---------- Crisp Buttons & Controls ---------- */
+#wrapwrap .btn,
+#wrapwrap .btn-primary,
+#wrapwrap .hp-btn-primary,
+#wrapwrap .hp-btn-gold,
+#wrapwrap .hp-btn-outline,
+#wrapwrap .hp-btn-outline-light,
+#wrapwrap .form-control,
+#wrapwrap .form-select {
+    border-radius: var(--motel-r-ctrl);
+}
+
+#wrapwrap .btn-primary,
+#wrapwrap .hp-btn-gold {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+        transform var(--motel-fast) var(--motel-ease),
+        box-shadow var(--motel-fast) var(--motel-ease),
+        background-color var(--motel-fast) var(--motel-ease);
+}
+
+#wrapwrap .btn-primary:active,
+#wrapwrap .hp-btn-gold:active {
+    transform: scale(0.98);
+}
+
+/* ---------- Room Detail Sticky Summary & Price Pulse ---------- */
+.hp-detail-sticky {
+    background: var(--motel-acrylic-strong);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-top: 3px solid var(--motel-cta);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-md), 0 0 0 1px var(--motel-acrylic-rim);
+}
+
+@media (max-width: 991.98px) {
+    .hp-detail-sticky {
+        position: static !important;
+        top: auto;
+        padding: 18px;
+    }
+}
+
+@keyframes motelPricePulse {
+    0% {
+        background-color: rgba(201, 64, 40, 0.16);
+        box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.22);
+        transform: scale(1.02);
+    }
+    100% {
+        background-color: transparent;
+        box-shadow: 0 0 0 0 rgba(201, 64, 40, 0);
+        transform: scale(1);
+    }
+}
+
+.motel-price-pulse {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 0 4px;
+    animation: motelPricePulse 520ms var(--motel-ease);
+}
+
+/* ---------- Booking Progress Stepper (.motel-steps) ---------- */
+.motel-steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 20px 0 22px;
+    padding: 14px 12px;
+    list-style: none;
+    background: rgba(243, 246, 249, 0.85);
+    border: 1px solid var(--motel-line);
+    border-radius: var(--motel-r-card);
+}
+
+.motel-step {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--motel-muted);
+    min-width: 0;
+}
+
+.motel-step:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    top: 13px;
+    left: calc(50% + 16px);
+    right: calc(-50% + 16px);
+    height: 2px;
+    background: rgba(18, 38, 43, 0.14);
+}
+
+.motel-step.is-done:not(:last-child)::after {
+    background: var(--motel-teal);
+}
+
+.motel-step-dot {
+    position: relative;
+    z-index: 1;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 2px solid rgba(18, 38, 43, 0.22);
+    color: var(--motel-muted);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.motel-step.is-done {
+    color: var(--motel-teal);
+}
+
+.motel-step.is-done .motel-step-dot {
+    background: var(--motel-teal);
+    border-color: var(--motel-teal);
+    color: #fff;
+}
+
+@keyframes motelStepPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(201, 64, 40, 0.42); }
+    50% { box-shadow: 0 0 0 6px rgba(201, 64, 40, 0); }
+}
+
+.motel-step.is-current {
+    color: var(--motel-ink);
+    font-weight: 700;
+}
+
+.motel-step.is-current .motel-step-dot {
+    background: var(--motel-cta);
+    border-color: var(--motel-cta);
+    color: #fff;
+    animation: motelStepPulse 2s ease-in-out infinite;
+}
+
+@media (max-width: 767.98px) {
+    .motel-steps {
+        grid-template-columns: 1fr;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .motel-step {
+        flex-direction: row;
+        text-align: left;
+        gap: 10px;
+    }
+
+    .motel-step:not(:last-child)::after {
+        top: 28px;
+        bottom: -12px;
+        left: 12px;
+        right: auto;
+        width: 2px;
+        height: auto;
+    }
+}
+
+/* ---------- Scannable White QR Plate inside Acrylic Frame ---------- */
+@keyframes motelQrPop {
+    0% {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.motel-qr-shell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    background: var(--motel-acrylic-bg);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-md), 0 0 0 1px var(--motel-acrylic-rim);
+    max-width: 100%;
+    animation: motelQrPop 320ms var(--motel-ease);
+}
+
+.motel-qr-plate {
+    background: #FFFFFF;
+    padding: 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(18, 38, 43, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+}
+
+.motel-qr-img {
+    display: block;
+    width: min(260px, 75vw);
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    image-rendering: crisp-edges;
+}
+
+.motel-qr-img-compact {
+    width: min(200px, 68vw);
+}
+
+/* ---------- Mobile Refinements ---------- */
+@media (max-width: 767.98px) {
+    .hp-container {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .hp-result-card {
+        padding: 20px 16px;
+    }
+
+    .hp-code-value {
+        font-size: 18px;
+        word-break: break-word;
+    }
+
+    .hp-detail-thumbs {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+
+    .hp-detail-thumbs .hp-thumb-btn {
+        flex: 0 0 92px;
+    }
+
+    .hp-summary-row {
+        flex-wrap: wrap;
+    }
+
+    .hp-trust-strip {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- Auth Forms Acrylic ---------- */
+#wrapwrap .oe_login_form,
+#wrapwrap .oe_signup_form {
+    background: var(--motel-acrylic-strong);
+    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
+    border: 1px solid var(--motel-acrylic-border);
+    border-radius: var(--motel-r-card);
+    box-shadow: var(--motel-shadow-lg), 0 0 0 1px var(--motel-acrylic-rim);
+}
+
+/* ---------- No backdrop-filter Fallback ---------- */
+@supports not (backdrop-filter: blur(1px)) {
+    #wrapwrap header #top .navbar,
+    #wrapwrap header .navbar {
+        background: #12262b !important;
+    }
+
+    .hp-ota-search,
+    .hp-room-card,
+    .hp-ota-card,
+    .hp-sidebar,
+    .hp-kpi-card,
+    .hp-policy-card,
+    .hp-result-card,
+    .hp-empty,
+    .hp-table,
+    .hp-detail-panel,
+    .hp-detail-sticky,
+    .hp-trust-item,
+    .motel-qr-shell,
+    #wrapwrap .oe_login_form,
+    #wrapwrap .oe_signup_form {
+        background: #ffffff !important;
+    }
+}

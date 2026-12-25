@@ -1,10 +1,10 @@
 (() => {
     const colors = {
-        available: '#2f9e6f',
-        reserved: '#2f7fd1',
-        occupied: '#e07638',
-        cleaning: '#d99a1b',
-        maintenance: '#d1483c',
+        available: '#0f7b4b',
+        reserved: '#0b63b8',
+        occupied: '#c94028',
+        cleaning: '#b47408',
+        maintenance: '#b92d2d',
     };
 
     const number = (value) => {
@@ -124,13 +124,22 @@
         container.innerHTML = items.map((item) => `
             <div class="hp-queue-row">
                 <span>${item.label}</span>
-                <div><i style="width:${Math.max(item.value ? 3 : 0, (item.value / max) * 100}%"></i></div>
+                <div><i style="width:${Math.max(item.value ? 3 : 0, (item.value / max) * 100)}%"></i></div>
                 <strong>${item.value}</strong>
             </div>
         `).join('');
     };
 
     const renderDashboard = (root) => {
+        const rawChart = fieldText(root, 'chart_payload');
+        const rawQueue = fieldText(root, 'queue_payload');
+        if (!rawChart || !rawQueue) {
+            return;
+        }
+        const signature = `${rawChart}|${rawQueue}`;
+        if (root.dataset.hpChartSig === signature) {
+            return;
+        }
         const chartPayload = parsePayload(root, 'chart_payload');
         const queuePayload = parsePayload(root, 'queue_payload');
         if (!chartPayload || !queuePayload) {
@@ -139,6 +148,7 @@
         renderRoomChart(root, chartPayload);
         renderRevenueChart(root, chartPayload.revenues || []);
         renderQueueChart(root, queuePayload);
+        root.dataset.hpChartSig = signature;
         root.dataset.hpChartReady = '1';
     };
 
@@ -147,9 +157,7 @@
         window.clearTimeout(scheduled);
         scheduled = window.setTimeout(() => {
             document.querySelectorAll('.hp-operation-dashboard').forEach((root) => {
-                if (root.dataset.hpChartReady !== '1') {
-                    renderDashboard(root);
-                }
+                renderDashboard(root);
             });
         }, 100);
     };
