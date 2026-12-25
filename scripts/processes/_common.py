@@ -80,10 +80,14 @@ def setup_process_context(env):
 
     bank_journal = env['account.journal'].sudo().search([
         ('company_id', '=', company.id),
-        ('type', 'in', ('bank', 'cash')),
-    ], order='type asc, id asc', limit=1)
-    if not bank_journal:
-        raise ValueError('Công ty Pentabug chưa có sổ nhật ký ngân hàng/tiền mặt.')
+        ('type', '=', 'bank'),
+    ], order='id asc', limit=1)
+    cash_journal = env['account.journal'].sudo().search([
+        ('company_id', '=', company.id),
+        ('type', '=', 'cash'),
+    ], order='id asc', limit=1)
+    if not bank_journal or not cash_journal:
+        raise ValueError('Công ty Pentabug chưa có đủ sổ nhật ký Ngân hàng (bank) và Tiền mặt (cash).')
 
     def _record_for(xmlid, model, vals):
         rec = env.ref(f'pentabug_seed.{xmlid}', raise_if_not_found=False)
@@ -134,6 +138,7 @@ def setup_process_context(env):
         'warehouse': warehouse,
         'minibar_loc': minibar_loc,
         'bank_journal': bank_journal,
+        'cash_journal': cash_journal,
         'customer': customer,
         'supplier': supplier,
         'water': water,
@@ -278,7 +283,7 @@ _PC = setup_process_context(env)
 print(
     f"Ngữ cảnh sẵn sàng: company={_PC['company'].name} | "
     f"warehouse={_PC['warehouse'].name} | "
-    f"journal={_PC['bank_journal'].name} | "
+    f"journal={_PC['bank_journal'].name}/{_PC['cash_journal'].name} | "
     f"mode={'COMMIT' if _PC['commit'] else 'DRY-RUN (ROLLBACK)'}",
     flush=True,
 )
