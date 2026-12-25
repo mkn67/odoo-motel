@@ -5,7 +5,7 @@
     'summary': 'Yêu cầu mua hàng, xuất kho theo định mức (3 nhánh) và tích hợp Minibar',
     'author': 'ERP Project',
     'license': 'LGPL-3',
-    'depends': ['homestay_booking', 'homestay_roles', 'purchase_stock'],
+    'depends': ['homestay_booking', 'homestay_roles', 'homestay_account', 'purchase_stock'],
     'data': [
         'security/inventory_security.xml',
         'security/count_security.xml',

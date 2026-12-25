@@ -17,7 +17,7 @@ VALID_PRICING_TYPES = ('overnight', 'hourly', 'daily')
 
 DEFAULT_POLICY = (
     '• Khách hàng xuất trình CCCD/Hộ chiếu hợp lệ khi nhận phòng (Check-in).\n'
-    '• Yêu cầu đặt phòng online chỉ được giữ chỗ sau khi lễ tân xác nhận và ghi nhận đặt cọc 30%.\n'
+    '• Khách hàng thanh toán 100% tiền phòng và các khoản phụ phí phát sinh (nếu có) khi trả phòng (Check-out).\n'
     '• Miễn phí hủy trước 24 giờ; hủy cần ghi nhận lý do tại quầy lễ tân.\n'
     '• Trả phòng trễ quá 15 phút có thể phát sinh phụ thu theo giờ.'
 )

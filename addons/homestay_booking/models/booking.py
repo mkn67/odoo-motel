@@ -443,17 +443,12 @@ class HomestayBooking(models.Model):
     @api.depends('amount_paid', 'total_amount')
     def _compute_payment_status(self):
         for booking in self:
-            required = getattr(booking, 'website_deposit_amount', 0) or 0
-            if not required:
-                required = booking.currency_id.round(booking.total_amount * 0.30)
             if booking.amount_paid <= 0:
                 booking.payment_status = 'unpaid'
-            elif required and booking.amount_paid >= booking.total_amount:
+            elif booking.total_amount > 0 and booking.amount_paid >= booking.total_amount:
                 booking.payment_status = 'paid'
-            elif booking.amount_paid >= required:
-                booking.payment_status = 'deposit_paid'
             else:
-                booking.payment_status = 'unpaid'
+                booking.payment_status = 'deposit_paid'
 
     @api.model
     def _check_room_availability(self, room_id, check_in, check_out, exclude_booking_id=None):
@@ -479,7 +474,7 @@ class HomestayBooking(models.Model):
         return True
 
     @api.model
-    def _quote(self, room_id, check_in, check_out, pricing_type, payment_choice='deposit'):
+    def _quote(self, room_id, check_in, check_out, pricing_type, payment_choice='full'):
         room = self.env['homestay.room'].sudo().browse(room_id).exists()
         if not room or pricing_type not in ('hourly', 'overnight', 'daily'):
             raise UserError(_('Phòng hoặc hình thức thuê không hợp lệ.'))
@@ -489,7 +484,7 @@ class HomestayBooking(models.Model):
         units = max(1, math.ceil(hours)) if pricing_type == 'hourly' else max(1, math.ceil(hours / 24.0))
         rate = self._rate_for(room, pricing_type)
         subtotal = room.currency_id.round(rate * units)
-        ratio = 1.0 if payment_choice == 'full' else 0.30
+        ratio = 0.30 if payment_choice == 'deposit' else 1.0
         payable = room.currency_id.round(subtotal * ratio)
         return {
             'room_id': room.id,
@@ -590,12 +585,10 @@ class HomestayBooking(models.Model):
         self.check_access('write')
         self._lock_rooms()
         for booking in self:
-            if booking.state not in ('ready_checkin',):
-                if booking.state in ('draft', 'pending', 'confirmed'):
-                    raise UserError(_('Đơn chưa đáp ứng điều kiện thanh toán/chuẩn bị check-in.'))
-                raise UserError(_('Chỉ phiếu đã thanh toán chờ Check-in mới được check-in.'))
-            if booking.payment_status == 'unpaid':
-                raise UserError(_('Đơn chưa thanh toán đủ mức yêu cầu.'))
+            if booking.state not in ('confirmed', 'ready_checkin'):
+                if booking.state in ('draft', 'pending'):
+                    raise UserError(_('Đơn phải được xác nhận trước khi Check-in.'))
+                raise UserError(_('Chỉ phiếu đã xác nhận hoặc chờ Check-in mới được check-in.'))
             if not (booking.guest_id_card or '').strip():
                 raise ValidationError(_('QT-04: Bắt buộc nhập số CCCD/Hộ chiếu của khách trước khi Check-in.'))
             booking.room_id._check_bookable()
@@ -623,10 +616,7 @@ class HomestayBooking(models.Model):
         self.ensure_one()
         self._check_reception_or_manager()
         if self.state != 'confirmed':
-            raise UserError(_('Chỉ đơn đã xác nhận và chờ thanh toán mới được ghi nhận thanh toán.'))
-        required = getattr(self, 'website_deposit_amount', 0) or self.currency_id.round(self.total_amount * 0.30)
-        if self.amount_paid < required:
-            raise UserError(_('Số tiền đã ghi nhận chưa đáp ứng mức thanh toán yêu cầu của đơn.'))
+            raise UserError(_('Chỉ đơn đã xác nhận mới được cập nhật trạng thái chờ Check-in.'))
         if not self.checkin_token:
             self.write({'checkin_token': secrets.token_urlsafe(32)})
         self._transition({'state': 'ready_checkin'})

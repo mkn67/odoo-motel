@@ -25,8 +25,7 @@
             <form string="Phiếu thuê">
                 <header>
                     <button name="action_confirm" type="object" string="Xác nhận đơn" class="btn-primary" invisible="state not in ('draft', 'pending')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_open_payment_wizard" type="object" string="Xác nhận đã nhận tiền" class="btn-primary" invisible="state != 'confirmed'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_checkin" type="object" string="Check-in" class="btn-primary" invisible="state != 'ready_checkin'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_checkin" type="object" string="Check-in" class="btn-primary" invisible="state not in ('confirmed', 'ready_checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state not in ('checked_in', 'checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_done" type="object" string="Hoàn tất" class="btn-primary" invisible="state != 'checkout'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_cancel" type="object" string="Hủy đơn" class="btn-secondary" invisible="state not in ('draft', 'pending', 'confirmed')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
@@ -59,7 +58,7 @@
                     <div class="alert alert-warning" role="alert" invisible="not id_card_missing">
                         QT-04: Chưa nhập số CCCD/Hộ chiếu. Phiếu sẽ không thể nhận phòng cho đến khi bổ sung.
                     </div>
-                    <div class="alert alert-danger" role="alert" invisible="state not in ('checkin', 'checkout', 'done') or balance_due &lt;= 0">
+                    <div class="alert alert-danger" role="alert" invisible="state not in ('checked_in', 'checkin', 'checkout', 'done') or balance_due &lt;= 0">
                         Khách còn nợ <field name="balance_due"/> chưa thanh toán.
                     </div>
                     <group>
@@ -71,14 +70,14 @@
                             <field name="id_card_verified" readonly="state in ('done', 'cancelled')"/>
                         </group>
                         <group string="Phòng thuê">
-                            <field name="room_id" readonly="state in ('checkin', 'checkout', 'done', 'cancelled')"/>
-                            <field name="pricing_type" readonly="state in ('checkin', 'checkout', 'done', 'cancelled')"/>
+                            <field name="room_id" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
+                            <field name="pricing_type" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
                             <field name="room_rate" readonly="True"/>
                             <field name="currency_id" invisible="True"/>
                         </group>
                     </group>
                     <group string="Thời gian thuê">
-                        <field name="planned_checkin_datetime" readonly="state in ('checkin', 'checkout', 'done', 'cancelled')"/>
+                        <field name="planned_checkin_datetime" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
                         <field name="planned_checkout_datetime" readonly="state in ('done', 'cancelled')"/>
                         <field name="actual_checkin_datetime" readonly="True"/>
                         <field name="actual_checkout_datetime" readonly="True"/>

@@ -10,8 +10,7 @@ class ResConfigSettings(models.TransientModel):
     )
     booking_policy = fields.Text(
         string='Chính sách đặt phòng & hủy phòng',
-        config_parameter='homestay_website_booking.booking_policy',
-        help='Quy định nhận/trả phòng, đặt cọc và hủy phòng hiển thị trên trang /dat-phong.',
+        help='Quy định nhận/trả phòng, thanh toán và hủy phòng hiển thị trên trang /dat-phong.',
     )
 
     homestay_bank_bin = fields.Char(
@@ -27,13 +26,21 @@ class ResConfigSettings(models.TransientModel):
 
     def get_values(self):
         values = super().get_values()
-        values['homestay_bank_details'] = self.env['ir.config_parameter'].sudo().get_param(
+        icp = self.env['ir.config_parameter'].sudo()
+        values['homestay_bank_details'] = icp.get_param(
             'homestay_website_booking.bank_details', ''
+        )
+        values['booking_policy'] = icp.get_param(
+            'homestay_website_booking.booking_policy', ''
         )
         return values
 
     def set_values(self):
         super().set_values()
-        self.env['ir.config_parameter'].sudo().set_param(
+        icp = self.env['ir.config_parameter'].sudo()
+        icp.set_param(
             'homestay_website_booking.bank_details', self.homestay_bank_details or ''
+        )
+        icp.set_param(
+            'homestay_website_booking.booking_policy', self.booking_policy or ''
         )

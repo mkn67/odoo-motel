@@ -15,16 +15,21 @@ class HomestayBooking(models.Model):
     _inherit = 'homestay.booking'
 
     invoice_ids = fields.One2many('account.move', 'homestay_booking_id', string='Hóa đơn')
-    invoice_count = fields.Integer(compute='_compute_invoice_count')
+    invoice_count = fields.Integer(compute='_compute_invoice_count', compute_sudo=True)
 
     @api.depends('invoice_ids')
     def _compute_invoice_count(self):
         for booking in self:
-            booking.invoice_count = len(booking.invoice_ids)
+            booking.invoice_count = len(booking.invoice_ids.filtered(lambda inv: inv.move_type == 'out_invoice'))
+
     financial_state = fields.Selection([
-        ('no_invoice', 'Chưa lập hóa đơn'), ('draft', 'Hóa đơn nháp'),
-        ('pending_receipts', 'Còn khoản thu chờ đối soát'), ('open', 'Còn công nợ'),
-        ('settled', 'Đã cấn đủ'), ('needs_review', 'Cần kế toán kiểm tra'),
+        ('no_invoice', 'Chưa lập hóa đơn'),
+        ('draft', 'Hóa đơn nháp'),
+        ('pending_receipts', 'Còn khoản thu chờ đối soát'),
+        ('open', 'Còn công nợ'),
+        ('in_payment', 'Chờ đối soát quỹ/NH'),
+        ('settled', 'Đã thanh toán & đối soát'),
+        ('needs_review', 'Cần kế toán kiểm tra'),
         ('no_charge', 'Không phát sinh tiền'),
     ], string='Tình trạng tài chính', compute='_compute_financial_state', compute_sudo=True)
     invoice_product_id = fields.Many2one(
@@ -51,7 +56,9 @@ class HomestayBooking(models.Model):
                  'invoice_ids.payment_state', 'payment_ids.account_payment_id', 'payment_ids.refund_of_id')
     def _compute_financial_state(self):
         for booking in self:
-            invoices = booking.invoice_ids.filtered(lambda inv: inv.move_type == 'out_invoice' and inv.state != 'cancel')
+            invoices = booking.invoice_ids.filtered(
+                lambda inv: inv.move_type == 'out_invoice' and inv.state != 'cancel'
+            )
             if not invoices:
                 booking.financial_state = 'no_charge' if all(booking.currency_id.is_zero(amount) for amount in (
                     booking.total_amount, booking.amount_paid,
@@ -60,6 +67,10 @@ class HomestayBooking(models.Model):
                 booking.financial_state = 'needs_review'
             elif invoices.state == 'draft':
                 booking.financial_state = 'draft'
+            elif invoices.payment_state == 'paid':
+                booking.financial_state = 'settled'
+            elif invoices.payment_state == 'in_payment':
+                booking.financial_state = 'in_payment'
             elif booking._receipts_to_reconcile().filtered(lambda item: not item.account_payment_id):
                 booking.financial_state = 'pending_receipts'
             elif not booking.currency_id.is_zero(invoices.amount_residual):
@@ -68,67 +79,178 @@ class HomestayBooking(models.Model):
                 booking.financial_state = 'settled'
 
     def _check_financial_completion(self):
+        self.ensure_one()
+        if self.financial_state in ('in_payment', 'settled', 'no_charge'):
+            return
         super()._check_financial_completion()
-        if self.financial_state not in ('settled', 'no_charge'):
-            raise UserError(_('Kế toán cần ghi sổ hóa đơn và đối soát đủ khoản thu trước khi hoàn tất phiếu.'))
+        raise UserError(_('Cần xác nhận hóa đơn và thu đủ 100% (trạng thái Đã thu chờ đối soát hoặc Đã đối soát) trước khi hoàn tất phiếu.'))
+
+    def _get_default_invoice_product(self):
+        self.ensure_one()
+        if self.invoice_product_id:
+            return self.invoice_product_id
+        param = self.env['ir.config_parameter'].sudo().get_param('homestay_account.default_room_product_id')
+        if param and str(param).isdigit():
+            product = self.env['product.product'].sudo().with_company(self.company_id).browse(int(param)).exists()
+            if product and product.sale_ok:
+                return product
+        product = self.env['product.product'].sudo().with_company(self.company_id).search([
+            ('sale_ok', '=', True),
+            ('type', '=', 'service'),
+            '|', ('company_id', '=', False), ('company_id', '=', self.company_id.id),
+        ], order='company_id desc, id asc', limit=1)
+        if not product:
+            raise UserError(_('Chưa cấu hình sản phẩm dịch vụ phòng để lập hóa đơn bán.'))
+        return product
+
+    def _ensure_invoice_partner(self):
+        self.ensure_one()
+        if self.partner_id:
+            return self.partner_id
+        Partner = self.env['res.partner'].sudo().with_company(self.company_id)
+        domain = [('name', '=', self.guest_name)]
+        if (self.guest_phone or '').strip():
+            domain = ['|', ('phone', '=', self.guest_phone.strip()), ('mobile', '=', self.guest_phone.strip()),
+                      ('name', '=', self.guest_name)]
+        partner = Partner.search(domain, limit=1)
+        if not partner:
+            partner = Partner.create({
+                'name': self.guest_name,
+                'phone': self.guest_phone or False,
+                'company_id': self.company_id.id,
+            })
+        super(HomestayBooking, self.sudo()).write({'partner_id': partner.id})
+        return partner
+
+    def _prepare_checkout_invoice_lines(self, product):
+        self.ensure_one()
+        lines = []
+        if self.billing_units > 0 and self.room_rate >= 0:
+            lines.append((0, 0, {
+                'product_id': product.id,
+                'name': _('Tiền phòng %s') % self.room_id.display_name,
+                'quantity': self.billing_units,
+                'price_unit': self.room_rate,
+            }))
+        for line in self.service_line_ids:
+            line_product = line.service_id.invoice_product_id or product
+            lines.append((0, 0, {
+                'product_id': line_product.id,
+                'name': line.name,
+                'quantity': line.quantity,
+                'price_unit': line.unit_price,
+            }))
+        return lines
+
+    def _create_draft_checkout_invoice(self):
+        """Tạo Hóa đơn bán nháp (state='draft') sau khi Check-out. KHÔNG BAO GIỜ tự action_post()."""
+        self.ensure_one()
+        existing = self.env['account.move'].sudo().search([
+            ('homestay_booking_id', '=', self.id),
+            ('move_type', '=', 'out_invoice'),
+            ('state', '!=', 'cancel'),
+        ], limit=1)
+        if existing:
+            return existing
+        partner = self._ensure_invoice_partner()
+        product = self._get_default_invoice_product()
+        if not self.invoice_product_id:
+            super(HomestayBooking, self.sudo()).write({'invoice_product_id': product.id})
+        lines = self._prepare_checkout_invoice_lines(product)
+        if not lines:
+            return self.env['account.move']
+        invoice = self.env['account.move'].sudo().with_company(self.company_id).create({
+            'move_type': 'out_invoice',
+            'partner_id': partner.id,
+            'company_id': self.company_id.id,
+            'currency_id': self.currency_id.id,
+            'homestay_booking_id': self.id,
+            'invoice_origin': self.name,
+            'invoice_date': fields.Date.context_today(self),
+            'invoice_line_ids': lines,
+        })
+        return invoice
+
+    def _sync_draft_invoice(self):
+        """Đồng bộ lại dòng tiền phòng + phụ phí sang Hóa đơn bán nếu vẫn đang ở draft."""
+        for booking in self:
+            if booking.state not in ('checkout',):
+                continue
+            draft_invoices = self.env['account.move'].sudo().search([
+                ('homestay_booking_id', '=', booking.id),
+                ('move_type', '=', 'out_invoice'),
+                ('state', '=', 'draft'),
+            ])
+            if len(draft_invoices) != 1:
+                continue
+            product = booking._get_default_invoice_product()
+            lines = booking._prepare_checkout_invoice_lines(product)
+            if lines:
+                draft_invoices.with_company(booking.company_id).write({
+                    'invoice_line_ids': [(5, 0, 0)] + lines,
+                })
+
+    def action_checkout(self):
+        result = super().action_checkout()
+        for booking in self:
+            if booking.currency_id.compare_amounts(booking.total_amount, 0) > 0:
+                booking._create_draft_checkout_invoice()
+        return result
 
     def action_create_invoice(self):
         self.ensure_one()
         self.check_access('read')
-        if not (self.env.user.has_group('homestay_booking.group_homestay_accountant')
-                or self.env.user.has_group('homestay_booking.group_homestay_manager')):
-            raise AccessError(_('Chỉ kế toán hoặc quản lý được tạo hóa đơn.'))
+        if not (
+            self.env.user.has_group('homestay_booking.group_homestay_reception')
+            or self.env.user.has_group('homestay_booking.group_homestay_accountant')
+            or self.env.user.has_group('homestay_booking.group_homestay_manager')
+        ):
+            raise AccessError(_('Chỉ lễ tân, kế toán hoặc quản lý được lập hóa đơn nháp.'))
         if self.state not in ('checkout', 'done'):
             raise UserError(_('Chỉ lập hóa đơn sau khi khách trả phòng.'))
-        if not self.partner_id:
-            raise UserError(_('Hãy chọn khách hàng trên phiếu thuê trước khi lập hóa đơn.'))
-        if not self.invoice_product_id:
-            raise UserError(_('Hãy chọn sản phẩm dịch vụ dùng để lập hóa đơn.'))
-        # Serialize concurrent requests so one booking cannot create two active invoices.
         self._lock_financials()
-        existing = self.env['account.move'].search([
-            ('homestay_booking_id', '=', self.id), ('move_type', '=', 'out_invoice'),
+        existing = self.env['account.move'].sudo().search([
+            ('homestay_booking_id', '=', self.id),
+            ('move_type', '=', 'out_invoice'),
             ('state', '!=', 'cancel'),
         ], limit=1)
         if existing:
-            raise UserError(_('Phiếu đã có hóa đơn chưa hủy: %s') % existing.display_name)
-        if self.currency_id.compare_amounts(self.amount_paid, self.total_amount) > 0:
-            raise UserError(_('Khoản thu vượt tổng phiếu. Hãy xử lý tiền thừa trước khi lập hóa đơn.'))
-        product = self.invoice_product_id
-        lines = [(0, 0, {'product_id': product.id, 'name': _('Tiền phòng %s') % self.room_id.display_name,
-                         'quantity': self.billing_units, 'price_unit': self.room_rate})]
-        for line in self.service_line_ids:
-            line_product = line.service_id.invoice_product_id or product
-            lines.append((0, 0, {'product_id': line_product.id, 'name': line.name,
-                                  'quantity': line.quantity, 'price_unit': line.unit_price}))
-        invoice = self.env['account.move'].with_company(self.company_id).create({
-            'move_type': 'out_invoice', 'partner_id': self.partner_id.id,
-            'company_id': self.company_id.id, 'currency_id': self.currency_id.id,
-            'homestay_booking_id': self.id, 'invoice_origin': self.name,
-            'invoice_line_ids': lines,
-        })
-        if self.currency_id.compare_amounts(invoice.amount_total, self.total_amount):
-            raise UserError(_('Tổng hóa đơn khác tổng phiếu thuê. Kiểm tra cấu hình thuế của sản phẩm trước khi tiếp tục.'))
-        return {'type': 'ir.actions.act_window', 'res_model': 'account.move',
-                'res_id': invoice.id, 'view_mode': 'form', 'target': 'current'}
+            return {
+                'type': 'ir.actions.act_window', 'res_model': 'account.move',
+                'res_id': existing.id, 'view_mode': 'form', 'target': 'current',
+            }
+        invoice = self._create_draft_checkout_invoice()
+        if not invoice:
+            raise UserError(_('Phiếu không có dòng tiền phòng hoặc phụ phí để lập hóa đơn.'))
+        return {
+            'type': 'ir.actions.act_window', 'res_model': 'account.move',
+            'res_id': invoice.id, 'view_mode': 'form', 'target': 'current',
+        }
 
     def action_view_booking_invoices(self):
         self.ensure_one()
         self.check_access('read')
         self.env['account.move'].check_access('read')
+        invoices = self.invoice_ids.filtered(lambda inv: inv.move_type == 'out_invoice')
+        if len(invoices) == 1:
+            return {
+                'name': _('Hóa đơn của phiếu thuê'), 'type': 'ir.actions.act_window',
+                'res_model': 'account.move', 'res_id': invoices.id,
+                'view_mode': 'form', 'target': 'current',
+            }
         return {
             'name': _('Hóa đơn của phiếu thuê'), 'type': 'ir.actions.act_window',
             'res_model': 'account.move', 'view_mode': 'list,form',
-            'domain': [('id', 'in', self.invoice_ids.ids)], 'context': {'create': False},
+            'domain': [('id', 'in', invoices.ids)], 'context': {'create': False},
         }
 
     def action_sync_receipts(self):
-        """Ghi các khoản đã thu vào hóa đơn đã ghi sổ bằng wizard Odoo."""
+        """Ghi các khoản đã thu nội bộ (legacy) vào hóa đơn đã ghi sổ bằng wizard Odoo."""
         self.ensure_one()
         self.check_access('read')
         if not (self.env.user.has_group('homestay_booking.group_homestay_accountant')
                 or self.env.user.has_group('homestay_booking.group_homestay_manager')):
-            raise AccessError(_('Chỉ kế toán hoặc quản lý được đối soát khoản thu.'))
+            raise AccessError(_('Chỉ kế toán hoặc quản lý được đối soát khoản thu nội bộ.'))
         self._lock_financials()
         invoices = self.env['account.move'].search([
             ('homestay_booking_id', '=', self.id), ('move_type', '=', 'out_invoice'),
@@ -141,7 +263,6 @@ class HomestayBooking(models.Model):
         pending = receipts.filtered(lambda item: not item.account_payment_id)
         if not pending:
             raise UserError(_('Không có khoản thu nào chờ đối soát.'))
-        # Do not create a second payment when someone has registered one directly.
         expected_residual = invoice.amount_total - sum(receipts.filtered('account_payment_id').mapped('amount'))
         if self.currency_id.compare_amounts(invoice.amount_residual, expected_residual):
             raise UserError(_('Số dư hóa đơn đã thay đổi ngoài hệ thống nhà nghỉ. Hãy đối chiếu thủ công trước.'))
@@ -167,18 +288,17 @@ class HomestayBooking(models.Model):
             if len(payments) != 1 or self.currency_id.compare_amounts(
                     previous_residual - invoice.amount_residual, receipt.amount):
                 raise UserError(_('Odoo chưa cấn trừ đúng khoản thu. Kiểm tra cấu hình sổ và tài khoản trung gian.'))
-            # The accountant may read receipts but cannot edit them generally.
             super(HomestayPayment, receipt.sudo()).write({'account_payment_id': payments.id})
         return True
 
     def _check_uninvoiced(self):
-        # Only check whether an invoice exists; the caller does not need
-        # permission to read accounting entries or their contents.
+        # Chỉ chặn khi hóa đơn bán ĐÃ GHI SỔ (posted). Nếu còn draft thì cho sửa phụ phí và tự đồng bộ.
         if self.env['account.move'].sudo().search_count([
             ('homestay_booking_id', 'in', self.ids),
-            ('move_type', '=', 'out_invoice'), ('state', '!=', 'cancel'),
+            ('move_type', '=', 'out_invoice'),
+            ('state', '=', 'posted'),
         ], limit=1):
-            raise UserError(_('Phiếu đã có hóa đơn. Hãy xử lý hóa đơn trước khi thay đổi dịch vụ.'))
+            raise UserError(_('Hóa đơn bán đã được xác nhận (posted). Không thể thay đổi dịch vụ/phụ phí.'))
 
 
 class HomestayService(models.Model):
@@ -197,17 +317,24 @@ class HomestayServiceLine(models.Model):
     def write(self, vals):
         self.mapped('booking_id')._check_uninvoiced()
         result = super().write(vals)
-        self.mapped('booking_id')._check_uninvoiced()
+        bookings = self.mapped('booking_id')
+        bookings._check_uninvoiced()
+        bookings._sync_draft_invoice()
         return result
 
     def unlink(self):
-        self.mapped('booking_id')._check_uninvoiced()
-        return super().unlink()
+        bookings = self.mapped('booking_id')
+        bookings._check_uninvoiced()
+        result = super().unlink()
+        bookings._sync_draft_invoice()
+        return result
 
     @api.model_create_multi
     def create(self, vals_list):
         records = super().create(vals_list)
-        records.mapped('booking_id')._check_uninvoiced()
+        bookings = records.mapped('booking_id')
+        bookings._check_uninvoiced()
+        bookings._sync_draft_invoice()
         return records
 
 

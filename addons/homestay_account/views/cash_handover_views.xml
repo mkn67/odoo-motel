@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_homestay_cash_handover_list" model="ir.ui.view">
+        <field name="name">homestay.cash.handover.list</field>
+        <field name="model">homestay.cash.handover</field>
+        <field name="arch" type="xml">
+            <list string="Bảng kê chốt ca / Nộp quỹ tiền mặt"
+                  decoration-info="state == 'submitted'"
+                  decoration-success="state == 'reconciled'"
+                  decoration-muted="state == 'cancelled'">
+                <field name="name"/>
+                <field name="shift_date"/>
+                <field name="shift_name"/>
+                <field name="journal_id"/>
+                <field name="receptionist_id"/>
+                <field name="accountant_id" optional="show"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="expected_amount" sum="Tổng hệ thống"/>
+                <field name="actual_amount" sum="Tổng thực nộp"/>
+                <field name="difference_amount" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'submitted'"
+                       decoration-success="state == 'reconciled'"
+                       decoration-muted="state == 'cancelled'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_homestay_cash_handover_form" model="ir.ui.view">
+        <field name="name">homestay.cash.handover.form</field>
+        <field name="model">homestay.cash.handover</field>
+        <field name="arch" type="xml">
+            <form string="Bảng kê chốt ca / Phiếu nộp quỹ tiền mặt">
+                <header>
+                    <button name="action_load_cash_payments" type="object" string="Tải khoản thu tiền mặt"
+                            class="btn-secondary"
+                            invisible="state != 'draft'"
+                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_submit" type="object" string="Nộp quỹ cho Kế toán"
+                            class="btn-primary"
+                            invisible="state != 'draft'"
+                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_reconcile_handover" type="object" string="Xác nhận nhận quỹ &amp; Đối soát"
+                            class="btn-primary"
+                            invisible="state != 'submitted'"
+                            groups="homestay_booking.group_homestay_accountant"/>
+                    <button name="action_cancel" type="object" string="Hủy bảng kê"
+                            class="btn-secondary"
+                            invisible="state in ('reconciled', 'cancelled')"
+                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,submitted,reconciled"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Thông tin ca làm việc">
+                            <field name="shift_date" readonly="state != 'draft'"/>
+                            <field name="shift_name" readonly="state != 'draft'"/>
+                            <field name="journal_id" readonly="state != 'draft'"/>
+                            <field name="company_id" invisible="1"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group string="Bàn giao &amp; Đối soát">
+                            <field name="receptionist_id"/>
+                            <field name="accountant_id"/>
+                            <field name="reconciled_at"/>
+                            <field name="statement_id" groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Tổng hợp tiền mặt">
+                            <field name="expected_amount" readonly="1"/>
+                            <field name="actual_amount" readonly="state != 'draft'"/>
+                            <field name="difference_amount" readonly="1"/>
+                        </group>
+                        <group string="Ghi chú">
+                            <field name="note" nolabel="1" placeholder="Ghi chú bàn giao tiền mặt cuối ca hoặc xử lý chênh lệch..."/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Chi tiết các khoản thu tiền mặt">
+                            <field name="payment_ids" readonly="state != 'draft'">
+                                <list create="0" delete="0">
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="partner_id"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="amount" sum="Tổng cộng"/>
+                                    <field name="memo"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_homestay_cash_handover_search" model="ir.ui.view">
+        <field name="name">homestay.cash.handover.search</field>
+        <field name="model">homestay.cash.handover</field>
+        <field name="arch" type="xml">
+            <search string="Tìm bảng kê chốt ca">
+                <field name="name"/>
+                <field name="receptionist_id"/>
+                <field name="shift_date"/>
+                <filter name="submitted" string="Chờ Kế toán nhận quỹ" domain="[('state', '=', 'submitted')]"/>
+                <filter name="reconciled" string="Đã đối soát" domain="[('state', '=', 'reconciled')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_homestay_cash_handover" model="ir.actions.act_window">
+        <field name="name">Bảng kê chốt ca / Nộp quỹ</field>
+        <field name="res_model">homestay.cash.handover</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_homestay_cash_handover_search"/>
+    </record>
+
+    <menuitem id="menu_homestay_finance_ops" name="Tài chính &amp; Chốt ca"
+              parent="homestay_booking.menu_homestay_root" sequence="35"
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+
+    <menuitem id="menu_homestay_cash_handover_ops" name="Bảng kê chốt ca / Nộp quỹ"
+              parent="menu_homestay_finance_ops" action="action_homestay_cash_handover" sequence="10"
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+
+    <menuitem id="menu_homestay_cash_handover_acct" name="Chốt ca tiền mặt (Lễ tân nộp)"
+              parent="menu_homestay_account_root" action="action_homestay_cash_handover" sequence="20"
+              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+</odoo>

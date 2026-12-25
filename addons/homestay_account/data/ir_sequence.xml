@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <record id="seq_homestay_cash_handover" model="ir.sequence">
+        <field name="name">Bảng kê chốt ca / nộp quỹ tiền mặt</field>
+        <field name="code">homestay.cash.handover</field>
+        <field name="prefix">CQ/%(year)s/</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

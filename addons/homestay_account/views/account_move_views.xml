@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_move_form_homestay_reception_ar" model="ir.ui.view">
+        <field name="name">account.move.form.homestay.reception.ar</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <field name="homestay_is_pure_reception" invisible="1"/>
+                <button name="action_post" type="object" string="Xác nhận hóa đơn"
+                        class="oe_highlight"
+                        groups="homestay_booking.group_homestay_reception"
+                        invisible="not homestay_is_pure_reception or move_type != 'out_invoice' or state != 'draft'"/>
+                <button name="action_register_payment" type="object" string="Thu tiền (Register Payment)"
+                        class="oe_highlight"
+                        groups="homestay_booking.group_homestay_reception"
+                        context="{'dont_redirect_to_payments': True, 'display_account_trust': True}"
+                        invisible="not homestay_is_pure_reception or move_type != 'out_invoice' or state != 'posted' or payment_state not in ('not_paid', 'partial')"/>
+            </xpath>
+            <xpath expr="//field[@name='invoice_origin']" position="after">
+                <field name="homestay_booking_id" readonly="1" invisible="not homestay_booking_id"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

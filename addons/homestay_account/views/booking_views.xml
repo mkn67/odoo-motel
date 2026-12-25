@@ -7,7 +7,8 @@
             <field name="state" position="before">
                 <field name="financial_state" widget="badge" optional="show"
                        decoration-success="financial_state in ('settled', 'no_charge')"
-                       decoration-warning="financial_state in ('pending_receipts', 'needs_review')"
+                       decoration-info="financial_state == 'in_payment'"
+                       decoration-warning="financial_state in ('draft', 'pending_receipts', 'needs_review')"
                        decoration-danger="financial_state == 'open'"/>
             </field>
         </field>
@@ -18,13 +19,19 @@
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_create_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o" invisible="state not in ('checkout', 'done')" groups="account.group_account_invoice">
+                <button name="action_create_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="state not in ('checkout', 'done') or invoice_count &gt; 0"
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
                     <div class="o_stat_info"><span class="o_stat_text">Tạo hóa đơn nháp</span></div>
                 </button>
-                <button name="action_sync_receipts" type="object" class="oe_stat_button" icon="fa-check-square-o" invisible="state not in ('checkout', 'done')" groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
-                    <div class="o_stat_info"><span class="o_stat_text">Đối soát khoản thu</span></div>
+                <button name="action_sync_receipts" type="object" class="oe_stat_button" icon="fa-check-square-o"
+                        invisible="state not in ('checkout', 'done') or not payment_count"
+                        groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
+                    <div class="o_stat_info"><span class="o_stat_text">Đối soát khoản thu cũ</span></div>
                 </button>
-                <button name="action_view_booking_invoices" type="object" class="oe_stat_button" icon="fa-book" invisible="not invoice_count" groups="account.group_account_invoice">
+                <button name="action_view_booking_invoices" type="object" class="oe_stat_button" icon="fa-book"
+                        invisible="not invoice_count"
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
                     <field name="invoice_count" widget="statinfo" string="Hóa đơn"/>
                 </button>
             </xpath>
@@ -35,12 +42,15 @@
                 <field name="company_id" invisible="True"/>
                 <field name="financial_state" readonly="1" invisible="state not in ('checkout', 'done')"/>
                 <field name="invoice_product_id" groups="account.group_account_invoice"/>
-                <field name="invoice_ids" readonly="1" groups="account.group_account_invoice"/>
+                <field name="invoice_ids" readonly="1" groups="homestay_booking.group_homestay_reception,account.group_account_invoice"/>
             </field>
         </field>
     </record>
-    <menuitem id="menu_homestay_account_root" name="Kế toán nhà nghỉ" sequence="30" groups="homestay_booking.group_homestay_accountant"/>
-    <menuitem id="menu_homestay_account_bookings" name="Phiếu thuê và hóa đơn" parent="menu_homestay_account_root" action="homestay_booking.action_homestay_booking" sequence="10" groups="homestay_booking.group_homestay_accountant"/>
+    <menuitem id="menu_homestay_account_root" name="Kế toán nhà nghỉ" sequence="30"
+              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_account_bookings" name="Phiếu thuê và hóa đơn"
+              parent="menu_homestay_account_root" action="homestay_booking.action_homestay_booking" sequence="10"
+              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
     <record id="view_homestay_complaint_account_form" model="ir.ui.view">
         <field name="name">homestay.complaint.form.account</field>
         <field name="model">homestay.complaint</field>
