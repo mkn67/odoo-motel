@@ -144,6 +144,30 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(booking.room_amount, 300000)
         self.assertFalse(booking.service_line_ids)
 
+    def test_early_hourly_checkout_keeps_booked_hours_and_adds_surcharges(self):
+        booking = self._booking()
+        booking.action_confirm()
+        booking.payment_ids = [(0, 0, {
+            'payment_type': 'payment',
+            'amount': 400000,
+        })]
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            booking.action_checkin()
+        with patch.object(fields.Datetime, 'now', return_value=self.start + timedelta(hours=2)):
+            booking.action_checkout()
+
+        self.assertEqual(booking.billing_units, 4)
+        self.assertEqual(booking.room_amount, 400000)
+        self.assertEqual(booking.balance_due, 0)
+
+        booking.service_line_ids = [(0, 0, {
+            'name': 'Phụ thu minibar',
+            'quantity': 1,
+            'unit_price': 50000,
+        })]
+        self.assertEqual(booking.total_amount, 450000)
+        self.assertEqual(booking.balance_due, 50000)
+
     def test_early_checkin_does_not_overlap_another_reservation(self):
         first = self._booking(start=self.start, end=self.start + timedelta(hours=2))
         first.action_confirm()

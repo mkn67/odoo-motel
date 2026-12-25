@@ -19,6 +19,11 @@
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_checkout_payment" type="object" class="oe_stat_button" icon="fa-money"
+                        invisible="state != 'checkout' or financial_state in ('in_payment', 'settled', 'no_charge')"
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                    <div class="o_stat_info"><span class="o_stat_text">Thanh toán trả phòng</span></div>
+                </button>
                 <button name="action_create_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
                         invisible="state not in ('checkout', 'done') or invoice_count &gt; 0"
                         groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">

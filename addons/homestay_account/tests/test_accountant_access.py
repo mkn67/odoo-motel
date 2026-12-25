@@ -50,6 +50,80 @@ class TestAccountantAccess(TransactionCase):
 
 
 class TestLodgingSettlement(AccountTestInvoicingCommon):
+    def test_reception_checkout_button_posts_invoice_and_records_balance(self):
+        manager = self.env['res.users'].create({
+            'name': 'Quản lý thanh toán trả phòng', 'login': 'homestay_checkout_manager',
+            'groups_id': [(6, 0, [self.env.ref(xmlid).id for xmlid in (
+                'homestay_booking.group_homestay_manager', 'account.group_account_manager',
+            )])],
+        })
+        receptionist = self.env['res.users'].create({
+            'name': 'Lễ tân thanh toán trả phòng', 'login': 'homestay_checkout_reception',
+            'groups_id': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref('homestay_booking.group_homestay_reception').id,
+            ])],
+        })
+        room = self.env['homestay.room'].with_user(manager).create({
+            'code': 'TEST-RECEPTION-SETTLEMENT',
+            'name': 'Phòng kiểm thử thanh toán lễ tân',
+            'price_per_hour': 100,
+        })
+        product = self.env['product.product'].create({
+            'name': 'Dịch vụ lưu trú thanh toán lễ tân',
+            'type': 'service',
+            'taxes_id': [(5, 0, 0)],
+            'property_account_income_id': self.company_data['default_account_revenue'].id,
+        })
+        start = fields.Datetime.now()
+        booking = self.env['homestay.booking'].with_user(manager).create({
+            'guest_name': self.partner_a.name,
+            'partner_id': self.partner_a.id,
+            'room_id': room.id,
+            'planned_checkin_datetime': start,
+            'planned_checkout_datetime': start + timedelta(hours=2),
+            'pricing_type': 'hourly',
+            'invoice_product_id': product.id,
+        })
+        booking.payment_ids = [(0, 0, {
+            'payment_type': 'payment',
+            'amount': 200,
+            'method': 'bank',
+            'note': 'Tiền phòng đã thu trước',
+        })]
+        booking.action_confirm()
+        with patch.object(fields.Datetime, 'now', return_value=start):
+            booking.action_checkin()
+        with patch.object(fields.Datetime, 'now', return_value=start + timedelta(hours=1)):
+            booking.action_checkout()
+        booking.service_line_ids = [(0, 0, {
+            'name': 'Phụ thu minibar',
+            'quantity': 1,
+            'unit_price': 50,
+        })]
+
+        action = booking.with_user(receptionist).action_open_checkout_payment()
+        invoice = self.env['account.move'].sudo().search([
+            ('homestay_booking_id', '=', booking.id),
+            ('move_type', '=', 'out_invoice'),
+        ], limit=1)
+        self.assertEqual(invoice.state, 'posted')
+        self.assertEqual(invoice.amount_residual, 50)
+        self.assertEqual(action['res_model'], 'homestay.payment.wizard')
+        self.assertEqual(booking.financial_state, 'open')
+
+        wizard = self.env['homestay.payment.wizard'].with_user(receptionist).create({
+            'booking_id': booking.id,
+            'payment_type': 'payment',
+            'amount': 50,
+            'method': 'bank',
+            'note': 'Thu phụ thu minibar',
+        })
+        wizard.action_confirm_payment()
+        self.assertEqual(booking.amount_paid, 250)
+        self.assertEqual(booking.balance_due, 0)
+        self.assertEqual(booking.financial_state, 'in_payment')
+
     def test_booking_deposit_and_balance_are_reconciled_before_completion(self):
         manager = self.env['res.users'].create({
             'name': 'Quản lý kiểm thử hóa đơn', 'login': 'homestay_invoice_test_manager',

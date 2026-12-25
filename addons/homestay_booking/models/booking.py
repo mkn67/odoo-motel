@@ -376,12 +376,21 @@ class HomestayBooking(models.Model):
             else:
                 end = booking.actual_checkout_datetime or booking.planned_checkout_datetime
             units = 0.0
-            if start and end and end > start:
+            if booking.pricing_type == 'hourly':
+                booked_hours = (
+                    (booking.planned_checkout_datetime - booking.planned_checkin_datetime).total_seconds() / 3600
+                    if booking.planned_checkout_datetime and booking.planned_checkin_datetime
+                    else 0
+                )
+                actual_hours = (
+                    (booking.actual_checkout_datetime - booking.actual_checkin_datetime).total_seconds() / 3600
+                    if booking.actual_checkout_datetime and booking.actual_checkin_datetime
+                    else 0
+                )
+                units = max(1, math.ceil(booked_hours), math.ceil(actual_hours))
+            elif start and end and end > start:
                 hours = (end - start).total_seconds() / 3600
-                if booking.pricing_type == 'hourly':
-                    units = math.ceil(hours)
-                else:
-                    units = math.ceil(hours / 24)
+                units = math.ceil(hours / 24)
             service_amount = sum(booking.service_line_ids.mapped('amount'))
             room_amount = booking.room_rate * units
             total = room_amount + service_amount

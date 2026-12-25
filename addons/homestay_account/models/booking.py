@@ -245,12 +245,13 @@ class HomestayBooking(models.Model):
         }
 
     def action_sync_receipts(self):
-        """Ghi các khoản đã thu nội bộ (legacy) vào hóa đơn đã ghi sổ bằng wizard Odoo."""
+        """Post recorded booking receipts to the posted customer invoice."""
         self.ensure_one()
         self.check_access('read')
-        if not (self.env.user.has_group('homestay_booking.group_homestay_accountant')
+        if not (self.env.user.has_group('homestay_booking.group_homestay_reception')
+                or self.env.user.has_group('homestay_booking.group_homestay_accountant')
                 or self.env.user.has_group('homestay_booking.group_homestay_manager')):
-            raise AccessError(_('Chỉ kế toán hoặc quản lý được đối soát khoản thu nội bộ.'))
+            raise AccessError(_('Bạn không có quyền ghi nhận khoản thu lên hóa đơn.'))
         self._lock_financials()
         invoices = self.env['account.move'].search([
             ('homestay_booking_id', '=', self.id), ('move_type', '=', 'out_invoice'),
@@ -275,7 +276,7 @@ class HomestayBooking(models.Model):
             ])
             if len(journals) != 1 or len(journals.inbound_payment_method_line_ids) != 1:
                 raise UserError(_('Cần đúng một sổ %s và một phương thức thu để đối soát tự động.') % journal_type)
-            wizard = self.env['account.payment.register'].with_company(self.company_id).with_context(
+            wizard = self.env['account.payment.register'].sudo().with_company(self.company_id).with_context(
                 active_model='account.move', active_ids=invoice.ids,
             ).create({
                 'journal_id': journals.id, 'amount': receipt.amount,
@@ -290,6 +291,60 @@ class HomestayBooking(models.Model):
                 raise UserError(_('Odoo chưa cấn trừ đúng khoản thu. Kiểm tra cấu hình sổ và tài khoản trung gian.'))
             super(HomestayPayment, receipt.sudo()).write({'account_payment_id': payments.id})
         return True
+
+    def action_open_checkout_payment(self):
+        self.ensure_one()
+        self.check_access('read')
+        if not (
+            self.env.user.has_group('homestay_booking.group_homestay_reception')
+            or self.env.user.has_group('homestay_booking.group_homestay_manager')
+        ):
+            raise AccessError(_('Chỉ lễ tân hoặc quản lý được ghi nhận thanh toán trả phòng.'))
+        if self.state != 'checkout':
+            raise UserError(_('Chỉ ghi nhận thanh toán sau khi khách trả phòng.'))
+
+        self._compute_amounts()
+        self._sync_draft_invoice()
+        invoice = self.env['account.move'].sudo().search([
+            ('homestay_booking_id', '=', self.id),
+            ('move_type', '=', 'out_invoice'),
+            ('state', '!=', 'cancel'),
+        ], limit=1)
+        if not invoice:
+            invoice = self._create_draft_checkout_invoice()
+        if not invoice:
+            raise UserError(_('Phiếu không có dòng tiền phòng hoặc phụ phí để lập hóa đơn.'))
+        if invoice.state == 'draft':
+            invoice.action_post()
+        if invoice.state != 'posted':
+            raise UserError(_('Hóa đơn chưa được xác nhận. Hãy nhờ kế toán kiểm tra hóa đơn.'))
+
+        pending_receipts = self._receipts_to_reconcile().filtered(
+            lambda payment: not payment.account_payment_id
+        )
+        if pending_receipts:
+            self.action_sync_receipts()
+
+        if self.currency_id.compare_amounts(self.balance_due, 0) <= 0:
+            return {
+                'name': _('Hóa đơn của phiếu thuê'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'res_id': invoice.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        return {
+            'name': _('Ghi nhận tiền trả phòng'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.payment.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_booking_id': self.id,
+                'default_payment_type': 'payment',
+            },
+        }
 
     def _check_uninvoiced(self):
         # Chỉ chặn khi hóa đơn bán ĐÃ GHI SỔ (posted). Nếu còn draft thì cho sửa phụ phí và tự đồng bộ.
@@ -336,6 +391,17 @@ class HomestayServiceLine(models.Model):
         bookings._check_uninvoiced()
         bookings._sync_draft_invoice()
         return records
+
+
+class HomestayPaymentWizard(models.TransientModel):
+    _inherit = 'homestay.payment.wizard'
+
+    def action_confirm_payment(self):
+        result = super().action_confirm_payment()
+        for wizard in self:
+            if wizard.booking_id.state == 'checkout':
+                wizard.booking_id.action_sync_receipts()
+        return result
 
 
 class HomestayPayment(models.Model):

@@ -9,6 +9,59 @@ from odoo.tests import HttpCase, tagged
 
 @tagged('-at_install', 'post_install')
 class TestWebsiteBooking(HttpCase):
+    def test_booking_confirmation_pdf_is_limited_to_booking_owner(self):
+        portal_group = self.env.ref('base.group_portal')
+        customer = self.env['res.users'].sudo().create({
+            'name': 'PDF Booking Customer',
+            'login': 'pdf_booking_customer',
+            'email': 'pdf_booking_customer@example.com',
+            'password': 'test_booking_pdf_password',
+            'groups_id': [(6, 0, [portal_group.id])],
+        })
+        other_customer = self.env['res.users'].sudo().create({
+            'name': 'Other PDF Customer',
+            'login': 'other_pdf_booking_customer',
+            'email': 'other_pdf_booking_customer@example.com',
+            'password': 'test_booking_pdf_password',
+            'groups_id': [(6, 0, [portal_group.id])],
+        })
+        room = self.env['homestay.room'].sudo().create({
+            'name': 'PDF test room',
+            'code': 'PDF-TEST',
+            'price_per_hour': 100000,
+            'price_per_night': 300000,
+            'company_id': self.env.company.id,
+        })
+        start = datetime.now() + timedelta(days=10)
+        booking = self.env['homestay.booking'].sudo().create({
+            'partner_id': customer.partner_id.id,
+            'guest_name': customer.name,
+            'guest_phone': '0900000000',
+            'room_id': room.id,
+            'planned_checkin_datetime': start,
+            'planned_checkout_datetime': start + timedelta(hours=4),
+            'pricing_type': 'hourly',
+            'room_rate': 100000,
+            'company_id': self.env.company.id,
+            'website_request': True,
+        })
+        self.assertFalse(
+            self.env['homestay.booking'].with_user(customer).check_access_rights(
+                'read', raise_exception=False,
+            ),
+            'Portal customers must not receive general booking read access',
+        )
+
+        self.authenticate(customer.login, 'test_booking_pdf_password')
+        response = self.url_open('/dat-phong/%s/hoa-don' % booking.id)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers.get('Content-Type'), 'application/pdf')
+        self.assertTrue(response.content.startswith(b'%PDF'))
+
+        self.authenticate(other_customer.login, 'test_booking_pdf_password')
+        response = self.url_open('/dat-phong/%s/hoa-don' % booking.id)
+        self.assertEqual(response.status_code, 404)
+
     def test_website_request_and_deposit_are_not_automatically_confirmed(self):
         self.env['ir.config_parameter'].sudo().set_param(
             'homestay_website_booking.bank_details', 'Ngân hàng thử nghiệm - 123456')

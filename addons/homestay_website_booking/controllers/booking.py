@@ -294,3 +294,24 @@ class WebsiteBooking(http.Controller):
         return request.render('homestay_website_booking.message_page', {
             'error': None, 'booking': booking, 'bank_details': bank_details,
         })
+
+    @http.route('/dat-phong/<int:booking_id>/hoa-don', type='http', auth='user', website=True, sitemap=False)
+    def download_booking_confirmation(self, booking_id, **kwargs):
+        booking = request.env['homestay.booking'].sudo().browse(booking_id).exists()
+        if (
+            not booking
+            or booking.partner_id != request.env.user.partner_id
+            or not booking.website_request
+            or booking.company_id != request.website.company_id
+        ):
+            return request.not_found()
+
+        report = request.env['ir.actions.report'].sudo().with_company(booking.company_id)
+        pdf_content, _ = report._render_qweb_pdf(
+            'homestay_booking.action_report_booking_confirmation',
+            [booking.id],
+        )
+        return request.make_response(pdf_content, headers=[
+            ('Content-Type', 'application/pdf'),
+            ('Content-Disposition', 'inline; filename="booking-%s.pdf"' % booking.id),
+        ])

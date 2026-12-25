@@ -884,7 +884,7 @@
                             </div>
                             <p class="small mt-2 mb-1">Đưa mã QR này cho lễ tân quét khi Check-in.</p>
                             <p class="small text-muted mb-2"><strong>Lưu ý khi nhận phòng:</strong> Vui lòng mang theo CCCD/Hộ chiếu bản gốc để lễ tân nhập thông tin và xác minh trước khi Check-in.</p>
-                            <a t-att-href="'/report/pdf/homestay_booking.action_report_booking_confirmation/%s' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>
+                            <a t-att-href="'/dat-phong/%s/hoa-don' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2">
