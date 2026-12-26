@@ -1,6 +1,6 @@
 {
     'name': 'Đặt phòng trực tuyến',
-    'version': '18.0.1.3.0',
+    'version': '18.0.1.4.0',
     'category': 'Website',
     'summary': 'Mini app đặt phòng trực tuyến phong cách boutique cho khách hàng',
     'license': 'LGPL-3',
