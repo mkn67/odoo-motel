@@ -45,6 +45,11 @@ class HomestayDashboard(models.TransientModel):
     queue_payload = fields.Text(compute='_compute_queues')
 
     @api.depends('company_id')
+    def _compute_display_name(self):
+        for dashboard in self:
+            dashboard.display_name = 'Tổng quan vận hành'
+
+    @api.depends('company_id')
     def _compute_currency(self):
         for dashboard in self:
             dashboard.currency_id = dashboard.company_id.currency_id
@@ -196,3 +201,26 @@ class HomestayDashboard(models.TransientModel):
 
     def action_view_maintenance(self):
         return self._open_queue('maintenance', 'Bảo trì đang xử lý', 'homestay.complaint')
+
+    def action_new_booking(self):
+        self.ensure_one()
+        return {
+            'name': 'Tạo phiếu thuê mới',
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.booking',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {'default_company_id': self.company_id.id},
+        }
+
+    def action_open_rooms(self):
+        self.ensure_one()
+        return self.env['ir.actions.actions']._for_xml_id('homestay_booking.action_homestay_room')
+
+    def action_open_qr_scanner(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_url',
+            'url': '/homestay/qr-scan',
+            'target': 'self',
+        }

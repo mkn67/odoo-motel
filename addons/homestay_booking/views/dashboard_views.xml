@@ -8,26 +8,50 @@
                 <sheet>
                     <div class="hp-dash">
                         <div class="hp-dash-head">
-                            <div>
+                            <div class="hp-dash-brand">
+                                <span class="hp-dash-eyebrow"><i class="fa fa-circle me-1"/>Nhà nghỉ Hoa Phượng</span>
                                 <h2>Tổng quan vận hành</h2>
-                                <p>Nhấn vào một thẻ để mở danh sách tương ứng.</p>
+                                <p>Theo dõi nhanh tình trạng phòng, doanh thu và các đầu việc cần xử lý trong ngày.</p>
+                            </div>
+                            <div class="hp-dash-shortcuts">
+                                <button name="action_new_booking" type="object" class="btn btn-primary hp-shortcut-btn" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                                    <i class="fa fa-plus me-1"/> Tạo phiếu thuê
+                                </button>
+                                <button name="action_open_rooms" type="object" class="btn btn-secondary hp-shortcut-btn" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_manager">
+                                    <i class="fa fa-th-large me-1"/> Sơ đồ phòng
+                                </button>
+                                <button name="action_open_qr_scanner" type="object" class="btn btn-secondary hp-shortcut-btn" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                                    <i class="fa fa-qrcode me-1"/> Quét QR Check-in
+                                </button>
                             </div>
                         </div>
                         <div class="hp-dash-kpis hp-dash-kpis-compact">
                             <div class="hp-kpi hp-kpi-hp-accent">
-                                <small>Tổng phòng</small>
+                                <div class="hp-kpi-top">
+                                    <small>Tổng phòng</small>
+                                    <span class="hp-kpi-icon hp-kpi-icon-brand"><i class="fa fa-bed"/></span>
+                                </div>
                                 <strong><field name="room_total" nolabel="1"/></strong>
                             </div>
                             <div class="hp-kpi hp-kpi-hp-info">
-                                <small>Tỷ lệ lấp đầy</small>
+                                <div class="hp-kpi-top">
+                                    <small>Tỷ lệ lấp đầy</small>
+                                    <span class="hp-kpi-icon hp-kpi-icon-info"><i class="fa fa-pie-chart"/></span>
+                                </div>
                                 <strong><field name="occupancy_rate" nolabel="1"/>%</strong>
                             </div>
                             <div class="hp-kpi hp-kpi-hp-ok" groups="homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant">
-                                <small>Doanh thu hôm nay</small>
+                                <div class="hp-kpi-top">
+                                    <small>Doanh thu hôm nay</small>
+                                    <span class="hp-kpi-icon hp-kpi-icon-ok"><i class="fa fa-money"/></span>
+                                </div>
                                 <strong><field name="revenue_today" nolabel="1"/></strong>
                             </div>
                             <div class="hp-kpi hp-kpi-hp-warn" groups="homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant">
-                                <small>Doanh thu tháng này</small>
+                                <div class="hp-kpi-top">
+                                    <small>Doanh thu tháng này</small>
+                                    <span class="hp-kpi-icon hp-kpi-icon-coral"><i class="fa fa-line-chart"/></span>
+                                </div>
                                 <strong><field name="revenue_month" nolabel="1"/></strong>
                             </div>
                         </div>
@@ -58,37 +82,40 @@
                                 <div class="hp-queue-bars" data-hp-queue-bars="1"></div>
                             </section>
                         </div>
+                        <div class="hp-dash-section-title">
+                            <i class="fa fa-bolt me-1"/> Hàng đợi cần xử lý hôm nay
+                        </div>
                         <div class="hp-dash-grid">
                             <button name="action_view_checkin" type="object" class="hp-dash-card">
-                                <small>Check-in hôm nay</small>
+                                <div class="hp-dash-card-top"><small>Check-in hôm nay</small><i class="fa fa-sign-in hp-q-icon hp-q-blue"/></div>
                                 <strong><field name="queue_checkin"/></strong>
                             </button>
                             <button name="action_view_checkout" type="object" class="hp-dash-card">
-                                <small>Trả phòng hôm nay</small>
+                                <div class="hp-dash-card-top"><small>Trả phòng hôm nay</small><i class="fa fa-sign-out hp-q-icon hp-q-coral"/></div>
                                 <strong><field name="queue_checkout"/></strong>
                             </button>
                             <button name="action_view_cleaning" type="object" class="hp-dash-card">
-                                <small>Dọn phòng chờ làm</small>
+                                <div class="hp-dash-card-top"><small>Dọn phòng chờ làm</small><i class="fa fa-magic hp-q-icon hp-q-amber"/></div>
                                 <strong><field name="queue_cleaning"/></strong>
                             </button>
                             <button name="action_view_purchase" type="object" class="hp-dash-card">
-                                <small>YCMH chờ kiểm / duyệt</small>
+                                <div class="hp-dash-card-top"><small>YCMH chờ kiểm / duyệt</small><i class="fa fa-shopping-cart hp-q-icon hp-q-teal"/></div>
                                 <strong><field name="queue_purchase"/></strong>
                             </button>
                             <button name="action_view_stock" type="object" class="hp-dash-card">
-                                <small>YCXK thiếu hàng / chờ bàn giao</small>
+                                <div class="hp-dash-card-top"><small>YCXK thiếu / chờ bàn giao</small><i class="fa fa-cubes hp-q-icon hp-q-brand"/></div>
                                 <strong><field name="queue_stock"/></strong>
                             </button>
                             <button name="action_view_bill" type="object" class="hp-dash-card">
-                                <small>Hóa đơn NCC chờ duyệt chi</small>
+                                <div class="hp-dash-card-top"><small>Hóa đơn NCC chờ duyệt</small><i class="fa fa-file-text-o hp-q-icon hp-q-violet"/></div>
                                 <strong><field name="queue_bill"/></strong>
                             </button>
                             <button name="action_view_ticket" type="object" class="hp-dash-card">
-                                <small>Khiếu nại đang mở</small>
+                                <div class="hp-dash-card-top"><small>Khiếu nại đang mở</small><i class="fa fa-commenting-o hp-q-icon hp-q-coral"/></div>
                                 <strong><field name="queue_ticket"/></strong>
                             </button>
                             <button name="action_view_maintenance" type="object" class="hp-dash-card">
-                                <small>Bảo trì đang xử lý</small>
+                                <div class="hp-dash-card-top"><small>Bảo trì đang xử lý</small><i class="fa fa-wrench hp-q-icon hp-q-violet"/></div>
                                 <strong><field name="queue_maintenance"/></strong>
                             </button>
                         </div>

@@ -1,5 +1,5 @@
 from odoo import _, api, fields, models
-from odoo.exceptions import AccessError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 
 
 class HomestayRoom(models.Model):
@@ -90,6 +90,19 @@ class HomestayRoom(models.Model):
         string='Khách đang ở',
         compute='_compute_current_stay',
     )
+    next_booking_id = fields.Many2one(
+        'homestay.booking',
+        string='Phiếu đặt sắp nhận',
+        compute='_compute_current_stay',
+    )
+    next_guest_name = fields.Char(
+        string='Khách sắp nhận',
+        compute='_compute_current_stay',
+    )
+    open_housekeeping_count = fields.Integer(
+        string='Việc dọn đang mở',
+        compute='_compute_open_housekeeping_count',
+    )
     open_ticket_count = fields.Integer(
         string='Sự cố đang mở',
         compute='_compute_open_ticket_count',
@@ -116,13 +129,78 @@ class HomestayRoom(models.Model):
 
     def _compute_current_stay(self):
         Booking = self.env['homestay.booking'].sudo()
+        now = fields.Datetime.now()
         for room in self:
             active = Booking.search([
                 ('room_id', '=', room.id),
                 ('state', 'in', ('checked_in', 'checkin')),
             ], order='actual_checkin_datetime desc, id desc', limit=1)
+            upcoming = Booking.search([
+                ('room_id', '=', room.id),
+                ('state', 'in', ('confirmed', 'ready_checkin')),
+                ('planned_checkout_datetime', '>', now),
+            ], order='planned_checkin_datetime asc, id asc', limit=1)
             room.current_booking_id = active
             room.current_guest_name = active.guest_name if active else False
+            room.next_booking_id = upcoming
+            room.next_guest_name = upcoming.guest_name if upcoming else False
+
+    def _compute_open_housekeeping_count(self):
+        Housekeeping = self.env['homestay.housekeeping'].sudo()
+        for room in self:
+            room.open_housekeeping_count = Housekeeping.search_count([
+                ('room_id', '=', room.id),
+                ('state', 'in', ('todo', 'in_progress')),
+            ])
+
+    def action_open_housekeeping(self):
+        self.ensure_one()
+        self.check_access('read')
+        self._check_housekeeping_or_manager()
+        Housekeeping = self.env['homestay.housekeeping']
+        open_tasks = Housekeeping.search([
+            ('room_id', '=', self.id),
+            ('state', 'in', ('todo', 'in_progress')),
+        ], order='id desc')
+        if len(open_tasks) == 1:
+            return {
+                'name': _('Công việc dọn phòng'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'homestay.housekeeping',
+                'res_id': open_tasks.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        return {
+            'name': _('Công việc dọn phòng'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.housekeeping',
+            'view_mode': 'list,form',
+            'domain': [('room_id', '=', self.id)],
+            'context': {'create': False},
+        }
+
+    def action_view_next_booking(self):
+        self.ensure_one()
+        self.check_access('read')
+        booking = self.next_booking_id
+        if not booking:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'homestay.booking',
+                'name': _('Phiếu đặt sắp nhận'),
+                'view_mode': 'list,form',
+                'domain': [('room_id', '=', self.id), ('state', 'in', ('confirmed', 'ready_checkin'))],
+                'context': {'create': False},
+            }
+        booking.check_access('read')
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'homestay.booking',
+            'res_id': booking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
 
     def _compute_open_ticket_count(self):
         Complaint = self.env['homestay.complaint'].sudo()

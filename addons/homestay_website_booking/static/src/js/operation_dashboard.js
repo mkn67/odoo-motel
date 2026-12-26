@@ -2,10 +2,10 @@
     const colors = {
         available: '#0f7b4b',
         reserved: '#0b63b8',
-        occupied: '#c94028',
-        to_clean: '#d18b19',
-        cleaning: '#b47408',
-        maintenance: '#b92d2d',
+        occupied: '#d84b31',
+        to_clean: '#d97706',
+        cleaning: '#0d9488',
+        maintenance: '#7c3aed',
     };
 
     const number = (value) => {

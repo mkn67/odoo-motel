@@ -4,7 +4,7 @@
         <field name="name">homestay.booking.list</field>
         <field name="model">homestay.booking</field>
         <field name="arch" type="xml">
-            <list string="Phiếu thuê" decoration-muted="state == 'cancelled'" decoration-success="state == 'done'" decoration-info="state == 'confirmed'" decoration-warning="state in ('checkin', 'checkout')">
+            <list string="Phiếu thuê" decoration-muted="state == 'cancelled'" decoration-success="state == 'done'" decoration-info="state in ('confirmed', 'ready_checkin')" decoration-warning="state in ('checked_in', 'checkin', 'checkout')">
                 <field name="name"/>
                 <field name="guest_name"/>
                 <field name="room_id"/>
@@ -41,7 +41,7 @@
                         <button name="action_print_receipt" type="object" class="oe_stat_button" icon="fa-print" invisible="state in ('draft', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
                             <div class="o_stat_info"><span class="o_stat_text">Phiếu thanh toán</span></div>
                         </button>
-                        <button name="action_open_payment_wizard" type="object" class="oe_stat_button" icon="fa-money" invisible="state in ('done', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                        <button name="action_open_payment_wizard" type="object" class="oe_stat_button" icon="fa-money" invisible="state in ('checkout', 'done', 'cancelled')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
                             <field name="payment_count" widget="statinfo" string="Khoản thu"/>
                         </button>
                         <button name="action_view_complaints" type="object" class="oe_stat_button" icon="fa-exclamation-circle" invisible="not complaint_count" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
@@ -98,7 +98,7 @@
                             </field>
                         </page>
                         <page string="Thanh toán">
-                            <field name="payment_ids" readonly="state in ('done', 'cancelled')">
+                            <field name="payment_ids" readonly="state in ('checkout', 'done', 'cancelled')">
                                 <list editable="bottom">
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="payment_type"/>
@@ -174,17 +174,22 @@
                 <field name="state"/>
                 <templates>
                     <t t-name="card">
-                        <div class="oe_kanban_content">
-                            <div class="o_kanban_record_title"><field name="name"/></div>
-                            <div class="text-muted small mb-1"><field name="room_id"/></div>
-                            <ul class="mb-2">
-                                <li><strong><field name="guest_name"/></strong></li>
-                                <li><field name="planned_checkin_datetime"/></li>
-                            </ul>
-                            <div class="o_kanban_record_bottom">
+                        <div t-attf-class="oe_kanban_content hp-booking-card hp-booking-state-#{record.state.raw_value}">
+                            <div class="hp-booking-card-head">
+                                <span class="o_kanban_record_title"><field name="name"/></span>
+                                <span class="hp-room-mini-pill"><i class="fa fa-bed me-1"/><field name="room_id"/></span>
+                            </div>
+                            <div class="hp-booking-card-meta">
+                                <div><i class="fa fa-user me-1"/><strong><field name="guest_name"/></strong></div>
+                                <div><i class="fa fa-clock-o me-1"/><field name="planned_checkin_datetime"/></div>
+                            </div>
+                            <div class="o_kanban_record_bottom hp-booking-card-foot">
                                 <div class="oe_kanban_bottom_left">
-                                    <field name="total_amount"/>
-                                    <span class="badge text-bg-danger ms-1" t-if="record.balance_due.raw_value &gt; 0"><field name="balance_due"/></span>
+                                    <strong class="hp-booking-amount"><field name="total_amount"/></strong>
+                                </div>
+                                <div class="oe_kanban_bottom_right">
+                                    <span class="badge text-bg-danger" t-if="record.balance_due.raw_value &gt; 0 &amp;&amp; record.state.raw_value !== 'cancelled'">Còn nợ <field name="balance_due"/></span>
+                                    <span class="badge text-bg-success" t-elif="record.balance_due.raw_value &lt;= 0 &amp;&amp; !['draft', 'pending', 'cancelled'].includes(record.state.raw_value)">Đã thanh toán</span>
                                 </div>
                             </div>
                         </div>

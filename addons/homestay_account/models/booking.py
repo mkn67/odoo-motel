@@ -326,6 +326,20 @@ class HomestayBooking(models.Model):
         self._try_auto_done()
         return True
 
+    def action_done(self):
+        for booking in self.filtered(lambda b: b.state == 'checkout'):
+            invoices = self.env['account.move'].sudo().search([
+                ('homestay_booking_id', '=', booking.id),
+                ('move_type', '=', 'out_invoice'),
+                ('state', '=', 'posted'),
+            ])
+            if len(invoices) == 1:
+                inv = invoices[0]
+                pending = booking._receipts_to_reconcile().filtered(lambda p: not p.account_payment_id)
+                if pending and booking.currency_id.compare_amounts(sum(pending.mapped('amount')), inv.amount_residual) <= 0:
+                    booking.with_context(_homestay_skip_auto_done=True).action_sync_receipts()
+        return super().action_done()
+
     def action_open_checkout_payment(self):
         self.ensure_one()
         self.check_access('read')

@@ -210,11 +210,56 @@
     overflow-x: clip;
 }
 
+.hp-dash-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+.hp-dash-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--motel-cta);
+    margin-bottom: 4px;
+}
+
 .hp-dash-head h2 {
     color: var(--motel-ink);
-    font-size: clamp(19px, 2.2vw, 24px);
+    font-size: clamp(20px, 2.3vw, 26px);
     font-weight: 800;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.025em;
+    margin: 0 0 2px;
+}
+
+.hp-dash-head p {
+    margin: 0;
+    color: var(--motel-muted);
+    font-size: 13px;
+}
+
+.hp-dash-shortcuts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.hp-shortcut-btn {
+    border-radius: var(--motel-r-ctrl) !important;
+    font-weight: 600;
+    font-size: 13px;
+    padding: 7px 14px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
 }
 
 .hp-kpi,
@@ -231,8 +276,53 @@
 }
 
 .hp-kpi {
-    padding: clamp(12px, 1.6vw, 16px);
+    padding: clamp(13px, 1.6vw, 18px);
 }
+
+.hp-kpi-top,
+.hp-dash-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.hp-kpi-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex: 0 0 auto;
+}
+
+.hp-kpi-icon-brand { background: rgba(18, 38, 43, 0.09); color: var(--motel-brand-900); }
+.hp-kpi-icon-info { background: rgba(11, 99, 184, 0.12); color: #0b63b8; }
+.hp-kpi-icon-ok { background: rgba(15, 123, 75, 0.12); color: #0f7b4b; }
+.hp-kpi-icon-coral { background: rgba(216, 75, 49, 0.12); color: #c94028; }
+
+.hp-dash-section-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--motel-muted);
+    margin: 4px 0 10px;
+}
+
+.hp-q-icon {
+    font-size: 14px;
+    opacity: 0.9;
+}
+.hp-q-blue { color: #0b63b8; }
+.hp-q-coral { color: #c94028; }
+.hp-q-amber { color: #d97706; }
+.hp-q-teal { color: #0d9488; }
+.hp-q-brand { color: #18343b; }
+.hp-q-violet { color: #7c3aed; }
 
 .hp-kpi strong {
     font-size: clamp(20px, 2.2vw, 28px);
@@ -427,6 +517,126 @@
 .hp-room-code-badge {
     background: rgba(18, 38, 43, 0.86);
     border-radius: var(--motel-r-ctrl);
+}
+
+.hp-room-media-scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(18, 38, 43, 0.36) 0%, transparent 48%, rgba(18, 38, 43, 0.14) 100%);
+    pointer-events: none;
+}
+
+.hp-room-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 8px;
+}
+
+.hp-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.hp-chip-coral { background: #fdf0ed; color: #b2341e; border: 1px solid rgba(201, 64, 40, 0.18); }
+.hp-chip-blue { background: #eef6ff; color: #0b5aa6; border: 1px solid rgba(11, 99, 184, 0.18); }
+.hp-chip-amber { background: #fff8eb; color: #9a5b04; border: 1px solid rgba(217, 119, 6, 0.24); }
+.hp-chip-danger { background: #fef2f2; color: #991b1b; border: 1px solid rgba(185, 45, 45, 0.22); }
+
+/* ---------- Booking & Housekeeping Kanban Redesign ---------- */
+.hp-booking-card {
+    padding: 2px 2px 0;
+}
+
+.hp-booking-card-head,
+.hp-hk-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.hp-room-mini-pill,
+.hp-hk-type-pill {
+    display: inline-flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #edf2f5;
+    color: var(--motel-brand-900);
+    white-space: nowrap;
+}
+
+.hp-booking-card-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 12.5px;
+    color: var(--motel-muted);
+    margin-bottom: 8px;
+}
+
+.hp-booking-card-foot {
+    padding-top: 6px;
+    border-top: 1px solid var(--motel-line);
+    align-items: center;
+}
+
+.hp-booking-amount {
+    color: var(--motel-brand-900);
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.o_kanban_record:has(.hp-booking-state-pending),
+.o_kanban_record:has(.hp-booking-state-draft) { border-left: 4px solid #64748b !important; }
+.o_kanban_record:has(.hp-booking-state-confirmed),
+.o_kanban_record:has(.hp-booking-state-ready_checkin) { border-left: 4px solid var(--motel-st-reserved) !important; }
+.o_kanban_record:has(.hp-booking-state-checked_in),
+.o_kanban_record:has(.hp-booking-state-checkin) { border-left: 4px solid var(--motel-st-occupied) !important; }
+.o_kanban_record:has(.hp-booking-state-checkout) { border-left: 4px solid var(--motel-st-to-clean) !important; }
+.o_kanban_record:has(.hp-booking-state-done) { border-left: 4px solid var(--motel-st-available) !important; }
+.o_kanban_record:has(.hp-booking-state-cancelled) { border-left: 4px solid #94a3b8 !important; opacity: 0.85; }
+
+.o_kanban_record:has(.hp-hk-state-todo) { border-left: 4px solid var(--motel-st-to-clean) !important; }
+.o_kanban_record:has(.hp-hk-state-in_progress) { border-left: 4px solid var(--motel-st-cleaning) !important; }
+.o_kanban_record:has(.hp-hk-state-done) { border-left: 4px solid var(--motel-st-available) !important; }
+
+/* Refined SearchPanel, List Headers & Form Separators */
+.o_web_client .o_search_panel .list-group-item.active,
+.o_web_client .o_search_panel .o_search_panel_label.active {
+    background-color: var(--motel-teal-soft) !important;
+    color: var(--motel-teal) !important;
+    font-weight: 700;
+    border-radius: var(--motel-r-ctrl);
+}
+
+.o_web_client .o_list_view table.table thead th {
+    background: #f4f7f9;
+    color: var(--motel-brand-900);
+    font-weight: 700;
+    font-size: 12.5px;
+    border-bottom: 2px solid var(--motel-line);
+}
+
+.o_web_client .o_form_view .o_horizontal_separator {
+    color: var(--motel-brand-900);
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-bottom: 1.5px solid var(--motel-line);
+    padding-bottom: 4px;
 }
 
 .hp-room-prices strong {

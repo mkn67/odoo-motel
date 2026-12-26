@@ -30,8 +30,8 @@
                     <div class="o_stat_info"><span class="o_stat_text">Tạo hóa đơn nháp</span></div>
                 </button>
                 <button name="action_sync_receipts" type="object" class="oe_stat_button" icon="fa-check-square-o"
-                        invisible="state not in ('checkout', 'done') or not payment_count"
-                        groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
+                        invisible="state not in ('checkout', 'done') or financial_state != 'pending_receipts'"
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
                     <div class="o_stat_info"><span class="o_stat_text">Đối soát khoản thu cũ</span></div>
                 </button>
                 <button name="action_view_booking_invoices" type="object" class="oe_stat_button" icon="fa-book"
@@ -43,12 +43,42 @@
             <xpath expr="//field[@name='payment_ids']/list/field[@name='note']" position="after">
                 <field name="account_payment_id" readonly="1" groups="account.group_account_invoice"/>
             </xpath>
+            <xpath expr="//div[hasclass('alert-danger')]" position="after">
+                <div class="alert alert-info" role="alert" invisible="state != 'checkout' or financial_state != 'draft'">
+                    Hóa đơn bán đang ở trạng thái <strong>Nháp</strong>. Bấm <strong>Thanh toán trả phòng</strong> (hoặc mở <strong>Hóa đơn</strong>) để rà soát và <strong>Xác nhận (Confirm)</strong>.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="state != 'checkout' or financial_state != 'pending_receipts'">
+                    Có khoản thu của khách chưa đối trừ vào Hóa đơn. Bấm <strong>Đối soát khoản thu cũ</strong> (hoặc <strong>Hoàn tất</strong>) để tự động đối trừ.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="state != 'checkout' or housekeeping_done">
+                    Phòng chưa hoàn tất dọn (4/4 checklist). Khi Buồng phòng dọn xong và hóa đơn thu đủ 100%, phiếu sẽ tự chuyển <strong>Hoàn tất</strong>.
+                </div>
+            </xpath>
             <field name="partner_id" position="after">
                 <field name="company_id" invisible="True"/>
                 <field name="financial_state" readonly="1" invisible="state not in ('checkout', 'done')"/>
                 <field name="invoice_product_id" groups="account.group_account_invoice"/>
                 <field name="invoice_ids" readonly="1" groups="homestay_booking.group_homestay_reception,account.group_account_invoice"/>
             </field>
+        </field>
+    </record>
+    <record id="view_homestay_booking_kanban_account" model="ir.ui.view">
+        <field name="name">homestay.booking.kanban.account</field>
+        <field name="model">homestay.booking</field>
+        <field name="inherit_id" ref="homestay_booking.view_homestay_booking_kanban"/>
+        <field name="arch" type="xml">
+            <xpath expr="//kanban/field[@name='state']" position="after">
+                <field name="financial_state"/>
+            </xpath>
+            <xpath expr="//div[hasclass('hp-booking-card-foot')]/div[hasclass('oe_kanban_bottom_right')]" position="replace">
+                <div class="oe_kanban_bottom_right">
+                    <span class="badge text-bg-danger" t-if="record.balance_due.raw_value &gt; 0 &amp;&amp; record.state.raw_value !== 'cancelled'">Còn nợ <field name="balance_due"/></span>
+                    <span class="badge text-bg-warning" t-elif="record.financial_state.raw_value === 'draft' &amp;&amp; record.state.raw_value !== 'cancelled'">Hóa đơn nháp</span>
+                    <span class="badge text-bg-warning" t-elif="record.financial_state.raw_value === 'pending_receipts' &amp;&amp; record.state.raw_value !== 'cancelled'">Chờ đối soát thu</span>
+                    <span class="badge text-bg-info" t-elif="record.financial_state.raw_value === 'in_payment' &amp;&amp; record.state.raw_value !== 'cancelled'">Chờ đối soát quỹ/NH</span>
+                    <span class="badge text-bg-success" t-elif="record.financial_state.raw_value === 'settled' &amp;&amp; record.state.raw_value !== 'cancelled'">Đã thanh toán</span>
+                </div>
+            </xpath>
         </field>
     </record>
     <menuitem id="menu_homestay_account_root" name="Kế toán nhà nghỉ" sequence="30"
