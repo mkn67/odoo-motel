@@ -104,35 +104,6 @@ class StockPicking(models.Model):
         return result
 
 
-class StockLocation(models.Model):
-    _inherit = 'stock.location'
-
-    homestay_consumption = fields.Boolean(string='Vị trí tiêu hao nhà nghỉ', copy=False, default=False)
-
-    @api.model
-    def _homestay_ensure_consumption_locations(self):
-        Location = self.sudo()
-        parent = Location.search([('usage', '=', 'view'), ('name', '=', 'Virtual Locations')], limit=1)
-        if not parent:
-            parent = Location.search([('usage', '=', 'view')], limit=1)
-        for company in self.env['res.company'].sudo().search([]):
-            existing = Location.search([
-                ('homestay_consumption', '=', True), ('company_id', '=', company.id), ('usage', '=', 'inventory'),
-            ], limit=1)
-            if existing:
-                continue
-            Location.create({
-                'name': 'Tiêu hao',
-                'usage': 'inventory',
-                'scrap_location': False,
-                'company_id': company.id,
-                'location_id': parent.id,
-                'homestay_consumption': True,
-                'comment': 'Xuất vật tư tiêu hao của nhà nghỉ (bước 28 quy trình bán hàng, 3.7 xuất kho).',
-            })
-        return True
-
-
 class HomestayStockRequest(models.Model):
     _name = 'homestay.stock.request'
     _inherit = ['mail.thread']
@@ -302,13 +273,6 @@ class HomestayStockRequest(models.Model):
         consumption_loc = Location.search([
             ('usage', '=', 'inventory'),
             ('scrap_location', '=', False),
-            ('homestay_consumption', '=', True),
-            ('company_id', '=', company.id),
-        ], limit=1)
-        if not consumption_loc:
-            consumption_loc = Location.search([
-                ('usage', '=', 'inventory'),
-                ('scrap_location', '=', False),
             '|', ('company_id', '=', company.id), ('company_id', '=', False),
         ], order='company_id asc, id asc', limit=1)
         if not consumption_loc:
@@ -693,7 +657,7 @@ class HomestayStockRequest(models.Model):
                 'reason': _('Bổ sung tồn kho từ yêu cầu xuất %s') % req.name,
                 'line_ids': req_lines,
             })
-            pr.action_submit_warehouse()
+            pr.action_submit_for_approval()
             req._set_state('waiting_stock')
         return {
             'name': _('Phiếu yêu cầu mua hàng'),

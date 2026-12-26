@@ -127,7 +127,7 @@ class HomestayBooking(models.Model):
         [
             ('draft', 'Nháp (tương thích dữ liệu cũ)'),
             ('pending', 'Chờ xác nhận'),
-            ('confirmed', 'Đã xác nhận – Chờ thanh toán'),
+            ('confirmed', 'Đã xác nhận'),
             ('ready_checkin', 'Đã thanh toán – Chờ Check-in'),
             ('checked_in', 'Đang lưu trú'),
             ('checkin', 'Đang lưu trú (tương thích dữ liệu cũ)'),
@@ -378,17 +378,22 @@ class HomestayBooking(models.Model):
                 end = booking.actual_checkout_datetime or booking.planned_checkout_datetime
             units = 0.0
             if booking.pricing_type == 'hourly':
-                booked_hours = (
-                    (booking.planned_checkout_datetime - booking.planned_checkin_datetime).total_seconds() / 3600
+                booked_seconds = (
+                    (booking.planned_checkout_datetime - booking.planned_checkin_datetime).total_seconds()
                     if booking.planned_checkout_datetime and booking.planned_checkin_datetime
                     else 0
                 )
-                actual_hours = (
-                    (booking.actual_checkout_datetime - booking.actual_checkin_datetime).total_seconds() / 3600
-                    if booking.actual_checkout_datetime and booking.actual_checkin_datetime
-                    else 0
-                )
-                units = max(1, math.ceil(booked_hours), math.ceil(actual_hours))
+                booked_units = math.ceil(max(0, booked_seconds) / 3600)
+                if booking.actual_checkin_datetime and booking.actual_checkout_datetime:
+                    elapsed_seconds = (
+                        booking.actual_checkout_datetime - booking.actual_checkin_datetime
+                    ).total_seconds()
+                    grace_seconds = self._hourly_grace_minutes() * 60
+                    billable_seconds = max(0, elapsed_seconds - grace_seconds)
+                else:
+                    billable_seconds = booked_seconds
+                actual_units = math.ceil(max(0, billable_seconds) / 3600)
+                units = max(1, booked_units, actual_units)
             elif start and end and end > start:
                 booked_units = (
                     math.ceil((booking.planned_checkout_datetime - booking.planned_checkin_datetime).total_seconds() / 3600 / 24)
@@ -467,6 +472,20 @@ class HomestayBooking(models.Model):
                 booking.payment_status = 'deposit_paid'
 
     @api.model
+    def _hourly_grace_minutes(self):
+        value = self.env['ir.config_parameter'].sudo().get_param(
+            'motelhub.hourly_grace_minutes',
+            '15',
+        )
+        try:
+            minutes = int(value)
+        except (TypeError, ValueError) as error:
+            raise ValidationError(_('Tham số motelhub.hourly_grace_minutes phải là số phút nguyên không âm.')) from error
+        if minutes < 0:
+            raise ValidationError(_('Tham số motelhub.hourly_grace_minutes không được âm.'))
+        return minutes
+
+    @api.model
     def _check_room_availability(self, room_id, check_in, check_out, exclude_booking_id=None):
         """Shared room availability check used by website search/create and reception confirmation."""
         room = self.env['homestay.room'].sudo().browse(room_id).exists()
@@ -474,7 +493,9 @@ class HomestayBooking(models.Model):
             return False
         if room.state == 'maintenance':
             return False
-        if room.state in ('cleaning', 'occupied') and check_in <= fields.Datetime.now() + timedelta(minutes=30):
+        if room.state in ('to_clean', 'cleaning'):
+            return False
+        if room.state == 'occupied' and check_in <= fields.Datetime.now() + timedelta(minutes=30):
             return False
         domain = [
             ('room_id', '=', room.id),
@@ -621,6 +642,8 @@ class HomestayBooking(models.Model):
                 raise UserError(_('Chỉ phiếu đã xác nhận hoặc chờ Check-in mới được check-in.'))
             if not (booking.guest_id_card or '').strip():
                 raise ValidationError(_('QT-04: Bắt buộc nhập số CCCD/Hộ chiếu của khách trước khi Check-in.'))
+            if not booking.id_card_verified:
+                raise ValidationError(_('QT-04: Lễ tân phải xác nhận đã kiểm tra CCCD/Hộ chiếu bản gốc trước khi Check-in.'))
             booking.room_id._check_bookable()
             if booking.room_id._active_checkin_exists():
                 raise ValidationError(_('Phòng vẫn có khách chưa trả phòng.'))
@@ -682,15 +705,18 @@ class HomestayBooking(models.Model):
                         'unit_price': booking.room_id.price_per_hour,
                     })
             booking._transition(transition_vals)
-            booking._set_room_state('cleaning')
+            booking._set_room_state('to_clean')
             self.env['homestay.housekeeping'].sudo().create({'booking_id': booking.id})
         return True
 
     def action_done(self):
-        self._check_reception_or_manager()
+        if not self.env.su:
+            self._check_reception_or_manager()
         self.check_access('write')
         self._lock_financials()
         for booking in self:
+            if booking.state == 'done':
+                continue
             if booking.state != 'checkout':
                 raise UserError(_('Phiếu chỉ được hoàn tất sau khi checkout.'))
             if not booking.housekeeping_done:
@@ -699,6 +725,27 @@ class HomestayBooking(models.Model):
             booking._transition({
                 'state': 'done',
             })
+        return True
+
+    def _try_auto_done(self):
+        if 'invoice_ids' not in self._fields:
+            return True
+        for booking in self.sudo():
+            if booking.state != 'checkout' or not booking.housekeeping_done:
+                continue
+            invoices = booking.invoice_ids.filtered(
+                lambda invoice: invoice.move_type == 'out_invoice' and invoice.state != 'cancel'
+            )
+            if len(invoices) != 1:
+                continue
+            invoice = invoices[0]
+            if (
+                invoice.state != 'posted'
+                or invoice.payment_state not in ('in_payment', 'paid')
+                or not invoice.currency_id.is_zero(invoice.amount_residual)
+            ):
+                continue
+            booking.sudo().action_done()
         return True
 
     def _check_financial_completion(self):

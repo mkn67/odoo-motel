@@ -16,7 +16,7 @@
                             <div class="hp-room-media">
                                 <img t-att-src="record.image_1920.raw_value and kanban_image('homestay.room', 'image_1920', record.id.raw_value) or record.image_url.raw_value or '/homestay_website_booking/static/src/img/booking-room.png'" alt="Ảnh phòng" loading="lazy"/>
                                 <span class="hp-room-code-badge"><field name="code"/></span>
-                                <field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state == 'cleaning'" decoration-muted="state == 'maintenance'"/>
+                                <field name="state" widget="badge" decoration-success="state == 'available'" decoration-info="state == 'reserved'" decoration-primary="state == 'occupied'" decoration-warning="state in ('to_clean', 'cleaning')" decoration-muted="state == 'maintenance'"/>
                             </div>
                             <div class="hp-room-body">
                                 <h3><field name="name"/></h3>
@@ -45,7 +45,7 @@
         <field name="name">homestay.room.list</field>
         <field name="model">homestay.room</field>
         <field name="arch" type="xml">
-            <list string="Phòng" decoration-success="state == 'available'" decoration-danger="state == 'maintenance'" decoration-warning="state == 'cleaning'">
+            <list string="Phòng" decoration-success="state == 'available'" decoration-danger="state == 'maintenance'" decoration-warning="state in ('to_clean', 'cleaning')">
                 <field name="code"/>
                 <field name="name"/>
                 <field name="room_type"/>
@@ -69,9 +69,9 @@
                 <header>
                     <button name="action_set_maintenance" type="object" string="Đưa vào bảo trì" class="btn-secondary" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_finish_maintenance" type="object" string="Bàn giao sau bảo trì" invisible="state != 'maintenance'" groups="homestay_booking.group_homestay_manager"/>
-                    <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+                    <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('to_clean', 'cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
                     <button name="action_set_available" type="object" string="Xác nhận đã dọn" class="btn-primary" invisible="state != 'cleaning'" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
-                    <field name="state" widget="statusbar" statusbar_visible="available,reserved,occupied,cleaning,maintenance" readonly="True"/>
+                    <field name="state" widget="statusbar" statusbar_visible="available,reserved,occupied,to_clean,cleaning,maintenance" readonly="True"/>
                 </header>
                 <sheet>
                     <field name="image_1920" widget="image" class="oe_avatar"/>
@@ -146,6 +146,7 @@
                 <filter name="available" string="Sẵn sàng" domain="[('state', '=', 'available')]"/>
                 <filter name="reserved" string="Đã đặt" domain="[('state', '=', 'reserved')]"/>
                 <filter name="occupied" string="Đang có khách" domain="[('state', '=', 'occupied')]"/>
+                <filter name="to_clean" string="Chờ dọn" domain="[('state', '=', 'to_clean')]"/>
                 <filter name="cleaning" string="Đang dọn" domain="[('state', '=', 'cleaning')]"/>
                 <filter name="maintenance" string="Bảo trì" domain="[('state', '=', 'maintenance')]"/>
                 <group string="Nhóm theo">
@@ -192,7 +193,7 @@
         <field name="name">Buồng phòng</field>
         <field name="res_model">homestay.room</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('state', '=', 'cleaning')]</field>
+        <field name="domain">[('state', 'in', ('to_clean', 'cleaning'))]</field>
         <field name="search_view_id" ref="view_homestay_room_search"/>
     </record>
 </odoo>

@@ -4,6 +4,12 @@ import json
 from odoo import api, fields, models
 
 
+_REVENUE_GROUPS = (
+    'homestay_booking.group_homestay_manager,'
+    'homestay_booking.group_homestay_accountant'
+)
+
+
 class HomestayDashboard(models.TransientModel):
     _name = 'homestay.dashboard'
     _description = 'Tổng quan vận hành nhà nghỉ'
@@ -14,18 +20,19 @@ class HomestayDashboard(models.TransientModel):
     room_available = fields.Integer(compute='_compute_kpis')
     room_reserved = fields.Integer(compute='_compute_kpis')
     room_occupied = fields.Integer(compute='_compute_kpis')
+    room_to_clean = fields.Integer(compute='_compute_kpis')
     room_cleaning = fields.Integer(compute='_compute_kpis')
     room_maintenance = fields.Integer(compute='_compute_kpis')
     occupancy_rate = fields.Float(compute='_compute_kpis')
-    revenue_today = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_month = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_1 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_2 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_3 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_4 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_5 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_6 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
-    revenue_7 = fields.Monetary(currency_field='currency_id', compute='_compute_kpis')
+    revenue_today = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_month = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_1 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_2 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_3 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_4 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_5 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_6 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
+    revenue_7 = fields.Monetary(currency_field='currency_id', compute='_compute_revenue', groups=_REVENUE_GROUPS)
     chart_payload = fields.Text(compute='_compute_kpis')
     queue_checkin = fields.Integer(compute='_compute_queues')
     queue_checkout = fields.Integer(compute='_compute_queues')
@@ -43,9 +50,11 @@ class HomestayDashboard(models.TransientModel):
             dashboard.currency_id = dashboard.company_id.currency_id
 
     @api.depends('company_id')
+    @api.depends_context('uid', 'company')
     def _compute_kpis(self):
         Room = self.env['homestay.room'].sudo()
-        states = ('available', 'reserved', 'occupied', 'cleaning', 'maintenance')
+        states = ('available', 'reserved', 'occupied', 'to_clean', 'cleaning', 'maintenance')
+        revenue_dashboards = self._dashboards_with_revenue()
         for dashboard in self:
             rooms = Room.search([('company_id', '=', dashboard.company_id.id)])
             dashboard.room_total = len(rooms)
@@ -54,42 +63,53 @@ class HomestayDashboard(models.TransientModel):
             dashboard.occupancy_rate = (
                 round(100.0 * dashboard.room_occupied / dashboard.room_total, 1) if dashboard.room_total else 0.0
             )
-            today = fields.Date.context_today(dashboard)
-            month_start = today.replace(day=1)
-            Payment = self.env['homestay.payment'].sudo()
-            month_start_dt = fields.Datetime.to_datetime(month_start)
-            payments = Payment.search([
-                ('company_id', '=', dashboard.company_id.id),
-                ('payment_datetime', '>=', month_start_dt),
-            ], order='payment_datetime')
-            day_start = fields.Datetime.to_datetime(today)
-            day_end = day_start + timedelta(days=1)
-            today_revenue = sum(
+            payload = {'rooms': {state: getattr(dashboard, 'room_%s' % state) for state in states}}
+            if dashboard in revenue_dashboards:
+                payload['revenues'] = [dashboard[f'revenue_{day}'] for day in range(1, 8)]
+            dashboard.chart_payload = json.dumps(payload, ensure_ascii=False)
+
+    def _dashboards_with_revenue(self):
+        if not self.env.user.has_groups(_REVENUE_GROUPS):
+            return self.browse()
+        companies = self.env.companies
+        return self.filtered(lambda dashboard: dashboard.company_id in companies)
+
+    @api.depends('company_id')
+    @api.depends_context('uid', 'company')
+    def _compute_revenue(self):
+        allowed_dashboards = self._dashboards_with_revenue()
+        for dashboard in self:
+            today, month, daily = (
+                dashboard._revenue_amounts() if dashboard in allowed_dashboards else (0.0, 0.0, [0.0] * 7)
+            )
+            dashboard.revenue_today = today
+            dashboard.revenue_month = month
+            for day, amount in enumerate(daily, start=1):
+                dashboard[f'revenue_{day}'] = amount
+
+    def _revenue_amounts(self):
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        month_start = today.replace(day=1)
+        payments = self.env['homestay.payment'].sudo().search([
+            ('company_id', '=', self.company_id.id),
+            ('payment_datetime', '>=', fields.Datetime.to_datetime(month_start)),
+        ], order='payment_datetime')
+
+        def daily_amount(day):
+            day_start = fields.Datetime.to_datetime(day)
+            return sum(
                 -payment.amount if payment.payment_type == 'refund' else payment.amount
                 for payment in payments
-                if day_start <= payment.payment_datetime < day_end
+                if day_start <= payment.payment_datetime < day_start + timedelta(days=1)
             )
-            month_revenue = sum(
-                -payment.amount if payment.payment_type == 'refund' else payment.amount
-                for payment in payments
-            )
-            dashboard.revenue_today = today_revenue
-            dashboard.revenue_month = month_revenue
-            revenues = []
-            for offset in range(7):
-                day = today - timedelta(days=6 - offset)
-                day_start = fields.Datetime.to_datetime(day)
-                revenue = sum(
-                    -payment.amount if payment.payment_type == 'refund' else payment.amount
-                    for payment in payments
-                    if day_start <= payment.payment_datetime < day_start + timedelta(days=1)
-                )
-                setattr(dashboard, 'revenue_%d' % (offset + 1), revenue)
-                revenues.append(revenue)
-            dashboard.chart_payload = json.dumps({
-                'rooms': {state: getattr(dashboard, 'room_%s' % state) for state in states},
-                'revenues': revenues,
-            }, ensure_ascii=False)
+
+        month_amount = sum(
+            -payment.amount if payment.payment_type == 'refund' else payment.amount
+            for payment in payments
+        )
+        daily = [daily_amount(today - timedelta(days=offset)) for offset in range(6, -1, -1)]
+        return daily[-1], month_amount, daily
 
     def _queue_domains(self):
         self.ensure_one()

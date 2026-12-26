@@ -23,15 +23,13 @@
         <field name="arch" type="xml">
             <form string="Phiếu yêu cầu mua hàng">
                 <header>
-                    <button name="action_submit_warehouse" type="object" string="Gửi Thủ kho kiểm tra" class="btn-primary" invisible="state not in ('draft', 'correction') or requester_id != uid"/>
-                    <button name="action_return_for_correction" type="object" string="Trả để bổ sung" invisible="state != 'warehouse_check'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
-                    <button name="action_warehouse_confirm" type="object" string="Xác nhận cần mua" class="btn-primary" invisible="state != 'warehouse_check'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                    <button name="action_submit_for_approval" type="object" string="Gửi Quản lý duyệt" class="btn-primary" invisible="state not in ('draft', 'correction') or requester_id != uid"/>
                     <button name="action_approve" type="object" string="Quản lý duyệt" class="btn-primary" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_create_po" type="object" string="Tạo yêu cầu báo giá" class="btn-primary" invisible="state != 'approved'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_reject" type="object" string="Từ chối" class="btn-secondary" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
                     <button name="action_cancel" type="object" string="Hủy" class="btn-secondary" invisible="state != 'draft'"/>
-                    <button name="action_cancel" type="object" string="Hủy yêu cầu đã gửi" invisible="state not in ('warehouse_check', 'to_approve')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,warehouse_check,to_approve,approved,po_created"/>
+                    <button name="action_cancel" type="object" string="Hủy yêu cầu đã gửi" invisible="state != 'to_approve'" groups="homestay_booking.group_homestay_manager"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,to_approve,approved,po_created"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -72,8 +70,8 @@
                                     <field name="uom_id"/>
                                     <field name="qty_available"/>
                                     <field name="qty_requested" readonly="parent.state not in ('draft', 'correction')"/>
-                                    <field name="max_qty" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
-                                    <field name="qty_approved" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                                    <field name="max_qty" groups="homestay_booking.group_homestay_manager"/>
+                                    <field name="qty_approved" groups="homestay_booking.group_homestay_manager"/>
                                     <field name="vendor_id"/>
                                     <field name="estimated_unit_price"/>
                                     <field name="estimated_subtotal"/>
@@ -84,8 +82,8 @@
                         <page string="Lý do &amp; Phản hồi">
                             <group>
                                 <field name="reason" readonly="state not in ('draft', 'correction')" placeholder="Mục đích đề xuất mua hàng..."/>
-                                <field name="review_reason" readonly="state != 'warehouse_check'"/>
-                                <field name="reject_reason" placeholder="Nhập lý do nếu từ chối yêu cầu..." groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager" readonly="state not in ('warehouse_check', 'to_approve')"/>
+                                <field name="review_reason" readonly="1" invisible="not review_reason"/>
+                                <field name="reject_reason" placeholder="Nhập lý do nếu từ chối yêu cầu..." groups="homestay_booking.group_homestay_manager" readonly="state != 'to_approve'"/>
                             </group>
                         </page>
                     </notebook>
@@ -95,88 +93,9 @@
         </field>
     </record>
 
-    <record id="view_homestay_purchase_request_search" model="ir.ui.view">
-        <field name="name">homestay.purchase.request.search</field>
-        <field name="model">homestay.purchase.request</field>
-        <field name="arch" type="xml">
-            <search string="Tìm yêu cầu mua hàng">
-                <searchpanel>
-                    <field name="state" icon="fa-shopping-cart" enable_counters="1"/>
-                    <field name="warehouse_id" icon="fa-archive" enable_counters="1"/>
-                </searchpanel>
-                <field name="name"/>
-                <field name="requester_id"/>
-                <field name="line_ids" string="Sản phẩm" filter_domain="[('line_ids.product_id', 'ilike', self)]"/>
-                <filter name="my_requests" string="Yêu cầu của tôi" domain="[('requester_id', '=', uid)]"/>
-                <filter name="pending" string="Chờ kiểm tra / duyệt" domain="[('state', 'in', ('warehouse_check', 'to_approve'))]"/>
-                <separator/>
-                <filter name="filter_request_date" string="Ngày đề xuất" date="request_date"/>
-                <group string="Nhóm theo">
-                    <filter name="group_state" string="Trạng thái" context="{'group_by': 'state'}"/>
-                    <filter name="group_requester" string="Người đề xuất" context="{'group_by': 'requester_id'}"/>
-                    <filter name="group_warehouse" string="Kho" context="{'group_by': 'warehouse_id'}"/>
-                    <filter name="group_request_date" string="Ngày đề xuất" context="{'group_by': 'request_date'}"/>
-                </group>
-            </search>
-        </field>
-    </record>
-    <record id="view_homestay_purchase_request_kanban" model="ir.ui.view">
-        <field name="name">homestay.purchase.request.kanban</field>
-        <field name="model">homestay.purchase.request</field>
-        <field name="arch" type="xml">
-            <kanban default_group_by="state">
-                <field name="name"/>
-                <field name="requester_id"/>
-                <field name="request_date"/>
-                <field name="needed_date"/>
-                <field name="estimated_total"/>
-                <field name="currency_id"/>
-                <field name="state"/>
-                <templates>
-                    <t t-name="card">
-                        <div class="oe_kanban_content">
-                            <div class="o_kanban_record_title"><field name="name"/></div>
-                            <div class="text-muted small mb-1"><field name="request_date"/></div>
-                            <ul class="mb-2">
-                                <li><field name="requester_id"/></li>
-                                <li t-if="record.needed_date.raw_value">Cần trước: <field name="needed_date"/></li>
-                            </ul>
-                            <div class="o_kanban_record_bottom">
-                                <div class="oe_kanban_bottom_left">
-                                    <strong><field name="estimated_total"/></strong>
-                                </div>
-                            </div>
-                        </div>
-                    </t>
-                </templates>
-            </kanban>
-        </field>
-    </record>
-    <record id="view_homestay_purchase_request_pivot" model="ir.ui.view">
-        <field name="name">homestay.purchase.request.pivot</field>
-        <field name="model">homestay.purchase.request</field>
-        <field name="arch" type="xml">
-            <pivot string="Phân tích chi phí mua hàng">
-                <field name="requester_id" type="row"/>
-                <field name="state" type="col"/>
-                <field name="estimated_total" type="measure"/>
-            </pivot>
-        </field>
-    </record>
-    <record id="view_homestay_purchase_request_graph" model="ir.ui.view">
-        <field name="name">homestay.purchase.request.graph</field>
-        <field name="model">homestay.purchase.request</field>
-        <field name="arch" type="xml">
-            <graph string="Chi phí mua hàng theo trạng thái" type="bar">
-                <field name="state"/>
-                <field name="estimated_total" type="measure"/>
-            </graph>
-        </field>
-    </record>
     <record id="action_homestay_purchase_request" model="ir.actions.act_window">
         <field name="name">Yêu cầu mua hàng</field>
         <field name="res_model">homestay.purchase.request</field>
-        <field name="view_mode">kanban,list,form</field>
-        <field name="search_view_id" ref="view_homestay_purchase_request_search"/>
+        <field name="view_mode">list,form</field>
     </record>
 </odoo>

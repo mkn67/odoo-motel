@@ -28,7 +28,7 @@ class AccountMove(models.Model):
         ('rejected', 'Từ chối đề nghị chi'),
         ('in_payment', 'Đã chi - Chờ đối soát NH/Quỹ'),
         ('paid', 'Đã thanh toán & đối soát'),
-    ], string='Đối chiếu và duyệt chi', readonly=True, copy=False, tracking=True)
+    ], string='Đối chiếu và thanh toán', readonly=True, copy=False, tracking=True)
     homestay_match_data = fields.Json(readonly=True, copy=False)
     homestay_payment_note = fields.Text(string='Ghi chú đối chiếu / phản hồi', copy=False)
     homestay_payment_requested_by = fields.Many2one('res.users', string='Người đề nghị chi', readonly=True, copy=False)
@@ -42,6 +42,18 @@ class AccountMove(models.Model):
         is_acct = self.env.user.has_group('homestay_booking.group_homestay_accountant')
         for bill in self:
             bill.homestay_can_register = is_acct
+
+    def _compute_payment_state(self):
+        super()._compute_payment_state()
+        payment_stages = ('in_payment', 'paid')
+        bills_to_sync = self.filtered(
+            lambda bill: bill.move_type == 'in_invoice'
+            and bill.homestay_payment_stage in payment_stages
+            and bill.payment_state in payment_stages
+            and bill.homestay_payment_stage != bill.payment_state
+        )
+        for stage, bills in bills_to_sync.grouped('payment_state').items():
+            bills._homestay_set_payment_stage(homestay_payment_stage=stage)
 
     def _homestay_set_payment_stage(self, **vals):
         return super(AccountMove, self).write(vals)
@@ -70,7 +82,7 @@ class AccountMove(models.Model):
             raise AccessError(_('Hãy xử lý đối chiếu và duyệt chi trên hóa đơn nhà cung cấp.'))
         if 'matched_payment_ids' in vals and self.env.context.get('_homestay_payment') is not _PAYMENT:
             if self._homestay_ap_bills():
-                raise UserError(_('Hãy thanh toán hóa đơn NCC qua đề nghị chi đã được Quản lý duyệt.'))
+                raise UserError(_('Hãy ghi chi từ hóa đơn nhà cung cấp đã đối chiếu khớp.'))
         reset_candidates = self.env['account.move']
         if _DRAFT_RESET_MOVE_FIELDS & vals.keys():
             reset_candidates = self.filtered(
@@ -348,6 +360,7 @@ class AccountMove(models.Model):
 
     def _homestay_check_payment_ready(self):
         self._homestay_check_accountant()
+        self.check_access('write')
         self._homestay_lock_payment()
         for bill in self:
             if bill.homestay_payment_stage != 'approved' or bill.state != 'posted' or bill.payment_state != 'not_paid':
@@ -447,7 +460,7 @@ class AccountPartialReconcile(models.Model):
             line_ids = {vals[key] for vals in vals_list for key in ('debit_move_id', 'credit_move_id') if vals.get(key)}
             bills = self.env['account.move.line'].sudo().browse(line_ids).move_id._homestay_ap_bills()
             if bills:
-                raise UserError(_('Đối soát công nợ hóa đơn NCC phải qua thanh toán của đề nghị chi đã được Quản lý duyệt.'))
+                raise UserError(_('Đối soát công nợ qua khoản chi ghi nhận từ hóa đơn đã đối chiếu.'))
         return super().create(vals_list)
 
 
@@ -456,7 +469,7 @@ class AccountPayment(models.Model):
 
     def _check_homestay_bill_link(self):
         if self.env.context.get('_homestay_payment') is not _PAYMENT and self.invoice_ids._homestay_ap_bills():
-            raise UserError(_('Không thể gắn thanh toán trực tiếp vào hóa đơn NCC khi chưa qua đề nghị duyệt chi.'))
+            raise UserError(_('Hãy ghi chi từ hóa đơn nhà cung cấp đã đối chiếu khớp.'))
 
     @api.model_create_multi
     def create(self, vals_list):

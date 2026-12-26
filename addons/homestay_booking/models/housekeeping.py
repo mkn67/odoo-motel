@@ -96,11 +96,31 @@ class HomestayHousekeeping(models.Model):
         for task in self:
             if task.state != 'todo':
                 raise UserError(_('Chỉ công việc đang chờ dọn mới được bắt đầu.'))
+            if task.room_id._has_blocking_complaint():
+                raise UserError(_('Phòng còn sự cố/bảo trì chặn nhận khách; hãy xử lý phiếu trước khi dọn.'))
+            if task.room_id.state == 'to_clean':
+                task.room_id._set_operational_state('cleaning')
+            elif task.room_id.state != 'cleaning':
+                raise UserError(_('Phòng phải ở trạng thái Chờ dọn hoặc Đang dọn mới có thể bắt đầu công việc.'))
             values = {'state': 'in_progress', 'started_at': fields.Datetime.now()}
             if not task.assigned_user_id and self.env.user.has_group('homestay_booking.group_homestay_housekeeping'):
                 values['assigned_user_id'] = self.env.uid
             super(HomestayHousekeeping, task).write(values)
         return True
+
+    def action_report_maintenance(self):
+        self.ensure_one()
+        self._check_operator()
+        if self.state == 'done':
+            raise UserError(_('Không thể báo sự cố từ công việc đã hoàn thành.'))
+        action = self.room_id.action_report_broken()
+        context = dict(action.get('context', {}))
+        context.update({
+            'default_booking_id': self.booking_id.id or False,
+            'default_description': _('Phát hiện trong lúc dọn phòng; vui lòng mô tả hiện trạng.'),
+        })
+        action['context'] = context
+        return action
 
     def action_done(self):
         self._check_operator()
@@ -108,19 +128,42 @@ class HomestayHousekeeping(models.Model):
         for task in self:
             if task.state == 'done':
                 raise UserError(_('Công việc dọn phòng đã hoàn thành.'))
+            if task.state != 'in_progress':
+                raise UserError(_('Hãy bấm Bắt đầu dọn trước khi xác nhận hoàn thành.'))
             if task.booking_id and (task.booking_id.state != 'checkout' or task.room_id._active_checkin_exists()):
                 raise UserError(_('Chỉ xác nhận đã dọn sau khi khách trả phòng.'))
             if not task.booking_id and task.room_id._active_checkin_exists():
                 raise UserError(_('Không thể xác nhận đã dọn khi phòng đang có khách.'))
+            missing = [
+                label for field_name, label in (
+                    ('checklist_bed', _('Thay ga gối & dọn giường')),
+                    ('checklist_bathroom', _('Vệ sinh nhà tắm & khử mùi')),
+                    ('checklist_amenities', _('Bổ sung đồ dùng & minibar')),
+                    ('checklist_equipment', _('Kiểm tra điện, nước, điều hòa')),
+                )
+                if not task[field_name]
+            ]
+            if missing:
+                raise UserError(_('Hoàn thành checklist trước khi xác nhận: %s') % ', '.join(missing))
             super(HomestayHousekeeping, task).write({
                 'state': 'done', 'completed_at': fields.Datetime.now(), 'completed_by': self.env.uid,
             })
             if task.booking_id:
                 task.booking_id._mark_housekeeping_done()
             room = task.room_id
+            has_pending_task = self.env['homestay.housekeeping'].sudo().search_count([
+                ('room_id', '=', room.id), ('state', 'in', ('todo', 'in_progress')),
+            ], limit=1)
             has_pending_checkout = self.env['homestay.booking'].sudo().search_count([
                 ('room_id', '=', room.id), ('state', '=', 'checkout'), ('housekeeping_done', '=', False),
             ], limit=1)
-            if room.state == 'cleaning' and not has_pending_checkout and not room._has_blocking_complaint():
+            if (
+                room.state == 'cleaning'
+                and not has_pending_task
+                and not has_pending_checkout
+                and not room._has_blocking_complaint()
+            ):
                 room._set_operational_state(room._ready_state())
+            if task.booking_id:
+                task.booking_id._try_auto_done()
         return True

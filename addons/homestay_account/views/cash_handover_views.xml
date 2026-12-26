@@ -43,7 +43,11 @@
                     <button name="action_reconcile_handover" type="object" string="Xác nhận nhận quỹ &amp; Đối soát"
                             class="btn-primary"
                             invisible="state != 'submitted'"
-                            groups="homestay_booking.group_homestay_accountant"/>
+                            groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                    <button name="action_return_to_draft" type="object" string="Trả lại Lễ tân kiểm tra"
+                            class="btn-secondary"
+                            invisible="state != 'submitted'"
+                            groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
                     <button name="action_cancel" type="object" string="Hủy bảng kê"
                             class="btn-secondary"
                             invisible="state in ('reconciled', 'cancelled')"
@@ -54,11 +58,25 @@
                     <div class="oe_title">
                         <h1><field name="name"/></h1>
                     </div>
+                    <field name="prior_unsettled_count" invisible="1"/>
+                    <field name="has_discrepancy" invisible="1"/>
+                    <div class="alert alert-warning" role="alert" invisible="prior_unsettled_count == 0">
+                        <strong>Cảnh báo tồn ca trước:</strong> Hiện còn
+                        <field name="prior_unsettled_count" class="oe_inline fw-bold"/> khoản thu tiền mặt
+                        (<field name="prior_unsettled_amount" class="oe_inline fw-bold"/>) từ các ca trước chưa được chốt bàn giao.
+                        Quản lý hoặc Kế toán có thể bật <em>Gom toàn bộ sổ quỹ</em> để xử lý.
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="not has_discrepancy or state in ('reconciled', 'cancelled')">
+                        <strong>Phát hiện chênh lệch quỹ:</strong> Tiền mặt thực nộp đang lệch so với tổng theo hệ thống.
+                        Vui lòng nhập đầy đủ <em>Giải trình chênh lệch quỹ</em> trước khi nộp; Kế toán/Quản lý sẽ kiểm tra để xác nhận đối soát kèm giải trình hoặc bấm <em>Trả lại Lễ tân kiểm tra</em>.
+                    </div>
                     <group>
                         <group string="Thông tin ca làm việc">
                             <field name="shift_date" readonly="state != 'draft'"/>
                             <field name="shift_name" readonly="state != 'draft'"/>
                             <field name="journal_id" readonly="state != 'draft'"/>
+                            <field name="include_all_cashiers" readonly="state != 'draft'"
+                                   groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
                             <field name="company_id" invisible="1"/>
                             <field name="currency_id" invisible="1"/>
                         </group>
@@ -75,8 +93,11 @@
                             <field name="actual_amount" readonly="state != 'draft'"/>
                             <field name="difference_amount" readonly="1"/>
                         </group>
-                        <group string="Ghi chú">
-                            <field name="note" nolabel="1" placeholder="Ghi chú bàn giao tiền mặt cuối ca hoặc xử lý chênh lệch..."/>
+                        <group string="Ghi chú &amp; Giải trình chênh lệch">
+                            <field name="discrepancy_note"
+                                   readonly="state in ('reconciled', 'cancelled')"
+                                   placeholder="Bắt buộc nhập giải trình khi có chênh lệch quỹ hoặc lý do trả lại Lễ tân..."/>
+                            <field name="note" readonly="state in ('reconciled', 'cancelled')" placeholder="Ghi chú bàn giao tiền mặt cuối ca..."/>
                         </group>
                     </group>
                     <notebook>

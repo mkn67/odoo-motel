@@ -46,7 +46,17 @@ class AccountMove(models.Model):
 
     def write(self, vals):
         self._check_reception_move_scope('chỉnh sửa')
-        return super().write(vals)
+        result = super().write(vals)
+        if 'state' in vals:
+            self._homestay_try_auto_done()
+        return result
+
+    def _homestay_try_auto_done(self):
+        if self.env.context.get('_homestay_skip_auto_done'):
+            return True
+        if 'homestay_booking_id' in self._fields:
+            self.mapped('homestay_booking_id').sudo()._try_auto_done()
+        return True
 
     def unlink(self):
         if is_pure_reception(self.env):
@@ -73,6 +83,7 @@ class AccountMove(models.Model):
                 pending = booking._receipts_to_reconcile().filtered(lambda p: not p.account_payment_id)
                 if pending and inv.currency_id.compare_amounts(sum(pending.mapped('amount')), inv.amount_residual) <= 0:
                     booking.with_context(_homestay_skip_auto_sync=True).action_sync_receipts()
+        self._homestay_try_auto_done()
         return res
 
     def button_draft(self):
@@ -153,7 +164,13 @@ class AccountPayment(models.Model):
                 'payment_type' in vals and vals['payment_type'] != 'inbound'
             ):
                 raise AccessError(_('Lễ tân chỉ được thao tác Phiếu thu khách hàng (inbound).'))
-        return super().write(vals)
+        result = super().write(vals)
+        if (
+            set(vals) & {'state', 'is_matched', 'is_reconciled', 'invoice_ids'}
+            and not self.env.context.get('_homestay_skip_auto_done')
+        ):
+            self.reconciled_invoice_ids.mapped('homestay_booking_id').sudo()._try_auto_done()
+        return result
 
     def _homestay_check_reconcile_permission(self):
         if self.env.su:
@@ -220,6 +237,7 @@ class AccountPayment(models.Model):
             linked_invoices._compute_payment_state()
             if not payment.is_matched or payment.state != 'paid':
                 raise UserError(_('Đối soát sao kê chưa chuyển được thanh toán %s sang Paid.') % payment.display_name)
+            linked_invoices.mapped('homestay_booking_id').sudo()._try_auto_done()
             # Cập nhật stage trên Vendor Bill (nếu homestay_inventory_ops đã cài)
             if 'homestay_payment_stage' in linked_invoices._fields:
                 paid_bills = payment.reconciled_bill_ids.filtered(
@@ -247,3 +265,28 @@ class AccountPayment(models.Model):
                 'default_journal_id': pending.journal_id.id,
             },
         }
+
+
+class AccountPartialReconcile(models.Model):
+    _inherit = 'account.partial.reconcile'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        reconciles = super().create(vals_list)
+        line_ids = {
+            vals[key]
+            for vals in vals_list
+            for key in ('debit_move_id', 'credit_move_id')
+            if vals.get(key)
+        }
+        moves = self.env['account.move.line'].sudo().browse(sorted(line_ids)).move_id
+        if not self.env.context.get('_homestay_skip_auto_done'):
+            moves._homestay_try_auto_done()
+        return reconciles
+
+    def unlink(self):
+        moves = (self.debit_move_id.move_id | self.credit_move_id.move_id).sudo()
+        result = super().unlink()
+        if not self.env.context.get('_homestay_skip_auto_done'):
+            moves._homestay_try_auto_done()
+        return result

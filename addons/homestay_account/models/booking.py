@@ -100,10 +100,19 @@ class HomestayBooking(models.Model):
 
     def _check_financial_completion(self):
         self.ensure_one()
-        if self.financial_state in ('in_payment', 'settled', 'no_charge'):
-            return
-        super()._check_financial_completion()
-        raise UserError(_('Cần xác nhận hóa đơn và thu đủ 100% (trạng thái Đã thu chờ đối soát hoặc Đã đối soát) trước khi hoàn tất phiếu.'))
+        invoices = self.invoice_ids.filtered(
+            lambda invoice: invoice.move_type == 'out_invoice' and invoice.state != 'cancel'
+        )
+        if len(invoices) != 1:
+            raise UserError(_('Cần đúng một hóa đơn bán đã xác nhận trước khi hoàn tất phiếu.'))
+        invoice = invoices[0]
+        if invoice.state != 'posted':
+            raise UserError(_('Hãy xác nhận hóa đơn bán trước khi hoàn tất phiếu.'))
+        if (
+            invoice.payment_state not in ('in_payment', 'paid')
+            or not invoice.currency_id.is_zero(invoice.amount_residual)
+        ):
+            raise UserError(_('Cần thu đủ 100% số dư hóa đơn trước khi hoàn tất phiếu.'))
 
     def _get_default_invoice_product(self):
         self.ensure_one()
@@ -299,7 +308,9 @@ class HomestayBooking(models.Model):
             if len(journals) != 1 or len(journals.inbound_payment_method_line_ids) != 1:
                 raise UserError(_('Cần đúng một sổ %s và một phương thức thu để đối soát tự động.') % journal_type)
             wizard = self.env['account.payment.register'].sudo().with_company(self.company_id).with_context(
-                active_model='account.move', active_ids=invoice.ids,
+                active_model='account.move',
+                active_ids=invoice.ids,
+                _homestay_skip_auto_done=True,
             ).create({
                 'journal_id': journals.id, 'amount': receipt.amount,
                 'payment_date': fields.Datetime.context_timestamp(receipt, receipt.payment_datetime).date(),
@@ -312,6 +323,7 @@ class HomestayBooking(models.Model):
                     previous_residual - invoice.amount_residual, receipt.amount):
                 raise UserError(_('Odoo chưa cấn trừ đúng khoản thu. Kiểm tra cấu hình sổ và tài khoản trung gian.'))
             super(HomestayPayment, receipt.sudo()).write({'account_payment_id': payments.id})
+        self._try_auto_done()
         return True
 
     def action_open_checkout_payment(self):
@@ -337,7 +349,14 @@ class HomestayBooking(models.Model):
         if not invoice:
             raise UserError(_('Phiếu không có dòng tiền phòng hoặc phụ phí để lập hóa đơn.'))
         if invoice.state == 'draft':
-            invoice.action_post()
+            return {
+                'name': _('Rà soát và xác nhận hóa đơn trả phòng'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'res_id': invoice.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
         if invoice.state != 'posted':
             raise UserError(_('Hóa đơn chưa được xác nhận. Hãy nhờ kế toán kiểm tra hóa đơn.'))
 

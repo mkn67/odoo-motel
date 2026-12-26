@@ -1,6 +1,6 @@
 {
     'name': 'Nhà nghỉ - Liên kết hóa đơn & Đối soát FI-AR',
-    'version': '18.0.2.0.0',
+    'version': '18.0.2.1.0',
     'license': 'LGPL-3',
     'depends': ['homestay_booking', 'account'],
     'data': [

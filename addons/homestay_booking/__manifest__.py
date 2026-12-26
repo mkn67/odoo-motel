@@ -1,6 +1,6 @@
 {
     'name': 'Quản Lý Nhà Nghỉ',
-    'version': '18.0.1.5.0',
+    'version': '18.0.1.6.0',
     'category': 'Hospitality',
     'summary': 'Quản lý phòng, phiếu thuê và lưu trú nhà nghỉ',
     'author': 'ERP Project',
@@ -10,6 +10,7 @@
         'security/homestay_security.xml',
         'security/ir.model.access.csv',
         'data/ir_sequence.xml',
+        'data/ir_config_parameter.xml',
         'views/room_views.xml',
         'views/service_views.xml',
         'views/booking_views.xml',

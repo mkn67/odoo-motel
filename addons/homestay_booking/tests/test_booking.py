@@ -41,6 +41,7 @@ class TestHomestayBooking(TransactionCase):
         return self.booking_model.create({
             'guest_name': 'Khách kiểm thử',
             'guest_id_card': '001234567890',
+            'id_card_verified': True,
             'room_id': (room or self.room).id,
             'planned_checkin_datetime': start or self.start,
             'planned_checkout_datetime': end or self.end,
@@ -105,11 +106,23 @@ class TestHomestayBooking(TransactionCase):
         with patch.object(fields.Datetime, 'now', return_value=actual_checkout):
             booking.action_checkout()
         self.assertEqual(booking.state, 'checkout')
+        self.assertEqual(booking.room_id.state, 'to_clean')
+        task = booking.housekeeping_ids
+        task.action_start()
+        self.assertEqual(task.state, 'in_progress')
         self.assertEqual(booking.room_id.state, 'cleaning')
-        booking.room_id.action_set_available()
         with self.assertRaises(UserError):
             booking.action_done()
         self.assertEqual(booking.state, 'checkout')
+        task.write({
+            'checklist_bed': True,
+            'checklist_bathroom': True,
+            'checklist_amenities': True,
+            'checklist_equipment': True,
+        })
+        task.action_done()
+        self.assertTrue(booking.housekeeping_done)
+        self.assertEqual(booking.room_id.state, 'available')
         booking.payment_ids = [(0, 0, {
             'payment_type': 'payment',
             'amount': booking.balance_due,
@@ -195,6 +208,23 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(self.other_room.state, 'reserved')
         self.assertEqual(booking.room_rate, self.other_room.price_per_hour)
 
+    def test_to_clean_and_cleaning_rooms_are_not_available_for_new_bookings(self):
+        self.room._set_operational_state('to_clean')
+        booking = self._booking()
+        self.assertFalse(self.booking_model._check_room_availability(
+            self.room.id, self.start + timedelta(days=5), self.end + timedelta(days=5),
+        ))
+        with self.assertRaises(ValidationError):
+            booking.action_confirm()
+        task = self.env['homestay.housekeeping'].create({'room_id': self.room.id})
+        task.with_user(self.test_user).action_start()
+        self.assertEqual(self.room.state, 'cleaning')
+        self.assertFalse(self.booking_model._check_room_availability(
+            self.room.id, self.start + timedelta(days=5), self.end + timedelta(days=5),
+        ))
+        with self.assertRaises(ValidationError):
+            booking.action_confirm()
+
     def test_complaint_blocks_reopening_a_cleaned_room(self):
         booking = self._booking()
         booking.partner_id = self.env['res.partner'].create({'name': 'Khách khiếu nại'})
@@ -220,6 +250,13 @@ class TestHomestayBooking(TransactionCase):
         self.assertEqual(len(task), 1)
         with self.assertRaises(ValidationError):
             booking.room_id.action_set_available()
+        task.action_start()
+        task.write({
+            'checklist_bed': True,
+            'checklist_bathroom': True,
+            'checklist_amenities': True,
+            'checklist_equipment': True,
+        })
         task.action_done()
         self.assertTrue(booking.housekeeping_done)
         self.assertEqual(booking.room_id.state, 'cleaning')
@@ -258,6 +295,7 @@ class TestHomestayBooking(TransactionCase):
         booking = self.booking_model.create({
             'guest_name': 'Khách qua đêm',
             'guest_id_card': '001234567890',
+            'id_card_verified': True,
             'room_id': self.other_room.id,
             'planned_checkin_datetime': start,
             'planned_checkout_datetime': end,
@@ -304,8 +342,13 @@ class TestHomestayBooking(TransactionCase):
         with patch.object(fields.Datetime, 'now', return_value=self.start):
             with self.assertRaises(ValidationError):
                 booking.action_checkin()
-        booking.guest_id_card = '001234567890'
+        booking.write({'guest_id_card': '001234567890'})
         self.assertFalse(booking.id_card_missing)
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            with self.assertRaises(ValidationError):
+                booking.action_checkin()
+        self.assertEqual(booking.state, 'confirmed')
+        booking.write({'id_card_verified': True})
         with patch.object(fields.Datetime, 'now', return_value=self.start):
             booking.action_checkin()
         self.assertEqual(booking.state, 'checkin')
@@ -356,6 +399,134 @@ class TestHomestayBooking(TransactionCase):
         self.assertTrue(booking.id_card_verified)
         self.assertFalse(booking.id_card_missing)
         self.assertEqual(partner.homestay_id_card, '001204012345')
+
+    def test_checkin_wizard_prefills_partner_id_and_requires_original_verification(self):
+        partner = self.env['res.partner'].create({
+            'name': 'Khách quen',
+            'homestay_id_card': '012345678901',
+        })
+        booking = self.booking_model.create({
+            'guest_name': partner.name,
+            'partner_id': partner.id,
+            'room_id': self.room.id,
+            'planned_checkin_datetime': self.start,
+            'planned_checkout_datetime': self.end,
+            'pricing_type': 'hourly',
+        })
+        booking.action_confirm()
+        wizard = self.env['homestay.checkin.wizard'].with_user(self.test_user).with_context(
+            default_booking_id=booking.id,
+        ).create({'booking_id': booking.id})
+        self.assertEqual(wizard.guest_id_card, '012345678901')
+        self.assertFalse(wizard.id_card_verified)
+        with self.assertRaises(ValidationError):
+            wizard.action_confirm_checkin()
+        self.assertEqual(booking.state, 'confirmed')
+
+    def test_checkin_wizard_parses_qr_and_rejects_guest_name_mismatch(self):
+        booking = self._booking()
+        booking.action_confirm()
+        wizard_model = self.env['homestay.checkin.wizard'].with_user(self.test_user)
+        mismatch = wizard_model.create({
+            'booking_id': booking.id,
+            'qr_cccd': '012345678901|old-id|Nguyen Van Khac|01/01/1990|Nam|Dak Lak|01/01/2020',
+            'id_card_verified': True,
+        })
+        with self.assertRaises(ValidationError):
+            mismatch.action_confirm_checkin()
+        self.assertEqual(booking.state, 'confirmed')
+
+        valid = wizard_model.create({
+            'booking_id': booking.id,
+            'qr_cccd': '012345678901|old-id|Khách kiểm thử|01/01/1990|Nam|Dak Lak|01/01/2020',
+            'id_card_verified': True,
+        })
+        with patch.object(fields.Datetime, 'now', return_value=self.start):
+            valid.action_confirm_checkin()
+        self.assertEqual(booking.state, 'checked_in')
+        self.assertEqual(booking.guest_id_card, '012345678901')
+
+    def test_hourly_grace_period_rounds_65_and_76_minutes(self):
+        self.env['ir.config_parameter'].sudo().set_param('motelhub.hourly_grace_minutes', '15')
+        test_rooms = [
+            self.room_model.create({
+                'code': 'GRACE-65',
+                'name': 'Phòng ân hạn 65 phút',
+                'room_type': 'single',
+                'price_per_hour': 220000,
+                'price_per_night': 300000,
+            }),
+            self.room_model.create({
+                'code': 'GRACE-76',
+                'name': 'Phòng ân hạn 76 phút',
+                'room_type': 'single',
+                'price_per_hour': 220000,
+                'price_per_night': 300000,
+            }),
+        ]
+        for room, minutes, expected_units in zip(test_rooms, (65, 76), (1, 2)):
+            start = datetime(2030, 1, 3, 10, 0, 0)
+            booking = self._booking(room=room, start=start, end=start + timedelta(hours=1))
+            booking.action_confirm()
+            with patch.object(fields.Datetime, 'now', return_value=start):
+                booking.action_checkin()
+            with patch.object(fields.Datetime, 'now', return_value=start + timedelta(minutes=minutes)):
+                booking.action_checkout()
+            self.assertEqual(booking.billing_units, expected_units)
+            self.assertEqual(booking.room_amount, expected_units * 220000)
+
+    def test_housekeeper_can_report_maintenance_from_task(self):
+        housekeeping_user = self.env['res.users'].create({
+            'name': 'Buồng phòng kiểm thử',
+            'login': 'housekeeping_maintenance_test',
+            'groups_id': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref('homestay_booking.group_homestay_housekeeping').id,
+            ])],
+        })
+        room = self.room_model.create({
+            'code': 'HK-MAINT-TEST',
+            'name': 'Phòng báo sự cố',
+            'room_type': 'single',
+            'price_per_hour': 100000,
+            'price_per_night': 300000,
+        })
+        room._set_operational_state('to_clean')
+        task = self.env['homestay.housekeeping'].create({'room_id': room.id})
+        action = task.with_user(housekeeping_user).action_report_maintenance()
+        self.assertEqual(action['res_model'], 'homestay.complaint')
+        self.assertEqual(action['context']['default_booking_id'], False)
+        complaint = self.env['homestay.complaint'].with_user(housekeeping_user).with_context(
+            **action['context'],
+        ).create({'description': 'Điều hòa không hoạt động'})
+        self.assertEqual(complaint.ticket_type, 'maintenance')
+        self.assertEqual(complaint.severity, 'high')
+        self.assertTrue(complaint.blocks_room)
+        self.assertEqual(room.state, 'maintenance')
+
+    def test_housekeeping_menu_is_separate_from_sales_for_housekeeper(self):
+        jobs_menu = self.env.ref('homestay_booking.menu_homestay_housekeeping_jobs')
+        housekeeping_menu = self.env.ref('homestay_booking.menu_homestay_housekeeping')
+        sales_menu = self.env.ref('homestay_booking.menu_homestay_operations')
+        self.assertEqual(housekeeping_menu.parent_id, self.env.ref('homestay_booking.menu_homestay_root'))
+        self.assertEqual(jobs_menu.parent_id, housekeeping_menu)
+        self.assertNotIn(
+            self.env.ref('homestay_booking.group_homestay_housekeeping'),
+            sales_menu.group_ids,
+        )
+        housekeeping_user = self.env['res.users'].create({
+            'name': 'Buồng phòng truy cập menu',
+            'login': 'housekeeping_menu_access_test',
+            'groups_id': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref('homestay_booking.group_homestay_housekeeping').id,
+            ])],
+        })
+        self.assertTrue(
+            self.env['homestay.housekeeping'].with_user(housekeeping_user).check_access_rights(
+                'read', raise_exception=False,
+            )
+        )
 
     def test_qt05_cancel_requires_reason(self):
         booking = self._booking()

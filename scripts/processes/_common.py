@@ -103,15 +103,26 @@ def setup_process_context(env):
         'name': '[PROC] Nhà cung cấp mẫu',
         'supplier_rank': 1,
     })
-    water = _record_for('product_water', 'product.product', {
-        'name': '[PROC] Nước suối 500ml',
-        'type': 'consu',
-        'is_storable': True,
-        'purchase_ok': True,
-        'standard_price': 5000,
-        'purchase_method': 'receive',
-        'supplier_taxes_id': [Command.clear()],
-    })
+    # Ưu tiên sản phẩm vật tư đang hoạt động (HP-NUOC) có thuế GTGT đầu vào 10% (TK 1331)
+    purchase_tax_10 = env['account.tax'].sudo().search([
+        ('company_id', '=', company.id),
+        ('type_tax_use', '=', 'purchase'),
+        ('amount', '=', 10.0),
+        ('active', '=', True),
+    ], order='id asc', limit=1)
+    water = env.ref('pentabug_seed.item_water', raise_if_not_found=False)
+    if not (water and water.active and water.purchase_ok and (not water.company_id or water.company_id == company)):
+        water = _record_for('product_water', 'product.product', {
+            'name': '[PROC] Nước suối 500ml',
+            'type': 'consu',
+            'is_storable': True,
+            'purchase_ok': True,
+            'standard_price': 5000,
+            'purchase_method': 'receive',
+            'supplier_taxes_id': [Command.set(purchase_tax_10.ids)] if purchase_tax_10 else [Command.clear()],
+        })
+    if purchase_tax_10 and not water.supplier_taxes_id.filtered(lambda t: t.company_id == company):
+        water.sudo().write({'supplier_taxes_id': [Command.link(purchase_tax_10.id)]})
     service_product = _record_for('product_room_service', 'product.product', {
         'name': '[PROC] Dịch vụ lưu trú',
         'type': 'service',
@@ -194,8 +205,11 @@ def create_approved_pr(pc, product=None, qty=10, price=5000):
             'estimated_unit_price': price,
         })],
     })
-    pr.action_submit_warehouse()
-    pr.with_user(keeper).action_warehouse_confirm()
+    if hasattr(pr, 'action_warehouse_confirm'):
+        pr.action_submit_warehouse()
+        pr.with_user(keeper).action_warehouse_confirm()
+    else:
+        pr.action_submit_for_approval()
     pr.with_user(manager).action_approve()
     return pr
 

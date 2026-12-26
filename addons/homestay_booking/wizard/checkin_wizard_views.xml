@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <form string="Check-in nhận phòng — Nhập CCCD/Hộ chiếu">
                 <div class="alert alert-info" role="alert">
-                    QT-04: Lễ tân bắt buộc nhập và đối chiếu số CCCD/Hộ chiếu của khách trước khi bàn giao phòng.
+                    QT-04: Lễ tân phải nhập/đối chiếu số CCCD/Hộ chiếu và xác nhận đã kiểm tra giấy tờ bản gốc.
                 </div>
                 <group>
                     <group string="Thông tin phiếu thuê">
@@ -16,6 +16,8 @@
                         <field name="guest_phone"/>
                     </group>
                     <group string="Xác minh giấy tờ">
+                        <field name="qr_cccd" placeholder="Quét/dán chuỗi QR CCCD có 7 trường phân cách bằng |"/>
+                        <field name="qr_guest_name" invisible="not qr_guest_name"/>
                         <field name="guest_id_card" placeholder="Ví dụ: 001204012345 hoặc số hộ chiếu"/>
                         <field name="id_card_verified"/>
                     </group>

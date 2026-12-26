@@ -22,11 +22,11 @@
                                 <small>Tỷ lệ lấp đầy</small>
                                 <strong><field name="occupancy_rate" nolabel="1"/>%</strong>
                             </div>
-                            <div class="hp-kpi hp-kpi-hp-ok">
+                            <div class="hp-kpi hp-kpi-hp-ok" groups="homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant">
                                 <small>Doanh thu hôm nay</small>
                                 <strong><field name="revenue_today" nolabel="1"/></strong>
                             </div>
-                            <div class="hp-kpi hp-kpi-hp-warn">
+                            <div class="hp-kpi hp-kpi-hp-warn" groups="homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant">
                                 <small>Doanh thu tháng này</small>
                                 <strong><field name="revenue_month" nolabel="1"/></strong>
                             </div>
@@ -45,7 +45,7 @@
                                 <div class="hp-room-donut" data-hp-room-donut="1"></div>
                                 <div class="hp-chart-legend" data-hp-room-legend="1"></div>
                             </section>
-                            <section class="hp-chart-card hp-revenue-chart">
+                            <section class="hp-chart-card hp-revenue-chart" groups="homestay_booking.group_homestay_manager,homestay_booking.group_homestay_accountant">
                                 <div class="hp-chart-head">
                                     <div><small>Doanh thu 7 ngày</small><strong>Xu hướng gần nhất</strong></div>
                                 </div>

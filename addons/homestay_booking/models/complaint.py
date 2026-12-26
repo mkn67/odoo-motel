@@ -1,9 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 
-from .room import HomestayRoom
-
-
 class HomestayComplaint(models.Model):
     _name = 'homestay.complaint'
     _description = 'Phiếu khiếu nại & bảo trì'
@@ -167,12 +164,15 @@ class HomestayComplaint(models.Model):
                     room._set_operational_state('maintenance')
 
     def _release_room_if_clear(self):
-        """Automation E: return maintenance room to cleaning when no blocking tickets remain."""
+        """Automation E: return a repaired room to its pending housekeeping state."""
         Housekeeping = self.env['homestay.housekeeping'].sudo()
         for ticket in self:
             room = ticket.room_id.sudo()
             if room and room.state == 'maintenance' and not room._has_blocking_complaint():
-                super(HomestayRoom, room).write({'state': 'cleaning'})
+                active_task = Housekeeping.search([
+                    ('room_id', '=', room.id), ('state', '=', 'in_progress'),
+                ], limit=1)
+                room._set_operational_state('cleaning' if active_task else 'to_clean')
                 if not Housekeeping.search_count([('room_id', '=', room.id), ('state', 'in', ('todo', 'in_progress'))], limit=1):
                     Housekeeping.create({
                         'room_id': room.id,
