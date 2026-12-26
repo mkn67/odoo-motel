@@ -193,6 +193,8 @@ class HomestayBooking(models.Model):
     def action_checkout(self):
         result = super().action_checkout()
         for booking in self:
+            booking._compute_amounts()
+            booking._sync_draft_invoice()
             if booking.currency_id.compare_amounts(booking.total_amount, 0) > 0:
                 booking._create_draft_checkout_invoice()
         return result

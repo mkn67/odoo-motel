@@ -250,6 +250,12 @@
         <field name="parent_id" ref="website.main_menu"/>
         <field name="sequence" type="int">61</field>
     </record>
+    <record id="menu_my_invoices" model="website.menu">
+        <field name="name">Hóa đơn của tôi</field>
+        <field name="url">/dat-phong/hoa-don-cua-toi</field>
+        <field name="parent_id" ref="website.main_menu"/>
+        <field name="sequence" type="int">62</field>
+    </record>
 
     <template id="my_bookings_page" name="Đặt phòng của tôi">
         <t t-call="website.layout">
@@ -262,7 +268,10 @@
                         <h1>Đặt phòng của tôi</h1>
                         <p class="mb-0">Theo dõi trạng thái xác nhận, lịch lưu trú và thanh toán tại Hoa Phượng.</p>
                     </div>
-                    <a href="/dat-phong" class="btn btn-primary">+ Đặt phòng mới</a>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a href="/dat-phong/hoa-don-cua-toi" class="hp-btn-outline">Hóa đơn của tôi</a>
+                        <a href="/dat-phong" class="btn btn-primary">+ Đặt phòng mới</a>
+                    </div>
                 </div>
 
                 <div class="row g-3 mb-4">
@@ -322,6 +331,225 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="my_invoices_page" name="Hóa đơn của tôi">
+        <t t-call="website.layout">
+            <t t-set="invoice_status_labels" t-value="{'draft': 'Chờ xác nhận', 'unpaid': 'Chưa thanh toán', 'partial': 'Thanh toán một phần', 'in_payment': 'Đã thu – chờ đối soát', 'paid': 'Đã thanh toán', 'reversed': 'Đã hoàn'}"/>
+            <div id="wrap" class="hp-account-page">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 hp-page-heading">
+                    <div>
+                        <span class="hp-eyebrow">KHU VỰC KHÁCH HÀNG</span>
+                        <h1>Hóa đơn của tôi</h1>
+                        <p class="mb-0">Theo dõi các hóa đơn lưu trú, tình trạng thanh toán và số tiền còn phải trả.</p>
+                    </div>
+                    <a href="/dat-phong/cua-toi" class="hp-btn-outline">Đặt phòng của tôi</a>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="hp-kpi-card">
+                            <div class="hp-kpi-label">Tổng số hóa đơn</div>
+                            <div class="hp-kpi-value" t-esc="invoice_count"/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="hp-kpi-card">
+                            <div class="hp-kpi-label">Đã thanh toán / đã thu</div>
+                            <div class="hp-kpi-value" t-esc="paid_count"/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="hp-kpi-card">
+                            <div class="hp-kpi-label">Còn phải thanh toán</div>
+                            <div class="hp-kpi-value">
+                                <t t-esc="outstanding_amount" t-options='{"widget": "monetary", "display_currency": currency}'/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Lọc hóa đơn">
+                    <a href="/dat-phong/hoa-don-cua-toi?status=all"
+                       t-att-class="'btn btn-sm ' + ('btn-primary' if status_filter == 'all' else 'hp-btn-outline')">Tất cả</a>
+                    <a href="/dat-phong/hoa-don-cua-toi?status=paid"
+                       t-att-class="'btn btn-sm ' + ('btn-primary' if status_filter == 'paid' else 'hp-btn-outline')">Đã thanh toán</a>
+                    <a href="/dat-phong/hoa-don-cua-toi?status=unpaid"
+                       t-att-class="'btn btn-sm ' + ('btn-primary' if status_filter == 'unpaid' else 'hp-btn-outline')">Chưa thanh toán / còn nợ</a>
+                </div>
+
+                <div t-if="not invoices" class="hp-empty">
+                    <h2>Chưa có hóa đơn trong mục này</h2>
+                    <p class="mb-0">Hóa đơn lưu trú sẽ xuất hiện tại đây sau khi được lập cho lượt thuê.</p>
+                </div>
+
+                <div class="hp-table" t-if="invoices">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Số hóa đơn</th>
+                                <th>Mã phiếu thuê</th>
+                                <th>Ngày lập</th>
+                                <th>Hạn thanh toán</th>
+                                <th>Tình trạng</th>
+                                <th class="text-end">Tổng tiền</th>
+                                <th class="text-end">Đã ghi nhận thu</th>
+                                <th class="text-end">Còn phải trả</th>
+                                <th/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="invoices" t-as="invoice">
+                                <t t-set="invoice_status" t-value="'draft' if invoice.state == 'draft' else ('paid' if invoice.payment_state == 'paid' else ('in_payment' if invoice.payment_state == 'in_payment' else ('partial' if invoice.payment_state == 'partial' else ('reversed' if invoice.payment_state == 'reversed' else 'unpaid'))))"/>
+                                <t t-set="invoice_amount" t-value="invoice_amounts.get(invoice.id, (0, 0))"/>
+                                <td><strong t-esc="invoice.name if invoice.state == 'posted' else 'Chờ xác nhận'"/></td>
+                                <td><span t-field="invoice.homestay_booking_id.name"/></td>
+                                <td><span t-if="invoice.invoice_date" t-field="invoice.invoice_date"/><span t-else="">—</span></td>
+                                <td><span t-if="invoice.invoice_date_due" t-field="invoice.invoice_date_due"/><span t-else="">—</span></td>
+                                <td><span t-att-class="'hp-status hp-status-' + invoice_status" t-esc="invoice_status_labels.get(invoice_status, invoice_status)"/></td>
+                                <td class="text-end"><span t-field="invoice.amount_total"/></td>
+                                <td class="text-end">
+                                    <span t-esc="invoice_amount[0]"
+                                          t-options='{"widget": "monetary", "display_currency": invoice.currency_id}'/>
+                                </td>
+                                <td class="text-end">
+                                    <span t-esc="invoice_amount[1]"
+                                          t-options='{"widget": "monetary", "display_currency": invoice.currency_id}'/>
+                                </td>
+                                <td>
+                                    <a t-att-href="'/dat-phong/hoa-don/%s/%s' % (invoice.homestay_booking_id.id, invoice.id)"
+                                       class="btn btn-sm btn-outline-primary">Chi tiết</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="customer_invoice_detail" name="Chi tiết hóa đơn khách hàng">
+        <t t-call="website.layout">
+            <t t-set="payment_labels" t-value="{'not_paid': 'Chưa thanh toán', 'in_payment': 'Đã thu – chờ đối soát', 'paid': 'Đã thanh toán', 'partial': 'Thanh toán một phần', 'reversed': 'Đã hoàn', 'invoicing_legacy': 'Dữ liệu cũ'}"/>
+            <div id="wrap" class="hp-account-page">
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 hp-page-heading">
+                    <div>
+                        <span class="hp-eyebrow">HÓA ĐƠN LƯU TRÚ</span>
+                        <h1>Chi tiết hóa đơn</h1>
+                        <p class="mb-0">Phiếu thuê <strong t-field="booking.name"/> · <span t-field="booking.room_id.name"/></p>
+                    </div>
+                    <a href="/dat-phong/hoa-don-cua-toi" class="hp-btn-outline">← Hóa đơn của tôi</a>
+                </div>
+
+                <section class="hp-policy-card mb-4">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="hp-kpi-label">Số hóa đơn</div>
+                            <strong t-esc="invoice.name if invoice.state == 'posted' else 'Chờ xác nhận'"/>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="hp-kpi-label">Ngày hóa đơn</div>
+                            <span t-if="invoice.invoice_date" t-field="invoice.invoice_date"/>
+                            <span t-else="">Chưa phát hành</span>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="hp-kpi-label">Hạn thanh toán</div>
+                            <span t-if="invoice.invoice_date_due" t-field="invoice.invoice_date_due"/>
+                            <span t-else="">—</span>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="hp-kpi-label">Tình trạng thanh toán</div>
+                            <strong t-esc="'Hóa đơn nháp' if invoice.state == 'draft' else payment_labels.get(invoice.payment_state, invoice.payment_state)"/>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="hp-table mb-4">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Khoản mục</th>
+                                <th class="text-end">Số lượng</th>
+                                <th class="text-end">Đơn giá</th>
+                                <th class="text-end">Thành tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="invoice.invoice_line_ids.filtered(lambda line: line.display_type == 'product')" t-as="line">
+                                <td><span t-field="line.name"/></td>
+                                <td class="text-end"><span t-field="line.quantity"/></td>
+                                <td class="text-end"><span t-field="line.price_unit"/></td>
+                                <td class="text-end"><span t-field="line.price_total"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row justify-content-end">
+                    <div class="col-md-6 col-lg-5">
+                        <div class="hp-summary-box">
+                            <div class="hp-summary-row">
+                                <span>Tiền trước thuế</span>
+                                <strong t-field="invoice.amount_untaxed"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span>Thuế</span>
+                                <strong t-field="invoice.amount_tax"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span>Tổng hóa đơn</span>
+                                <strong t-field="invoice.amount_total"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span>Đã ghi nhận thu</span>
+                                <strong t-esc="amount_paid"
+                                        t-options='{"widget": "monetary", "display_currency": invoice.currency_id}'/>
+                            </div>
+                            <div class="hp-summary-row hp-summary-payable">
+                                <span>Còn phải thanh toán</span>
+                                <strong t-esc="amount_due"
+                                        t-options='{"widget": "monetary", "display_currency": invoice.currency_id}'/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <section t-if="amount_due > 0 or payment_reported" class="hp-policy-card mt-4">
+                    <h2 class="h4">Thanh toán số tiền còn thiếu</h2>
+                    <p t-if="amount_due > 0" class="mb-3">
+                        Số tiền cần thanh toán: <strong t-esc="amount_due"
+                            t-options='{"widget": "monetary", "display_currency": invoice.currency_id}'/>
+                    </p>
+                    <div t-if="payment_reported" class="alert alert-info mb-0">
+                        <t t-if="payment_registered">Khoản chuyển khoản đã được ghi nhận vào hóa đơn.</t>
+                        <t t-else="">Đã nhận thông báo chuyển khoản. Lễ tân sẽ kiểm tra và xác nhận khoản thu.</t>
+                    </div>
+                    <t t-elif="amount_due > 0 and (vietqr_url or bank_details)">
+                        <div class="row g-3 align-items-center">
+                            <div class="col-md-auto" t-if="vietqr_url">
+                                <div class="motel-qr-shell">
+                                    <div class="motel-qr-plate">
+                                        <img t-att-src="vietqr_url" alt="Mã VietQR thanh toán hóa đơn" class="motel-qr-img motel-qr-img-compact"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <h3 class="h5">Thông tin chuyển khoản</h3>
+                                <p t-if="bank_details" class="mb-2" style="white-space:pre-line" t-esc="bank_details"/>
+                                <p class="small text-muted mb-3">Vui lòng chuyển đúng số tiền còn thiếu. Sau khi chuyển khoản, hãy báo để lễ tân kiểm tra; hóa đơn chỉ được cập nhật sau khi khoản thu được ghi nhận.</p>
+                                <form t-att-action="'/dat-phong/hoa-don/%s/%s/da-chuyen' % (booking.id, invoice.id)" method="post">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản đủ số tiền này</button>
+                                </form>
+                            </div>
+                        </div>
+                    </t>
+                    <div t-elif="amount_due > 0" class="alert alert-warning mb-0">
+                        Chưa cấu hình thông tin nhận chuyển khoản. Vui lòng liên hệ lễ tân để thanh toán.
+                    </div>
+                </section>
             </div>
         </t>
     </template>

@@ -96,6 +96,16 @@ class TestLodgingSettlement(AccountTestInvoicingCommon):
             booking.action_checkin()
         with patch.object(fields.Datetime, 'now', return_value=start + timedelta(hours=1)):
             booking.action_checkout()
+        draft_invoice = self.env['account.move'].sudo().search([
+            ('homestay_booking_id', '=', booking.id),
+            ('move_type', '=', 'out_invoice'),
+        ], limit=1)
+        room_line = draft_invoice.invoice_line_ids.filtered(
+            lambda line: line.name.startswith('Tiền phòng'),
+        )
+        self.assertEqual(draft_invoice.state, 'draft')
+        self.assertEqual(draft_invoice.amount_total, 200)
+        self.assertEqual(room_line.quantity, 2)
         booking.service_line_ids = [(0, 0, {
             'name': 'Phụ thu minibar',
             'quantity': 1,

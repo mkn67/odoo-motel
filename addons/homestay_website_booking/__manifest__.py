@@ -4,7 +4,7 @@
     'category': 'Website',
     'summary': 'Mini app đặt phòng trực tuyến phong cách boutique cho khách hàng',
     'license': 'LGPL-3',
-    'depends': ['website', 'auth_signup', 'homestay_booking'],
+    'depends': ['website', 'auth_signup', 'homestay_booking', 'homestay_account'],
     'data': [
         'views/booking_views.xml',
         'views/settings_views.xml',
