@@ -37,6 +37,7 @@
                     } else {
                         start.setHours(14, 0, 0, 0);
                     }
+                    end.setTime(start.getTime());
                     end.setDate(start.getDate() + 1);
                     end.setHours(12, 0, 0, 0);
                     if (typeSelect) typeSelect.value = 'overnight';
@@ -49,6 +50,7 @@
                     const daysUntilFri = (5 - day + 7) % 7 || 7;
                     start.setDate(now.getDate() + daysUntilFri);
                     start.setHours(14, 0, 0, 0);
+                    end.setTime(start.getTime());
                     end.setDate(start.getDate() + 2);
                     end.setHours(12, 0, 0, 0);
                     if (typeSelect) typeSelect.value = 'daily';

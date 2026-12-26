@@ -42,8 +42,14 @@ class InventoryCount(models.Model):
     cutoff_at = fields.Datetime(string='Giờ chốt thực tế', readonly=True, copy=False)
     next_date = fields.Date(string='Ngày kiểm kho tiếp theo', tracking=True)
     manager_id = fields.Many2one('res.users', string='Quản lý phụ trách', readonly=True, copy=False)
-    counter_a_id = fields.Many2one('res.users', string='Người đếm thứ nhất', required=True)
-    counter_b_id = fields.Many2one('res.users', string='Người đếm thứ hai', required=True)
+    def _domain_inventory_counters(self):
+        group = self.env.ref(COUNTER, raise_if_not_found=False)
+        if group:
+            return [('groups_id', 'in', [group.id]), ('active', '=', True), ('share', '=', False)]
+        return [('active', '=', True), ('share', '=', False)]
+
+    counter_a_id = fields.Many2one('res.users', string='Người đếm thứ nhất', required=True, domain=_domain_inventory_counters)
+    counter_b_id = fields.Many2one('res.users', string='Người đếm thứ hai', required=True, domain=_domain_inventory_counters)
     line_ids = fields.One2many('homestay.inventory.count.line', 'session_id', string='Phạm vi và chênh lệch')
     entry_ids = fields.One2many('homestay.inventory.count.entry', 'session_id', string='Bảng đếm riêng', readonly=True)
     move_ids = fields.One2many('stock.move', 'homestay_inventory_count_id', string='Dịch chuyển điều chỉnh', readonly=True,

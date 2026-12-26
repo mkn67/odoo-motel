@@ -28,6 +28,34 @@
         <field name="domain_force">[('type', 'in', ('sale', 'cash', 'bank'))]</field>
     </record>
 
+    <record id="rule_manager_accountant_account_move" model="ir.rule">
+        <field name="name">Quản lý và Kế toán truy cập toàn bộ chứng từ kế toán</field>
+        <field name="model_id" ref="account.model_account_move"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_manager')), (4, ref('homestay_booking.group_homestay_accountant')), (4, ref('account.group_account_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_manager_accountant_account_move_line" model="ir.rule">
+        <field name="name">Quản lý và Kế toán truy cập toàn bộ dòng bút toán</field>
+        <field name="model_id" ref="account.model_account_move_line"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_manager')), (4, ref('homestay_booking.group_homestay_accountant')), (4, ref('account.group_account_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_manager_accountant_account_payment" model="ir.rule">
+        <field name="name">Quản lý và Kế toán truy cập toàn bộ phiếu thu/chi</field>
+        <field name="model_id" ref="account.model_account_payment"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_manager')), (4, ref('homestay_booking.group_homestay_accountant')), (4, ref('account.group_account_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
+    <record id="rule_manager_accountant_account_journal" model="ir.rule">
+        <field name="name">Quản lý và Kế toán truy cập toàn bộ sổ nhật ký</field>
+        <field name="model_id" ref="account.model_account_journal"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_manager')), (4, ref('homestay_booking.group_homestay_accountant')), (4, ref('account.group_account_manager'))]"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+
     <record id="rule_homestay_cash_handover_company" model="ir.rule">
         <field name="name">Bảng kê chốt ca theo công ty</field>
         <field name="model_id" ref="model_homestay_cash_handover"/>

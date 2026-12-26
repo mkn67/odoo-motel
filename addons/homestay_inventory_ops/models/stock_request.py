@@ -273,8 +273,15 @@ class HomestayStockRequest(models.Model):
         consumption_loc = Location.search([
             ('usage', '=', 'inventory'),
             ('scrap_location', '=', False),
+            ('name', 'ilike', 'tiêu hao'),
             '|', ('company_id', '=', company.id), ('company_id', '=', False),
         ], order='company_id asc, id asc', limit=1)
+        if not consumption_loc:
+            consumption_loc = Location.search([
+                ('usage', '=', 'inventory'),
+                ('scrap_location', '=', False),
+                '|', ('company_id', '=', company.id), ('company_id', '=', False),
+            ], order='company_id asc, id asc', limit=1)
         if not consumption_loc:
             consumption_loc = Location.search([
                 ('usage', 'in', ('inventory', 'production')),

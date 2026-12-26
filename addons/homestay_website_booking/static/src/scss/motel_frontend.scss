@@ -29,6 +29,35 @@
     white-space: nowrap;
 }
 
+#wrapwrap header .navbar .btn-light,
+#wrapwrap header .navbar .btn-outline-light,
+#wrapwrap header .navbar .o_searchbar_form .btn,
+#wrapwrap header .navbar .oi,
+#wrapwrap header .navbar .fa,
+#wrapwrap header .navbar button[data-bs-toggle="modal"],
+#wrapwrap header .navbar a.o_navlink_background {
+    color: #f2f6f8 !important;
+    background-color: transparent !important;
+    border-color: transparent !important;
+}
+
+#wrapwrap header .navbar .navbar-toggler {
+    border: 1px solid rgba(255, 255, 255, 0.45) !important;
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.08) !important;
+}
+
+#wrapwrap header .navbar .navbar-toggler-icon {
+    filter: invert(1) brightness(1.2);
+}
+
+#wrapwrap .hp-container {
+    width: 100%;
+    max-width: 1200px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 @media (max-width: 767.98px) {
     #wrapwrap header .navbar-brand::after {
         font-size: 18px;
@@ -49,9 +78,9 @@
 
 @media (min-width: 992px) {
     .booking-page .hp-ota-search {
-        position: sticky;
-        top: 72px;
-        z-index: 20;
+        position: static;
+        top: auto;
+        z-index: 1;
     }
 }
 
@@ -292,6 +321,12 @@
 #wrapwrap .form-control,
 #wrapwrap .form-select {
     border-radius: var(--motel-r-ctrl);
+}
+
+#wrapwrap select.form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
 }
 
 #wrapwrap .btn-primary,

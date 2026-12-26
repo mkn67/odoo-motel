@@ -68,9 +68,22 @@ def run_05_ke_toan(pc):
     assert invoice.payment_state == 'paid' and handover.state == 'reconciled'
     task = booking.housekeeping_ids.with_user(housekeeping)
     task.action_start()
+    try:
+        task.action_done()
+    except UserError:
+        print('  [GUARD] Chặn hoàn thành dọn phòng khi thiếu 4/4 checklist')
+    else:
+        raise AssertionError('Không chặn action_done() khi thiếu checklist dọn phòng!')
+    task.write({
+        'checklist_bed': True,
+        'checklist_bathroom': True,
+        'checklist_amenities': True,
+        'checklist_equipment': True,
+    })
     task.action_done()
     booking.with_user(reception).action_done()
-    print(f'  [AR-3] Kế toán đối soát bảng kê {handover.name} -> hóa đơn paid -> hoàn tất phiếu thuê')
+    booking.with_user(reception).action_done()  # idempotent check
+    print(f'  [AR-3] Kế toán đối soát bảng kê {handover.name} -> hóa đơn paid -> dọn phòng 4/4 -> hoàn tất phiếu thuê')
 
     # ==================== 5B. PHẢI TRẢ (FI-AP) — 3-WAY MATCHING, DUYỆT CHI SoD & ĐỐI SOÁT ====================
     print('  --- [5B] Phải trả nhà cung cấp (FI-AP 3-Way Matching & SoD) ---')

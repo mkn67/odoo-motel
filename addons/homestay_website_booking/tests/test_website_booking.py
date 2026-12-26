@@ -9,34 +9,204 @@ from odoo.tests import HttpCase, tagged
 
 @tagged('-at_install', 'post_install')
 class TestWebsiteBooking(HttpCase):
-    def test_customer_invoice_portal_has_been_removed(self):
+    def test_customer_invoice_detail_is_limited_to_booking_owner(self):
         portal_group = self.env.ref('base.group_portal')
         customer = self.env['res.users'].sudo().create({
-            'name': 'Invoice Portal Removed Customer',
-            'login': 'invoice_portal_removed_customer',
-            'email': 'invoice_portal_removed_customer@example.com',
-            'password': 'test_invoice_portal_removed_password',
+            'name': 'Invoice Detail Customer',
+            'login': 'invoice_detail_customer',
+            'email': 'invoice_detail_customer@example.com',
+            'password': 'test_invoice_detail_password',
             'groups_id': [(6, 0, [portal_group.id])],
         })
-        self.authenticate(customer.login, 'test_invoice_portal_removed_password')
+        other_customer = self.env['res.users'].sudo().create({
+            'name': 'Other Invoice Detail Customer',
+            'login': 'other_invoice_detail_customer',
+            'email': 'other_invoice_detail_customer@example.com',
+            'password': 'test_invoice_detail_password',
+            'groups_id': [(6, 0, [portal_group.id])],
+        })
+        room = self.env['homestay.room'].sudo().create({
+            'name': 'Invoice detail room',
+            'code': 'INVOICE-DETAIL-TEST',
+            'price_per_hour': 100000,
+            'price_per_night': 300000,
+            'company_id': self.env.company.id,
+        })
+        booking = self.env['homestay.booking'].sudo().create({
+            'partner_id': customer.partner_id.id,
+            'guest_name': customer.name,
+            'room_id': room.id,
+            'planned_checkin_datetime': datetime.now() + timedelta(days=10),
+            'planned_checkout_datetime': datetime.now() + timedelta(days=10, hours=2),
+            'pricing_type': 'hourly',
+            'room_rate': 100000,
+            'company_id': self.env.company.id,
+            'website_request': True,
+        })
+        income_account = self.env['account.account'].sudo().with_company(
+            self.env.company,
+        ).search([('account_type', '=', 'income')], limit=1)
+        self.assertTrue(income_account, 'The test company needs an income account')
+        invoice = self.env['account.move'].sudo().create({
+            'move_type': 'out_invoice',
+            'partner_id': customer.partner_id.id,
+            'company_id': self.env.company.id,
+            'homestay_booking_id': booking.id,
+            'invoice_line_ids': [(0, 0, {
+                'name': 'Tiền phòng kiểm thử',
+                'quantity': 1,
+                'price_unit': 200000,
+                'account_id': income_account.id,
+            })],
+        })
+        config = self.env['ir.config_parameter'].sudo()
+        config.set_param('homestay_website_booking.bank_details', 'Ngân hàng kiểm thử - 123456')
+        config.set_param('homestay_website_booking.bank_bin', '970415')
+        config.set_param('homestay_website_booking.bank_account', '123456789')
+        invoice.action_post()
+        detail_url = '/dat-phong/hoa-don/%s/%s' % (booking.id, invoice.id)
 
-        for url in (
-            '/dat-phong/hoa-don-cua-toi',
-            '/dat-phong/hoa-don/1/1',
-            '/dat-phong/hoa-don/1/1/da-chuyen',
-        ):
-            with self.subTest(url=url):
-                self.assertEqual(self.url_open(url).status_code, 404)
+        self.authenticate(customer.login, 'test_invoice_detail_password')
+        listing = self.url_open('/dat-phong/hoa-don-cua-toi')
+        self.assertEqual(listing.status_code, 200)
+        self.assertIn(detail_url, listing.text)
+        unpaid = self.url_open('/dat-phong/hoa-don-cua-toi?status=unpaid')
+        self.assertIn(detail_url, unpaid.text)
+        paid = self.url_open('/dat-phong/hoa-don-cua-toi?status=paid')
+        self.assertNotIn(detail_url, paid.text)
+        detail = self.url_open(detail_url)
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn('Tiền phòng kiểm thử', detail.text)
+        self.assertIn('Thanh toán số tiền còn thiếu', detail.text)
+        self.assertIn('123456789', detail.text)
+        detail_document = html.fromstring(detail.content)
+        payment_form = detail_document.xpath(
+            '//form[@action="%s/da-chuyen"]' % detail_url,
+        )
+        self.assertTrue(payment_form, 'Hóa đơn còn nợ phải có nút báo chuyển khoản')
+        csrf_token = payment_form[0].xpath('.//input[@name="csrf_token"]/@value')[0]
+        report_url = detail_url + '/da-chuyen'
+        report = self.url_open(report_url, data={'csrf_token': csrf_token})
+        self.assertEqual(report.status_code, 200)
+        payment = self.env['homestay.payment'].sudo().search([
+            ('registration_key', '=', 'portal-invoice:%s' % invoice.id),
+        ])
+        self.assertEqual(len(payment), 1)
+        self.assertEqual(payment.amount, invoice.amount_residual)
+        self.assertFalse(payment.account_payment_id)
+        self.assertEqual(invoice.payment_state, 'not_paid')
 
-        bookings_page = self.url_open('/dat-phong/cua-toi')
-        self.assertEqual(bookings_page.status_code, 200)
-        self.assertNotIn('/dat-phong/hoa-don-cua-toi', bookings_page.text)
-        for xmlid in (
-            'homestay_website_booking.menu_my_invoices',
-            'homestay_website_booking.my_invoices_page',
-            'homestay_website_booking.customer_invoice_detail',
-        ):
-            self.assertFalse(self.env.ref(xmlid, raise_if_not_found=False))
+        reported_detail = self.url_open(detail_url)
+        self.assertIn('Đã nhận thông báo chuyển khoản', reported_detail.text)
+        self.assertNotIn('/da-chuyen', reported_detail.text)
+        repeated_report = self.url_open(report_url, data={'csrf_token': csrf_token})
+        self.assertEqual(repeated_report.status_code, 200)
+        self.assertEqual(payment.search_count([
+            ('registration_key', '=', 'portal-invoice:%s' % invoice.id),
+        ]), 1)
+
+        self.authenticate(other_customer.login, 'test_invoice_detail_password')
+        unauthorized = self.url_open(detail_url)
+        self.assertEqual(unauthorized.status_code, 404)
+        other_listing = self.url_open('/dat-phong/hoa-don-cua-toi')
+        self.assertEqual(other_listing.status_code, 200)
+        self.assertNotIn(detail_url, other_listing.text)
+
+    def test_draft_invoice_payment_asks_only_for_unpaid_balance(self):
+        portal_group = self.env.ref('base.group_portal')
+        customer = self.env['res.users'].sudo().create({
+            'name': 'Draft Invoice Customer',
+            'login': 'draft_invoice_customer',
+            'email': 'draft_invoice_customer@example.com',
+            'password': 'test_draft_invoice_password',
+            'groups_id': [(6, 0, [portal_group.id])],
+        })
+        room = self.env['homestay.room'].sudo().create({
+            'name': 'Draft invoice room',
+            'code': 'DRAFT-INVOICE-TEST',
+            'price_per_hour': 160000,
+            'price_per_night': 300000,
+            'company_id': self.env.company.id,
+        })
+        start = datetime.now() + timedelta(days=10)
+        booking = self.env['homestay.booking'].sudo().create({
+            'partner_id': customer.partner_id.id,
+            'guest_name': customer.name,
+            'room_id': room.id,
+            'planned_checkin_datetime': start,
+            'planned_checkout_datetime': start + timedelta(hours=1),
+            'pricing_type': 'hourly',
+            'room_rate': 160000,
+            'company_id': self.env.company.id,
+            'website_request': True,
+            'payment_ids': [(0, 0, {
+                'payment_type': 'payment',
+                'amount': 160000,
+                'method': 'bank',
+                'note': 'Đã thanh toán tiền phòng',
+            })],
+            'service_line_ids': [(0, 0, {
+                'name': '[DEMO] Nước uống đóng chai',
+                'quantity': 2,
+                'unit_price': 10000,
+            })],
+        })
+        income_account = self.env['account.account'].sudo().with_company(
+            self.env.company,
+        ).search([('account_type', '=', 'income')], limit=1)
+        self.assertTrue(income_account, 'The test company needs an income account')
+        invoice = self.env['account.move'].sudo().create({
+            'move_type': 'out_invoice',
+            'partner_id': customer.partner_id.id,
+            'company_id': self.env.company.id,
+            'homestay_booking_id': booking.id,
+            'invoice_line_ids': [
+                (0, 0, {
+                    'name': 'Tiền phòng',
+                    'quantity': 1,
+                    'price_unit': 160000,
+                    'account_id': income_account.id,
+                }),
+                (0, 0, {
+                    'name': '[DEMO] Nước uống đóng chai',
+                    'quantity': 2,
+                    'price_unit': 10000,
+                    'account_id': income_account.id,
+                }),
+            ],
+        })
+        config = self.env['ir.config_parameter'].sudo()
+        config.set_param('homestay_website_booking.bank_details', 'Ngân hàng kiểm thử - 123456')
+        config.set_param('homestay_website_booking.bank_bin', '970415')
+        config.set_param('homestay_website_booking.bank_account', '123456789')
+        detail_url = '/dat-phong/hoa-don/%s/%s' % (booking.id, invoice.id)
+
+        self.authenticate(customer.login, 'test_draft_invoice_password')
+        detail = self.url_open(detail_url)
+        self.assertEqual(detail.status_code, 200)
+        self.assertIn('amount=20000', detail.text)
+        detail_document = html.fromstring(detail.content)
+        payment_form = detail_document.xpath(
+            '//form[@action="%s/da-chuyen"]' % detail_url,
+        )
+        self.assertTrue(payment_form, 'Draft invoice should offer payment for its unpaid balance')
+        csrf_token = payment_form[0].xpath('.//input[@name="csrf_token"]/@value')[0]
+        report = self.url_open(
+            detail_url + '/da-chuyen',
+            data={'csrf_token': csrf_token},
+        )
+        self.assertEqual(report.status_code, 200)
+        payment = self.env['homestay.payment'].sudo().search([
+            ('registration_key', '=', 'portal-invoice:%s' % invoice.id),
+        ])
+        self.assertEqual(len(payment), 1)
+        self.assertEqual(payment.amount, 20000)
+        self.assertFalse(payment.account_payment_id)
+        self.assertEqual(invoice.state, 'draft')
+
+        reported_detail = self.url_open(detail_url)
+        self.assertIn('Đã nhận thông báo chuyển khoản', reported_detail.text)
+        self.assertNotIn('/da-chuyen', reported_detail.text)
 
     def test_booking_confirmation_pdf_is_limited_to_booking_owner(self):
         portal_group = self.env.ref('base.group_portal')

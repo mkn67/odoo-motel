@@ -110,7 +110,7 @@
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="amount" sum="Tổng cộng"/>
                                     <field name="memo"/>
-                                    <field name="state" widget="badge"/>
+                                    <field name="state" string="Trạng thái" widget="badge"/>
                                 </list>
                             </field>
                         </page>

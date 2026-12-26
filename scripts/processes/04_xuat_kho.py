@@ -94,8 +94,7 @@ def run_04_xuat_kho(pc):
     sr_wait.with_user(keeper).action_wait_purchase()
     assert sr_wait.state == 'waiting_stock' and len(sr_wait.purchase_request_ids) == 1
     pr_replenish = sr_wait.sudo().purchase_request_ids
-    pr_replenish.with_user(keeper).line_ids.vendor_id = pc['supplier'].id
-    pr_replenish.with_user(keeper).action_warehouse_confirm()
+    pr_replenish.with_user(manager).line_ids.vendor_id = pc['supplier'].id
     pr_replenish.with_user(manager).action_approve()
     pr_replenish.with_user(manager).action_create_po()
     po = pr_replenish.purchase_order_ids[0].with_user(manager)

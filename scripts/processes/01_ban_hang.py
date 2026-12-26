@@ -65,7 +65,6 @@ def run_01_ban_hang(pc):
     task.action_start()
     room.invalidate_recordset(['state'])
     assert task.state == 'in_progress' and room.state == 'cleaning'
-    task.action_start()
     task.write({
         'checklist_bed': True,
         'checklist_bathroom': True,
