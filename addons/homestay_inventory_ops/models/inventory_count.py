@@ -1,14 +1,16 @@
 import math
 
-from odoo import _, api, fields, models
+from odoo import _, api, Command, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tools import float_compare, float_is_zero
 
 
 MANAGER = 'homestay_booking.group_homestay_manager'
 KEEPER = 'homestay_booking.group_homestay_warehouse_keeper'
+ACCOUNTANT = 'homestay_booking.group_homestay_accountant'
 COUNTER = 'homestay_inventory_ops.group_inventory_counter'
 REVIEWERS = '%s,%s' % (MANAGER, KEEPER)
+AUDITORS = '%s,%s,%s' % (MANAGER, KEEPER, ACCOUNTANT)
 ACTIVE = ('counting', 'reconcile', 'approval', 'approved')
 _COUNT_APPLY = object()
 _COUNT_WORK = object()
@@ -31,6 +33,7 @@ class InventoryCount(models.Model):
 
     name = fields.Char(string='Mã phiên', required=True, readonly=True, copy=False, default='New')
     company_id = fields.Many2one('res.company', string='Công ty', required=True, default=lambda self: self.env.company)
+    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', store=True, readonly=True)
     warehouse_id = fields.Many2one('stock.warehouse', string='Kho', required=True, check_company=True)
     warehouse_root_id = fields.Many2one(related='warehouse_id.view_location_id')
     location_id = fields.Many2one('stock.location', string='Vị trí đếm', required=True, check_company=True,
@@ -44,7 +47,37 @@ class InventoryCount(models.Model):
     line_ids = fields.One2many('homestay.inventory.count.line', 'session_id', string='Phạm vi và chênh lệch')
     entry_ids = fields.One2many('homestay.inventory.count.entry', 'session_id', string='Bảng đếm riêng', readonly=True)
     move_ids = fields.One2many('stock.move', 'homestay_inventory_count_id', string='Dịch chuyển điều chỉnh', readonly=True,
-                              groups=REVIEWERS)
+                              groups=AUDITORS)
+    has_difference = fields.Boolean(string='Có chênh lệch', compute='_compute_financial_summary', store=True)
+    surplus_value = fields.Monetary(
+        string='Tổng giá trị thừa', compute='_compute_financial_summary', store=True,
+        currency_field='currency_id', groups=AUDITORS,
+    )
+    shortage_value = fields.Monetary(
+        string='Tổng giá trị thiếu', compute='_compute_financial_summary', store=True,
+        currency_field='currency_id', groups=AUDITORS,
+    )
+    net_difference_value = fields.Monetary(
+        string='Chênh lệch ròng', compute='_compute_financial_summary', store=True,
+        currency_field='currency_id', groups=AUDITORS,
+    )
+    adjustment_move_ids = fields.One2many(
+        'account.move', 'homestay_inventory_count_id', string='Bút toán điều chỉnh kiểm kê',
+        readonly=True, groups=AUDITORS,
+    )
+    account_move_ids = fields.Many2many(
+        'account.move', string='Bút toán kế toán liên quan', compute='_compute_accounting_links',
+        groups=AUDITORS,
+    )
+    move_count = fields.Integer(string='Dịch chuyển kho', compute='_compute_accounting_links', groups=AUDITORS)
+    account_move_count = fields.Integer(string='Bút toán kế toán', compute='_compute_accounting_links', groups=AUDITORS)
+    can_create_adjustment_entry = fields.Boolean(compute='_compute_accounting_links', groups=AUDITORS)
+    accountant_review_state = fields.Selection([
+        ('pending', 'Chờ Kế toán đối chiếu'),
+        ('reviewed', 'Kế toán đã đối chiếu'),
+    ], string='Đối chiếu Kế toán', default='pending', readonly=True, copy=False, tracking=True, groups=AUDITORS)
+    accountant_reviewed_by_id = fields.Many2one('res.users', string='Kế toán đối chiếu', readonly=True, copy=False, groups=AUDITORS)
+    accountant_reviewed_at = fields.Datetime(string='Thời điểm Kế toán đối chiếu', readonly=True, copy=False, groups=AUDITORS)
     approval_note = fields.Text(string='Lý do không duyệt', tracking=True)
     approved_by_id = fields.Many2one('res.users', string='Người duyệt', readonly=True, copy=False)
     completed_by_id = fields.Many2one('res.users', string='Người đóng phiên', readonly=True, copy=False)
@@ -56,9 +89,47 @@ class InventoryCount(models.Model):
         ('approved', 'Đã duyệt điều chỉnh'), ('done', 'Hoàn tất'), ('rejected', 'Không điều chỉnh'),
     ], string='Trạng thái', required=True, default='draft', readonly=True, tracking=True, copy=False, index=True)
 
+    @api.depends('line_ids.difference', 'line_ids.difference_value', 'currency_id', 'state')
+    def _compute_financial_summary(self):
+        for rec in self:
+            lines = rec.line_ids.sudo()
+            surplus = sum(line.difference_value for line in lines if line.difference_value > 0)
+            shortage = sum(abs(line.difference_value) for line in lines if line.difference_value < 0)
+            rec.has_difference = any(
+                not float_is_zero(line.difference, precision_rounding=line.product_id.uom_id.rounding)
+                for line in lines
+            )
+            rec.surplus_value = surplus
+            rec.shortage_value = shortage
+            rec.net_difference_value = surplus - shortage
+
+    @api.depends('move_ids.account_move_ids', 'adjustment_move_ids.state', 'state', 'line_ids.difference_value', 'currency_id')
+    def _compute_accounting_links(self):
+        for rec in self:
+            stock_moves = rec.move_ids.sudo()
+            auto_moves = stock_moves.account_move_ids
+            all_moves = auto_moves | rec.adjustment_move_ids.sudo()
+            rec.account_move_ids = all_moves
+            rec.move_count = len(stock_moves)
+            rec.account_move_count = len(all_moves)
+            has_active_entry = bool(all_moves.filtered(lambda move: move.state != 'cancel'))
+            currency = rec.currency_id or rec.company_id.currency_id
+            has_val_diff = any(
+                currency and not currency.is_zero(line.difference_value)
+                for line in rec.line_ids.sudo()
+            )
+            rec.can_create_adjustment_entry = (rec.state == 'done' and has_val_diff and not has_active_entry)
+
     def _require_role(self, group, alternate=None):
         if not self.env.user.has_group(group) and not (alternate and self.env.user.has_group(alternate)):
             raise AccessError(_('Vai trò hiện tại không được thực hiện bước kiểm kho này.'))
+
+    def _check_counter_not_approver(self):
+        self.ensure_one()
+        if self.env.user in (self.counter_a_id | self.counter_b_id):
+            raise AccessError(_(
+                'Người tham gia kiểm đếm (%s) không được tự phê duyệt, từ chối hoặc áp dụng điều chỉnh cho chính phiên kiểm kho mình đếm (vi phạm tách nhiệm vụ SoD).'
+            ) % self.env.user.name)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -66,7 +137,8 @@ class InventoryCount(models.Model):
         for vals in vals_list:
             vals.update(name=self.env['ir.sequence'].next_by_code(self._name), manager_id=self.env.uid,
                         state='draft', round_no=0, cutoff_at=False, approved_by_id=False, completed_by_id=False,
-                        completed_at=False, entry_ids=[], move_ids=[])
+                        completed_at=False, accountant_review_state='pending', accountant_reviewed_by_id=False,
+                        accountant_reviewed_at=False, entry_ids=[], move_ids=[], adjustment_move_ids=[])
         return super().create(vals_list)
 
     def _lock(self, access='write'):
@@ -139,7 +211,10 @@ class InventoryCount(models.Model):
             quant = line._get_quant()
             if quant.inventory_quantity_set:
                 raise UserError(_('Đang có số kiểm kê Odoo chờ áp dụng trong phạm vi. Hãy xử lý trước khi chốt.'))
-            line.with_context(_homestay_count=_COUNT_WORK).write({'cutoff_qty': quant.quantity})
+            line.with_context(_homestay_count=_COUNT_WORK).write({
+                'cutoff_qty': quant.quantity,
+                'unit_cost': line.product_id.with_company(self.company_id).standard_price,
+            })
         super().write({'state': 'counting', 'cutoff_at': fields.Datetime.now()})
         for line in self.line_ids:
             line.with_context(_homestay_count=_COUNT_WORK).write({
@@ -216,10 +291,13 @@ class InventoryCount(models.Model):
         _lock_locations(self.location_id)
         for line in self.line_ids:
             quant = line._get_quant()
-            line.with_context(_homestay_count=_COUNT_WORK).write({
+            vals = {
                 'review_qty': quant.quantity,
                 'movement_line_ids': [fields.Command.set(line._moves_since_cutoff().ids)],
-            })
+            }
+            if not line.unit_cost:
+                vals['unit_cost'] = line.product_id.with_company(self.company_id).standard_price
+            line.with_context(_homestay_count=_COUNT_WORK).write(vals)
         if not self.line_ids.filtered(lambda line: line._has_difference()):
             return self._finish('done')
         return super().write({'state': 'approval', 'approval_note': False})
@@ -227,6 +305,7 @@ class InventoryCount(models.Model):
     def action_approve(self):
         self.ensure_one()
         self._require_role(MANAGER)
+        self._check_counter_not_approver()
         self._lock()
         if self.state != 'approval':
             raise UserError(_('Chỉ duyệt báo cáo kiểm kho đang chờ duyệt.'))
@@ -235,6 +314,7 @@ class InventoryCount(models.Model):
     def action_reject(self):
         self.ensure_one()
         self._require_role(MANAGER)
+        self._check_counter_not_approver()
         self._lock()
         if self.state != 'approval' or not self.approval_note:
             raise UserError(_('Hãy ghi lý do khi từ chối báo cáo đang chờ duyệt.'))
@@ -243,6 +323,7 @@ class InventoryCount(models.Model):
     def action_apply(self):
         self.ensure_one()
         self._require_role(MANAGER)
+        self._check_counter_not_approver()
         self._lock()
         if self.state != 'approved':
             raise UserError(_('Chỉ áp dụng phiên đã được Quản lý duyệt.'))
@@ -275,6 +356,158 @@ class InventoryCount(models.Model):
             self.line_ids._existing_quants().write({'inventory_date': self.next_date})
         return super().write({'state': state, 'completed_by_id': self.env.uid, 'completed_at': fields.Datetime.now()})
 
+    def action_view_stock_moves(self):
+        self.ensure_one()
+        user = self.env.user
+        if not (user.has_group(MANAGER) or user.has_group(KEEPER) or user.has_group(ACCOUNTANT)):
+            raise AccessError(_('Vai trò hiện tại không được xem dịch chuyển điều chỉnh kiểm kho.'))
+        self.check_access('read')
+        return {
+            'name': _('Dịch chuyển điều chỉnh kiểm kho'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'stock.move',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.move_ids.sudo().ids)],
+        }
+
+    def action_view_account_moves(self):
+        self.ensure_one()
+        user = self.env.user
+        if not (user.has_group(MANAGER) or user.has_group(ACCOUNTANT)):
+            raise AccessError(_('Chỉ Kế toán hoặc Quản lý được xem bút toán kế toán liên quan.'))
+        self.check_access('read')
+        moves = self.account_move_ids.sudo()
+        action = {
+            'name': _('Bút toán điều chỉnh kiểm kê'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', moves.ids)],
+        }
+        if len(moves) == 1:
+            action.update(res_id=moves.id, view_mode='form', views=[(False, 'form')])
+        return action
+
+    def _resolve_vas_adjustment_accounts(self):
+        self.ensure_one()
+        company = self.company_id
+        Journal = self.env['account.journal'].sudo()
+        journal = Journal.search([
+            ('company_id', '=', company.id), ('type', '=', 'general'), ('code', '=', 'STJ'),
+        ], limit=1) or Journal.search([
+            ('company_id', '=', company.id), ('type', '=', 'general'), ('code', '=', 'MISC'),
+        ], limit=1) or Journal.search([
+            ('company_id', '=', company.id), ('type', '=', 'general'),
+        ], order='id asc', limit=1)
+        if not journal:
+            raise UserError(_('Chưa có sổ nhật ký tổng hợp (General/STJ/MISC) cho công ty %s.') % company.name)
+
+        Account = self.env['account.account'].sudo()
+
+        def _find_account(codes):
+            for code in codes:
+                acc = Account.search([('code', '=', code), ('company_ids', 'in', [company.id])], limit=1)
+                if acc:
+                    return acc
+            return Account.browse()
+
+        inv_acc = _find_account(('1561', '156', '152', '155'))
+        if not inv_acc:
+            diff_line = self.line_ids.sudo().filtered(lambda line: line.difference_value)[:1]
+            if diff_line:
+                inv_acc = diff_line.product_id.categ_id.with_company(company).property_stock_valuation_account_id
+        shortage_acc = _find_account(('632', '13811', '1381', '6428'))
+        surplus_acc = _find_account(('711', '33811', '3381'))
+        if not inv_acc:
+            raise UserError(_('Chưa tìm thấy tài khoản hàng tồn kho (1561/156/152/155) cho công ty %s.') % company.name)
+        return journal, inv_acc, shortage_acc, surplus_acc
+
+    def action_create_adjustment_journal_entry(self):
+        self.ensure_one()
+        self._require_role(ACCOUNTANT)
+        self._lock(access='read')
+        if self.state != 'done':
+            raise UserError(_('Chỉ tạo bút toán điều chỉnh khi phiên kiểm kho đã hoàn tất (done).'))
+        auto_moves = self.move_ids.sudo().account_move_ids.filtered(lambda move: move.state != 'cancel')
+        if auto_moves:
+            raise UserError(_(
+                'Hệ thống đã tự sinh bút toán định giá kho tự động từ điều chỉnh tồn (%s).'
+            ) % ', '.join(move.display_name or str(move.id) for move in auto_moves))
+        existing = self.adjustment_move_ids.sudo().filtered(lambda move: move.state != 'cancel')
+        if existing:
+            raise UserError(_(
+                'Phiên kiểm kho này đã có bút toán điều chỉnh kế toán (%s).'
+            ) % ', '.join(move.display_name or str(move.id) for move in existing))
+        currency = self.currency_id or self.company_id.currency_id
+        diff_lines = self.line_ids.sudo().filtered(lambda line: not currency.is_zero(line.difference_value))
+        if not diff_lines:
+            raise UserError(_('Phiên kiểm kho không có giá trị chênh lệch tài chính cần hạch toán.'))
+
+        journal, inv_acc, shortage_acc, surplus_acc = self._resolve_vas_adjustment_accounts()
+        move_lines = []
+        for line in diff_lines:
+            amt = abs(line.difference_value)
+            if line.difference_value < 0:
+                if not shortage_acc:
+                    raise UserError(_('Chưa tìm thấy tài khoản xử lý kiểm kê thiếu (632/13811/1381/6428).'))
+                label = _('Kiểm kê thiếu %(product)s (%(session)s)') % {
+                    'product': line.product_id.display_name, 'session': self.name,
+                }
+                move_lines.extend([
+                    Command.create({'name': label, 'account_id': shortage_acc.id, 'debit': amt, 'credit': 0.0}),
+                    Command.create({'name': label, 'account_id': inv_acc.id, 'debit': 0.0, 'credit': amt}),
+                ])
+            else:
+                if not surplus_acc:
+                    raise UserError(_('Chưa tìm thấy tài khoản xử lý kiểm kê thừa (711/33811/3381).'))
+                label = _('Kiểm kê thừa %(product)s (%(session)s)') % {
+                    'product': line.product_id.display_name, 'session': self.name,
+                }
+                move_lines.extend([
+                    Command.create({'name': label, 'account_id': inv_acc.id, 'debit': amt, 'credit': 0.0}),
+                    Command.create({'name': label, 'account_id': surplus_acc.id, 'debit': 0.0, 'credit': amt}),
+                ])
+
+        move = self.env['account.move'].with_company(self.company_id).create({
+            'move_type': 'entry',
+            'journal_id': journal.id,
+            'date': fields.Date.context_today(self),
+            'ref': _('Điều chỉnh kiểm kê %s') % self.name,
+            'homestay_inventory_count_id': self.id,
+            'line_ids': move_lines,
+        })
+        self.sudo().with_context(mail_notify_force_send=False).message_post(
+            body=_('Kế toán %s đã tạo bút toán điều chỉnh kiểm kê nháp %s (chênh lệch ròng: %s).') % (
+                self.env.user.name, move.display_name, f'{self.net_difference_value:,.0f}',
+            )
+        )
+        return {
+            'name': _('Bút toán điều chỉnh kiểm kê'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': move.id,
+            'view_mode': 'form',
+            'views': [(False, 'form')],
+        }
+
+    def action_accountant_mark_reviewed(self):
+        self.ensure_one()
+        self._require_role(ACCOUNTANT)
+        self._lock(access='read')
+        if self.state != 'done':
+            raise UserError(_('Chỉ xác nhận đối chiếu Kế toán khi phiên kiểm kho đã hoàn tất (done).'))
+        if self.accountant_review_state == 'reviewed':
+            raise UserError(_('Phiên kiểm kho này đã được Kế toán xác nhận đối chiếu trước đó.'))
+        super(InventoryCount, self.sudo()).write({
+            'accountant_review_state': 'reviewed',
+            'accountant_reviewed_by_id': self.env.uid,
+            'accountant_reviewed_at': fields.Datetime.now(),
+        })
+        self.sudo().with_context(mail_notify_force_send=False).message_post(
+            body=_('Kế toán %s đã xác nhận đối chiếu phiên kiểm kho %s.') % (self.env.user.name, self.name)
+        )
+        return True
+
 
 class InventoryCountLine(models.Model):
     _name = 'homestay.inventory.count.line'
@@ -283,28 +516,41 @@ class InventoryCountLine(models.Model):
 
     session_id = fields.Many2one('homestay.inventory.count', string='Phiên kiểm kho', required=True, ondelete='cascade', index=True)
     company_id = fields.Many2one(related='session_id.company_id', store=True, index=True)
+    currency_id = fields.Many2one(related='session_id.currency_id', store=True, readonly=True)
     location_id = fields.Many2one(related='session_id.location_id', store=True, index=True, string='Vị trí')
     product_id = fields.Many2one('product.product', string='Sản phẩm', required=True, check_company=True, index=True)
     lot_id = fields.Many2one('stock.lot', string='Lô / số sê-ri', check_company=True,
                              domain="[('product_id', '=', product_id)]")
     package_id = fields.Many2one('stock.quant.package', string='Kiện hàng', check_company=True)
     owner_id = fields.Many2one('res.partner', string='Chủ sở hữu', check_company=True)
-    cutoff_qty = fields.Float(string='Tồn tại giờ chốt', readonly=True, groups=REVIEWERS)
-    agreed_qty = fields.Float(string='Số đếm thống nhất', readonly=True, groups=REVIEWERS)
-    difference = fields.Float(string='Chênh lệch tại giờ chốt', compute='_compute_difference', groups=REVIEWERS)
-    review_qty = fields.Float(string='Tồn khi đối chiếu', readonly=True, groups=REVIEWERS)
-    proposed_qty = fields.Float(string='Tồn sau điều chỉnh theo báo cáo', compute='_compute_difference', groups=REVIEWERS)
-    explanation = fields.Text(string='Giải trình', groups=REVIEWERS)
+    cutoff_qty = fields.Float(string='Tồn tại giờ chốt', readonly=True, groups=AUDITORS)
+    agreed_qty = fields.Float(string='Số đếm thống nhất', readonly=True, groups=AUDITORS)
+    difference = fields.Float(string='Chênh lệch tại giờ chốt', compute='_compute_difference', store=True, groups=AUDITORS)
+    unit_cost = fields.Monetary(string='Đơn giá vốn chốt', readonly=True, copy=False, currency_field='currency_id', groups=AUDITORS)
+    difference_value = fields.Monetary(
+        string='Giá trị chênh lệch', compute='_compute_difference', store=True,
+        currency_field='currency_id', groups=AUDITORS,
+    )
+    review_qty = fields.Float(string='Tồn khi đối chiếu', readonly=True, groups=AUDITORS)
+    proposed_qty = fields.Float(string='Tồn sau điều chỉnh theo báo cáo', compute='_compute_proposed_qty', groups=AUDITORS)
+    explanation = fields.Text(string='Giải trình', groups=AUDITORS)
     movement_line_ids = fields.Many2many('stock.move.line', string='Chi tiết nhập xuất từ giờ chốt', readonly=True, groups=REVIEWERS)
     cutoff_movement_line_ids = fields.Many2many(
         'stock.move.line', 'homestay_count_cutoff_move_line_rel',
         string='Dịch chuyển đã ghi tại giờ chốt', readonly=True, groups=REVIEWERS,
     )
 
-    @api.depends('agreed_qty', 'cutoff_qty', 'review_qty', 'session_id.state')
+    @api.depends('agreed_qty', 'cutoff_qty', 'unit_cost', 'session_id.state', 'currency_id')
     def _compute_difference(self):
         for line in self:
-            line.difference = line.agreed_qty - line.cutoff_qty if line.session_id.state not in ('draft', 'planned', 'counting') else 0
+            diff = line.agreed_qty - line.cutoff_qty if line.session_id.state not in ('draft', 'planned', 'counting') else 0.0
+            line.difference = diff
+            raw_val = diff * (line.unit_cost or 0.0)
+            line.difference_value = line.currency_id.round(raw_val) if line.currency_id else raw_val
+
+    @api.depends('review_qty', 'difference')
+    def _compute_proposed_qty(self):
+        for line in self:
             line.proposed_qty = line.review_qty + line.difference
 
     def _has_difference(self):
@@ -451,9 +697,18 @@ class StockQuant(models.Model):
                 ('session_id.state', 'in', ACTIVE), ('location_id', 'in', self.location_id.ids),
                 ('product_id', 'in', self.product_id.ids),
             ])
-            keys = {line._stock_key() for line in lines}
-            if any((q.location_id.id, q.product_id.id, q.lot_id.id, q.package_id.id, q.owner_id.id) in keys for q in self):
-                raise UserError(_('Vị trí và mặt hàng đang được kiểm kho theo phiên. Hãy áp dụng từ phiên đã duyệt.'))
+            quant_keys = {(q.location_id.id, q.product_id.id, q.lot_id.id, q.package_id.id, q.owner_id.id) for q in self}
+            blocking = lines.filtered(lambda line: line._stock_key() in quant_keys)
+            if blocking:
+                first = blocking[0]
+                raise UserError(_(
+                    'Không thể chỉnh sửa tồn kho tay vì sản phẩm "%(product)s" tại vị trí "%(location)s" đang bị khóa bởi phiên kiểm kho %(session)s. '
+                    'Vui lòng chờ hoàn tất kiểm đếm và áp dụng điều chỉnh từ phiên đã duyệt.'
+                ) % {
+                    'product': first.product_id.display_name,
+                    'location': first.location_id.complete_name,
+                    'session': first.session_id.name,
+                })
 
     def write(self, vals):
         if {'inventory_quantity', 'inventory_quantity_auto_apply'} & vals.keys() or ('quantity' in vals and not self.env.su):
@@ -506,7 +761,25 @@ class StockMove(models.Model):
             for move in self:
                 move_locations = move.location_id | move.location_dest_id | move.move_line_ids.location_id | move.move_line_ids.location_dest_id
                 inventory = move.is_inventory or 'inventory' in move_locations.mapped('usage')
-                if scope.filtered(lambda line: line.product_id == move.product_id and line.location_id in move_locations
-                                  and (inventory or line.session_id.state == 'counting')):
-                    raise UserError(_('Mặt hàng đang được chốt đếm hoặc điều chỉnh theo phiên kiểm kho.'))
+                blocking = scope.filtered(lambda line: line.product_id == move.product_id and line.location_id in move_locations
+                                          and (inventory or line.session_id.state == 'counting'))
+                if blocking:
+                    first = blocking[0]
+                    raise UserError(_(
+                        'Sản phẩm "%(product)s" tại vị trí "%(location)s" đang bị khóa do phiên kiểm kho %(session)s đang thực hiện đếm mù/điều chỉnh. '
+                        'Lễ tân (xuất Minibar) và Thủ kho (nhập/xuất kho) vui lòng chờ hai kiểm đếm viên hoàn tất nộp bảng đếm rồi thao tác lại.'
+                    ) % {
+                        'product': move.product_id.display_name,
+                        'location': first.location_id.complete_name,
+                        'session': first.session_id.name,
+                    })
         return super()._action_done(cancel_backorder=cancel_backorder)
+
+
+class AccountMoveCountLink(models.Model):
+    _inherit = 'account.move'
+
+    homestay_inventory_count_id = fields.Many2one(
+        'homestay.inventory.count', string='Phiên kiểm kho', copy=False, readonly=True,
+        ondelete='restrict', index=True,
+    )

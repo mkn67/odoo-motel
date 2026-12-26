@@ -449,3 +449,84 @@ class TestHomestayInventoryOps(AccountTestInvoicingCommon):
         self.assertEqual(rejected.state, 'rejected')
         self.assertFalse(rejected.move_ids)
         self.assertEqual(self.water.qty_available, 10)
+
+    def test_physical_count_accounting_link_and_sod(self):
+        self.water.standard_price = 5000.0
+        self._set_stock(self.water, 10)
+        accountant_group = self.env.ref('homestay_booking.group_homestay_accountant')
+        accountant = self.env['res.users'].create({
+            'name': 'Kế toán kiểm thử', 'login': 'test.accountant.count@example.invalid',
+            'company_id': self.env.company.id, 'company_ids': [Command.set([self.env.company.id])],
+            'groups_id': [Command.set([self.env.ref('base.group_user').id, accountant_group.id])],
+        })
+        session = self._create_count()
+
+        # Blind count: Accountant cannot read session while counting
+        self.assertFalse(self.env['homestay.inventory.count'].with_user(accountant).search([('id', '=', session.id)]))
+
+        # Friendly lock error during counting
+        quant = session.line_ids._get_quant()
+        with self.assertRaises(UserError) as ctx, self.env.cr.savepoint():
+            quant.with_user(self.keeper).with_context(inventory_mode=True).inventory_quantity = 9
+            quant.with_user(self.keeper).action_apply_inventory()
+        self.assertIn(session.name, str(ctx.exception))
+        self.assertIn(self.warehouse.lot_stock_id.complete_name, str(ctx.exception))
+
+        # Round 1 mismatch -> Round 2 match -> reconcile
+        first, second = self.counters
+        self._count_as(session, first, 8)
+        self._count_as(session, second, 9)
+        self.assertEqual(session.round_no, 2)
+        self._count_as(session, first, 8)
+        self._count_as(session, second, 8)
+        self.assertEqual(session.state, 'reconcile')
+        self.assertEqual(session.line_ids.unit_cost, 5000.0)
+        self.assertEqual(session.line_ids.difference_value, -10000.0)
+        self.assertEqual(session.shortage_value, 10000.0)
+        self.assertEqual(session.net_difference_value, -10000.0)
+
+        # Price drift after cutoff does not change frozen unit_cost
+        self.water.standard_price = 9999.0
+        session.line_ids.with_user(self.keeper).explanation = 'Thiếu 2 chai'
+        session.with_user(self.keeper).action_submit_report()
+        self.assertEqual(session.line_ids.unit_cost, 5000.0)
+
+        # Accountant can read from reconcile onwards, cannot write/approve/apply
+        acct_session = self.env['homestay.inventory.count'].with_user(accountant).browse(session.id)
+        self.assertEqual(acct_session.net_difference_value, -10000.0)
+        with self.assertRaises(AccessError):
+            acct_session.write({'approval_note': 'Hack'})
+        with self.assertRaises(AccessError):
+            acct_session.action_approve()
+        with self.assertRaises(AccessError):
+            acct_session.action_apply()
+
+        # SoD: counter cannot self-approve even if also holding Manager group
+        manager_group = self.env.ref('homestay_booking.group_homestay_manager')
+        first.write({'groups_id': [Command.link(manager_group.id)]})
+        with self.assertRaises(AccessError):
+            session.with_user(first).action_approve()
+
+        session.with_user(self.manager).action_approve()
+        session.with_user(self.manager).action_apply()
+        self.assertEqual(session.state, 'done')
+        self.assertEqual(acct_session.move_count, 1)
+
+        # Keeper cannot create journal entry
+        with self.assertRaises(AccessError):
+            session.with_user(self.keeper).action_create_adjustment_journal_entry()
+
+        # Accountant creates draft VAS adjustment journal entry (manual_periodic)
+        if acct_session.can_create_adjustment_entry:
+            res = acct_session.action_create_adjustment_journal_entry()
+            move = self.env['account.move'].sudo().browse(res['res_id'])
+            self.assertEqual(move.state, 'draft')
+            self.assertEqual(move.homestay_inventory_count_id, session)
+            self.assertEqual(sum(move.line_ids.mapped('debit')), 10000.0)
+            self.assertEqual(sum(move.line_ids.mapped('credit')), 10000.0)
+            with self.assertRaises(UserError):
+                acct_session.action_create_adjustment_journal_entry()
+
+        acct_session.action_accountant_mark_reviewed()
+        self.assertEqual(acct_session.accountant_review_state, 'reviewed')
+        self.assertEqual(acct_session.accountant_reviewed_by_id, accountant)

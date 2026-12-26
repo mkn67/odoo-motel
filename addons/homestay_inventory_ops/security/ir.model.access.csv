@@ -41,3 +41,7 @@ access_receipt_accountant,purchase receipt accounting read,stock.model_stock_pic
 access_receipt_move_accountant,purchase receipt move accounting read,stock.model_stock_move,homestay_booking.group_homestay_accountant,1,0,0,0
 access_receipt_type_accountant,purchase receipt type accounting read,stock.model_stock_picking_type,homestay_booking.group_homestay_accountant,1,0,0,0
 access_receipt_location_accountant,purchase receipt location accounting read,stock.model_stock_location,homestay_booking.group_homestay_accountant,1,0,0,0
+access_count_accountant,inventory count accountant read,model_homestay_inventory_count,homestay_booking.group_homestay_accountant,1,0,0,0
+access_count_line_accountant,inventory count line accountant read,model_homestay_inventory_count_line,homestay_booking.group_homestay_accountant,1,0,0,0
+access_count_entry_accountant,inventory count entry accountant read,model_homestay_inventory_count_entry,homestay_booking.group_homestay_accountant,1,0,0,0
+access_count_warehouse_accountant,warehouse for inventory count accountant,stock.model_stock_warehouse,homestay_booking.group_homestay_accountant,1,0,0,0

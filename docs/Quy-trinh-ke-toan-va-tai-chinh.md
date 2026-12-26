@@ -41,3 +41,33 @@
 | Log `odoo-motel-web-1` sau nâng cấp & test | **PASS** | `0` `ERROR`/`CRITICAL`/`Traceback` mới |
 
 *(Lưu ý phụ: trước lúc nâng cấp hoàn tất lúc `15:23`, log cũ ghi nhận lỗi `TypeError: inconsistent models in: res.partner() - res.users(46,)` trên một HTTP request không liên quan đến đợt upgrade/test FI; sau restart và suốt quá trình kiểm thử không phát sinh lỗi mới.)*
+
+## 3. Liên kết Kiểm kho ↔ Kế toán (`homestay_inventory_ops` `18.0.1.5.0`)
+
+*Cập nhật: 2026-12-27 (triển khai & kiểm thử rollback-only trên VPS `70.153.136.111` / DB `neondb`).*
+
+1. **Chế độ định giá kho thực tế & Phương án hạch toán chênh lệch:**
+   - Toàn bộ nhóm sản phẩm trên DB live `neondb` (Công ty `Pentabug`, kể cả `HP-NUOC`, `HP-KHAN`, `HP-VESINH`) đang dùng **`manual_periodic`** (`standard` cost method).
+   - Trên mỗi dòng kiểm kho (`homestay.inventory.count.line`), hệ thống chốt cứng **`unit_cost`** từ `standard_price` tại thời điểm chốt tồn/báo cáo (không trôi theo biến động giá vốn về sau) và tính **`difference_value = difference * unit_cost`**.
+   - Trên đầu phiếu (`homestay.inventory.count`), tổng hợp **`surplus_value`**, **`shortage_value`**, **`net_difference_value`** (VNĐ) và hiển thị Smart Button dẫn tới `stock.move` (`move_count`) và `account.move` (`account_move_count`).
+   - **Tạo bút toán điều chỉnh nháp (`draft`):** Với các phiên đã `done`, có chênh lệch giá trị và chưa tự sinh bút toán định giá kho tự động, Kế toán bấm **`Tạo bút toán điều chỉnh (Nháp)`** trên sổ `STJ` (hoặc `MISC`):
+     - Kiểm kê **thiếu**: Nợ **`TK 632`** (fallback `13811`/`1381`/`6428`) / Có **`TK 156`** (fallback `152`/`155`).
+     - Kiểm kê **thừa**: Nợ **`TK 156`** / Có **`TK 711`** (fallback `33811`/`3381`).
+     - **Không tự động `action_post()`** để Kế toán rà soát và tự xác nhận.
+   - Sau khi kiểm tra chứng từ, Kế toán bấm **`Xác nhận đã đối chiếu Kế toán`** (`accountant_review_state`: `pending → reviewed`, lưu người & thời điểm đối chiếu).
+2. **Phân quyền Kế toán & Bảo mật đếm mù (Blind Count / SoD):**
+   - Menu mới: **`Kế toán nhà nghỉ → Đối chiếu kiểm kho`** (lọc sẵn phiên có chênh lệch `has_difference = True`).
+   - `group_homestay_accountant` chỉ có quyền **đọc (`1,0,0,0`)** trên `homestay.inventory.count`, `line_ids`, `entry_ids` (chỉ bản ghi đã `released = True`), `stock.warehouse` và `stock.move` gắn `homestay_inventory_count_id`; **bị ẩn hoàn toàn** các phiên ở trạng thái `draft`, `planned`, `counting` và bị chặn sửa/duyệt/áp dụng điều chỉnh kho.
+   - **Tách nhiệm vụ Người đếm ↔ Người duyệt (`_check_counter_not_approver`):** Chặn cứng `counter_a_id` / `counter_b_id` tự bấm `action_approve()`, `action_reject()` hoặc `action_apply()` cho chính phiên mình đếm kể cả khi user có nhóm `group_homestay_manager`.
+   - **Thông báo khóa tồn thân thiện khi `counting`:** Khi Lễ tân xuất Minibar hoặc Thủ kho nhập/xuất hoặc chỉnh tay `stock.quant` trong phạm vi đang đếm, hệ thống báo rõ mã phiên, tên sản phẩm, vị trí (`HP3/Stock` / `HP3/Minibar`) và hướng dẫn chờ hoàn tất đếm mù.
+3. **Danh sách tài khoản có nhóm `group_inventory_counter` trên `neondb`:**
+   - Tài khoản vận hành demo (được cấp tự động qua migration `18.0.1.5.0/post-migrate.py`):
+     - `demo.letan@hoaphuong.invalid` (`uid=45`, `[DEMO] Lễ tân`)
+     - `demo.buongphong@hoaphuong.invalid` (`uid=46`, `[DEMO] Buồng phòng`)
+     - `demo.kythuat@hoaphuong.invalid` (`uid=50`, `[DEMO] Kỹ thuật`)
+   - Tài khoản kiểm đếm seed sẵn: `seed.counter1@hoaphuong.example` (`uid=66`), `seed.counter2@hoaphuong.example` (`uid=67`).
+   - *Không cấp* cho `Quản lý`, `Thủ kho`, `Kế toán` để giữ tách nhiệm vụ rõ ràng.
+4. **Kết quả kiểm thử liên luồng Kiểm kho ↔ Kế toán (`2026-12-27`, rollback-only):**
+   - **Backup trước nâng cấp:** `~/backups/neondb_pre_count_acct_20261226_171830.dump` (`7.0M`).
+   - **Backfill dữ liệu cũ:** `KK26-00022` (`HP-NUOC`: `cutoff=236`, `agreed=235`, `diff=-1`, `unit_cost=5,000`, `difference_value=-5,000 ₫`, `can_create_adjustment_entry=True`).
+   - **Baseline & After Rollback:** `homestay_inventory_count=3`, `line=9`, `entry=6`, `stock_move=46`, `account_move=150`, `res_users=15` → **0 bản ghi tồn dư**, **0 lỗi log mới**.

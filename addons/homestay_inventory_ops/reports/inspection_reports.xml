@@ -110,6 +110,8 @@
                                     <th class="text-end">Tồn sổ sách</th>
                                     <th class="text-end">Thực đếm</th>
                                     <th class="text-end">Chênh lệch</th>
+                                    <th class="text-end">Đơn giá vốn</th>
+                                    <th class="text-end">Giá trị chênh lệch</th>
                                     <th>Giải trình</th>
                                 </tr>
                             </thead>
@@ -121,15 +123,23 @@
                                     <td class="text-end"><span t-esc="'%g' % line.cutoff_qty"/></td>
                                     <td class="text-end"><span t-esc="'%g' % line.agreed_qty"/></td>
                                     <td class="text-end"><span t-esc="'%g' % line.difference"/></td>
+                                    <td class="text-end"><span t-esc="'{:,.0f}'.format(line.unit_cost)"/></td>
+                                    <td class="text-end"><span t-esc="'{:,.0f}'.format(line.difference_value)"/></td>
                                     <td><span t-esc="line.explanation or ''"/></td>
                                 </tr>
                             </tbody>
                         </table>
+                        <div class="row mt-2">
+                            <div class="col-4"><strong>Tổng giá trị thừa:</strong> <span t-esc="'{:,.0f}'.format(o.surplus_value)"/> <span t-field="o.currency_id.symbol"/></div>
+                            <div class="col-4"><strong>Tổng giá trị thiếu:</strong> <span t-esc="'{:,.0f}'.format(o.shortage_value)"/> <span t-field="o.currency_id.symbol"/></div>
+                            <div class="col-4"><strong>Chênh lệch ròng:</strong> <span t-esc="'{:,.0f}'.format(o.net_difference_value)"/> <span t-field="o.currency_id.symbol"/></div>
+                        </div>
                         <p class="mt-2"><strong>Trạng thái:</strong> <span t-esc="dict(o._fields['state']._description_selection(env)).get(o.state, o.state)"/></p>
                         <div class="row mt-5">
-                            <div class="col-4 text-center">Quản lý phụ trách</div>
-                            <div class="col-4 text-center">Người đếm 1</div>
-                            <div class="col-4 text-center">Người đếm 2</div>
+                            <div class="col-3 text-center">Quản lý phụ trách</div>
+                            <div class="col-3 text-center">Người đếm 1</div>
+                            <div class="col-3 text-center">Người đếm 2</div>
+                            <div class="col-3 text-center">Kế toán</div>
                         </div>
                     </div>
                 </t>

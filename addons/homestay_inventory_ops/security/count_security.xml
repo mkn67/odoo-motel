@@ -60,4 +60,28 @@
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
+    <record id="rule_count_accountant" model="ir.rule">
+        <field name="name">Kế toán chỉ xem phiên kiểm kho từ bước đối chiếu trở đi</field>
+        <field name="model_id" ref="model_homestay_inventory_count"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('state', 'in', ('reconcile', 'approval', 'approved', 'done', 'rejected'))]</field>
+    </record>
+    <record id="rule_count_line_accountant" model="ir.rule">
+        <field name="name">Kế toán xem dòng chênh lệch từ bước đối chiếu trở đi</field>
+        <field name="model_id" ref="model_homestay_inventory_count_line"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('session_id.state', 'in', ('reconcile', 'approval', 'approved', 'done', 'rejected'))]</field>
+    </record>
+    <record id="rule_count_entry_accountant" model="ir.rule">
+        <field name="name">Kế toán chỉ xem bảng đếm đã mở đối chiếu (giữ kín khi đang đếm mù)</field>
+        <field name="model_id" ref="model_homestay_inventory_count_entry"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('released', '=', True), ('session_id.state', 'in', ('reconcile', 'approval', 'approved', 'done', 'rejected'))]</field>
+    </record>
+    <record id="rule_accountant_count_move" model="ir.rule">
+        <field name="name">Kế toán tra cứu dịch chuyển điều chỉnh kiểm kho</field>
+        <field name="model_id" ref="stock.model_stock_move"/>
+        <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
+        <field name="domain_force">[('homestay_inventory_count_id', '!=', False)]</field>
+    </record>
 </odoo>
