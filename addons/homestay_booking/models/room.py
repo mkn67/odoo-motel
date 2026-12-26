@@ -170,7 +170,7 @@ class HomestayRoom(models.Model):
                 'res_model': 'homestay.booking',
                 'name': _('Phiếu đang ở'),
                 'view_mode': 'list,form',
-                'domain': [('room_id', '=', self.id), ('state', '=', 'checkin')],
+                'domain': [('room_id', '=', self.id), ('state', 'in', ('checked_in', 'checkin'))],
                 'context': {'create': False},
             }
         booking.check_access('read')
@@ -263,7 +263,7 @@ class HomestayRoom(models.Model):
     def _ready_state(self):
         self.ensure_one()
         has_reservation = self.env['homestay.booking'].sudo().search_count([
-            ('room_id', '=', self.id), ('state', '=', 'confirmed'),
+            ('room_id', '=', self.id), ('state', 'in', ('confirmed', 'ready_checkin')),
             ('planned_checkout_datetime', '>', fields.Datetime.now()),
         ], limit=1)
         return 'reserved' if has_reservation else 'available'
@@ -369,7 +369,17 @@ class HomestayRoom(models.Model):
             raise ValidationError(_('Chỉ phòng đang bảo trì mới được bàn giao cho buồng phòng.'))
         if any(room._has_blocking_complaint() for room in self):
             raise ValidationError(_('QT-06: Phòng vẫn còn phiếu bảo trì/sự cố mức Ngừng khai thác chưa xử lý xong, không thể mở lại phòng!'))
-        return super().write({'state': 'cleaning'})
+        res = super().write({'state': 'cleaning'})
+        Housekeeping = self.env['homestay.housekeeping'].sudo()
+        for room in self:
+            if not Housekeeping.search_count([('room_id', '=', room.id), ('state', 'in', ('todo', 'in_progress'))], limit=1):
+                Housekeeping.create({
+                    'room_id': room.id,
+                    'company_id': room.company_id.id,
+                    'task_type': 'maintenance',
+                    'note': _('Dọn phòng sau bảo trì/sửa chữa.'),
+                })
+        return res
 
     def action_set_available(self):
         self._check_housekeeping_or_manager()

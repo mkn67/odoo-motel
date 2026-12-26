@@ -168,10 +168,18 @@ class HomestayComplaint(models.Model):
 
     def _release_room_if_clear(self):
         """Automation E: return maintenance room to cleaning when no blocking tickets remain."""
+        Housekeeping = self.env['homestay.housekeeping'].sudo()
         for ticket in self:
             room = ticket.room_id.sudo()
             if room and room.state == 'maintenance' and not room._has_blocking_complaint():
                 super(HomestayRoom, room).write({'state': 'cleaning'})
+                if not Housekeeping.search_count([('room_id', '=', room.id), ('state', 'in', ('todo', 'in_progress'))], limit=1):
+                    Housekeeping.create({
+                        'room_id': room.id,
+                        'company_id': room.company_id.id,
+                        'task_type': 'maintenance',
+                        'note': _('Dọn phòng sau khi đóng phiếu bảo trì %s.') % ticket.name,
+                    })
 
     @api.model_create_multi
     def create(self, vals_list):

@@ -1,5 +1,6 @@
 import math
 import secrets
+from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -335,7 +336,7 @@ class HomestayBooking(models.Model):
         else:
             super().write(vals)
         if 'room_id' in vals:
-            (old_rooms | self.filtered(lambda booking: booking.state == 'confirmed').room_id)._refresh_reservation_state()
+            (old_rooms | self.filtered(lambda booking: booking.state in ('confirmed', 'ready_checkin')).room_id)._refresh_reservation_state()
         self._check_financial_values()
         return True
 
@@ -389,8 +390,14 @@ class HomestayBooking(models.Model):
                 )
                 units = max(1, math.ceil(booked_hours), math.ceil(actual_hours))
             elif start and end and end > start:
-                hours = (end - start).total_seconds() / 3600
-                units = math.ceil(hours / 24)
+                booked_units = (
+                    math.ceil((booking.planned_checkout_datetime - booking.planned_checkin_datetime).total_seconds() / 3600 / 24)
+                    if booking.planned_checkout_datetime and booking.planned_checkin_datetime
+                    and booking.planned_checkout_datetime > booking.planned_checkin_datetime
+                    else 0
+                )
+                actual_units = math.ceil((end - start).total_seconds() / 3600 / 24)
+                units = max(1, booked_units, actual_units)
             service_amount = sum(booking.service_line_ids.mapped('amount'))
             room_amount = booking.room_rate * units
             total = room_amount + service_amount
@@ -465,10 +472,9 @@ class HomestayBooking(models.Model):
         room = self.env['homestay.room'].sudo().browse(room_id).exists()
         if not room or not room.active:
             return False
-        if room.state in ('maintenance', 'cleaning', 'occupied') or room.state == 'reserved':
-            # Reserved is allowed for an existing confirmed booking, but still needs overlap validation below.
-            pass
-        if room.state in ('maintenance', 'cleaning', 'occupied'):
+        if room.state == 'maintenance':
+            return False
+        if room.state in ('cleaning', 'occupied') and check_in <= fields.Datetime.now() + timedelta(minutes=30):
             return False
         domain = [
             ('room_id', '=', room.id),
@@ -708,16 +714,30 @@ class HomestayBooking(models.Model):
         self.check_access('write')
         self._lock_rooms()
         self._lock_financials()
+        now = fields.Datetime.now()
+        is_manager = self.env.user.has_group('homestay_booking.group_homestay_manager')
         for booking in self:
-            if booking.state not in ('draft', 'pending', 'confirmed'):
-                raise UserError(_('Chỉ yêu cầu Chờ xác nhận hoặc Đã xác nhận mới được hủy.'))
+            if booking.state not in ('draft', 'pending', 'confirmed', 'ready_checkin'):
+                raise UserError(_('Chỉ yêu cầu Chờ xác nhận, Đã xác nhận hoặc Chờ Check-in mới được hủy.'))
             if not (booking.cancel_reason or '').strip():
                 raise ValidationError(_('QT-05: Bắt buộc nhập Lý do hủy trước khi hủy phiếu thuê.'))
-            if not booking.currency_id.is_zero(booking.amount_paid):
+            is_expired_noshow = (
+                booking.state == 'ready_checkin'
+                and booking.planned_checkout_datetime
+                and booking.planned_checkout_datetime <= now
+                and is_manager
+            )
+            if not booking.currency_id.is_zero(booking.amount_paid) and not is_expired_noshow:
                 raise UserError(_('Hãy xử lý khoản đã thu trước khi hủy phiếu thuê.'))
             booking._transition({
                 'state': 'cancelled',
             })
+            if is_expired_noshow and not booking.currency_id.is_zero(booking.amount_paid):
+                booking.sudo().with_context(mail_notify_force_send=False).message_post(
+                    body=_('Quản lý đã hủy no-show phiếu quá hạn %s (đã thu %s). Lý do: %s') % (
+                        booking.name, f'{booking.amount_paid:,.0f}', booking.cancel_reason,
+                    )
+                )
             booking.room_id._refresh_reservation_state()
         return True
 

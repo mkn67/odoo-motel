@@ -37,10 +37,12 @@ class HomestayDashboard(models.TransientModel):
     queue_maintenance = fields.Integer(compute='_compute_queues')
     queue_payload = fields.Text(compute='_compute_queues')
 
+    @api.depends('company_id')
     def _compute_currency(self):
         for dashboard in self:
             dashboard.currency_id = dashboard.company_id.currency_id
 
+    @api.depends('company_id')
     def _compute_kpis(self):
         Room = self.env['homestay.room'].sudo()
         states = ('available', 'reserved', 'occupied', 'cleaning', 'maintenance')
@@ -96,21 +98,23 @@ class HomestayDashboard(models.TransientModel):
         day_start = fields.Datetime.to_datetime(today)
         day_end = day_start + timedelta(days=1)
         return {
-            'checkin': [('state', 'in', ('confirmed', 'checkin')),
+            'checkin': [('state', 'in', ('confirmed', 'ready_checkin', 'checked_in', 'checkin')),
                         ('planned_checkin_datetime', '>=', day_start),
                         ('planned_checkin_datetime', '<', day_end)],
-            'checkout': [('state', 'in', ('checkin', 'checkout')),
+            'checkout': [('state', 'in', ('checked_in', 'checkin', 'checkout')),
                          ('planned_checkout_datetime', '>=', day_start),
                          ('planned_checkout_datetime', '<', day_end)],
             'cleaning': [('state', 'in', ('todo', 'in_progress'))],
             'purchase': [('state', 'in', ('draft', 'correction', 'warehouse_check', 'to_approve'))],
             'stock': [('state', 'in', ('shortage', 'waiting_stock', 'waiting_transfer'))],
             'bill': [('move_type', '=', 'in_invoice'), ('state', '=', 'posted'),
-                     ('homestay_payment_stage', 'in', ('matched', 'requested'))],
+                     ('payment_state', '=', 'not_paid'),
+                     ('homestay_payment_stage', 'in', (False, 'to_match', 'mismatch', 'matched', 'requested'))],
             'ticket': [('ticket_type', '=', 'complaint'), ('state', 'not in', ('resolved', 'closed'))],
             'maintenance': [('ticket_type', '=', 'maintenance'), ('state', 'not in', ('resolved', 'closed'))],
         }
 
+    @api.depends('company_id')
     def _compute_queues(self):
         for dashboard in self:
             domains = dashboard._queue_domains()
