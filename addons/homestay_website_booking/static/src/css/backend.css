@@ -192,6 +192,9 @@
 .hp-room-state-cleaning {
     border-left-color: var(--hp-warn) !important;
 }
+.hp-room-state-to_clean {
+    border-left-color: #d18b19 !important;
+}
 .hp-room-state-maintenance {
     border-left-color: var(--hp-danger) !important;
 }

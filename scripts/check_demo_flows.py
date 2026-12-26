@@ -79,6 +79,7 @@ def sale():
     })
     booking = env['homestay.booking'].with_user(reception).with_company(company).create({
         'guest_name': '[TEST] Khách tạm', 'partner_id': customer.id,
+        'guest_id_card': '000000000001', 'id_card_verified': True,
         'company_id': company.id, 'room_id': room.id, 'pricing_type': 'overnight',
         'planned_checkin_datetime': now - timedelta(hours=1),
         'planned_checkout_datetime': now + timedelta(hours=3),

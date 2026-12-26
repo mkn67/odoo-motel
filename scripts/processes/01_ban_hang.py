@@ -52,16 +52,19 @@ def run_01_ban_hang(pc):
     with patch.object(fields.Datetime, 'now', return_value=now + timedelta(hours=10)):
         booking.action_checkout()
     booking.invalidate_recordset()
-    assert booking.state == 'checkout' and room.state == 'cleaning'
+    assert booking.state == 'checkout' and room.state == 'to_clean'
     assert booking.currency_id.compare_amounts(booking.total_amount, 400000) == 0
     draft_inv = booking.invoice_ids.filtered(lambda m: m.move_type == 'out_invoice')
     assert len(draft_inv) == 1 and draft_inv.state == 'draft', 'Check-out phải tự sinh Draft Customer Invoice (state=draft)!'
     assert booking.currency_id.compare_amounts(draft_inv.amount_total, 400000) == 0
-    print(f'  [5] Check-out thành công: tổng 400,000 ₫ | tự tạo Draft Invoice (state=draft) | phòng -> Đang dọn')
+    print(f'  [5] Check-out thành công: tổng 400,000 ₫ | tự tạo Draft Invoice (state=draft) | phòng -> Chờ dọn')
 
     # Buồng phòng nhận việc, tick 4 tiêu chuẩn vệ sinh và hoàn tất
     task = booking.housekeeping_ids.with_user(housekeeping)
     assert task, 'Checkout chưa tự sinh công việc dọn phòng!'
+    task.action_start()
+    room.invalidate_recordset(['state'])
+    assert task.state == 'in_progress' and room.state == 'cleaning'
     task.action_start()
     task.write({
         'checklist_bed': True,
@@ -73,7 +76,7 @@ def run_01_ban_hang(pc):
     task.action_done()
     room.invalidate_recordset(['state'])
     assert booking.housekeeping_done and room.state == 'available'
-    print('  [6] Buồng phòng hoàn tất checklist 4 mục -> phòng trở lại Sẵn sàng')
+    print('  [6] Buồng phòng: todo -> in_progress (phòng Đang dọn) -> hoàn thành checklist -> phòng Sẵn sàng')
 
     # --- Nhánh ngoại lệ QT-05: Hủy phiếu thiếu lý do ---
     draft = env['homestay.booking'].with_user(reception).with_company(company).create({

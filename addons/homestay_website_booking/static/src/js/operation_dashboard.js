@@ -3,6 +3,7 @@
         available: '#0f7b4b',
         reserved: '#0b63b8',
         occupied: '#c94028',
+        to_clean: '#d18b19',
         cleaning: '#b47408',
         maintenance: '#b92d2d',
     };
@@ -50,6 +51,7 @@
             ['available', 'Sẵn sàng'],
             ['reserved', 'Đã đặt'],
             ['occupied', 'Đang có khách'],
+            ['to_clean', 'Chờ dọn'],
             ['cleaning', 'Đang dọn'],
             ['maintenance', 'Bảo trì'],
         ].map(([key, label]) => ({

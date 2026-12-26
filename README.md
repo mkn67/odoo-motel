@@ -5,9 +5,9 @@ Hệ thống Quản lý Nhà nghỉ triển khai trên **Odoo 18.0 Community** (
 ## 1. Cấu trúc Custom Addons
 | Addon | Version | Vai trò chính |
 | :--- | :--- | :--- |
-| `homestay_booking` | `18.0.1.5.0` | Quản lý phòng, đặt phòng, QT-01/02/04/05/06, Automation D & E (`homestay.room`, `homestay.booking`, `homestay.complaint`, `homestay.housekeeping`). |
-| `homestay_website_booking` | `18.0.1.2.0` | Website đặt phòng OTA công khai (`/`, `/dat-phong`, `/dat-phong/phong/<id>`, `/web/signup`). |
-| `homestay_account` | `18.0.2.0.0` | **Phân hệ FI-AR**: tự động tạo Draft Customer Invoice khi check-out, đồng bộ phụ phí lúc `draft`, quyền AR tối thiểu cho Lễ tân, Bảng kê chốt ca nộp quỹ tiền mặt (`homestay.cash.handover`), Đối soát sao kê Quỹ/Ngân hàng (`homestay.reconciliation.wizard`), bật trạng thái chuẩn `in_payment` trên Odoo 18 Community. |
+| `homestay_booking` | `18.0.1.6.0` | Quản lý phòng, đặt phòng, QT-01/02/04/05/06, trạng thái `to_clean`/`cleaning`, checklist housekeeping và ân hạn thuê giờ 15 phút. |
+| `homestay_website_booking` | `18.0.1.3.0` | Website đặt phòng OTA công khai (`/`, `/dat-phong`, `/dat-phong/phong/<id>`, `/web/signup`) và nhãn trạng thái khách hàng đồng bộ. |
+| `homestay_account` | `18.0.2.1.0` | **Phân hệ FI-AR**: tạo Draft Customer Invoice khi check-out, rà soát rồi Confirm/thu tiền; tự hoàn tất phiếu khi hóa đơn đủ điều kiện và phòng đã dọn; quyền AR tối thiểu cho Lễ tân, Bảng kê nộp quỹ và đối soát trên Odoo 18 Community. |
 | `homestay_roles` | `18.0.1.0.0` | Kế thừa nhóm quyền chuẩn Odoo (`stock`, `purchase`, `account`). |
 | `homestay_inventory_ops` | `18.0.1.2.0` | Yêu cầu mua hàng, xuất kho, kiểm hàng, kiểm kê và **Phân hệ FI-AP**: đối chiếu 3 chiều (PO – Receipt – Bill), chặn Confirm khi chưa khớp, duyệt chi SoD và đối soát thanh toán NCC. |
 
@@ -39,6 +39,7 @@ Script cấu hình idempotent: [`scripts/setup_fi_ar_ap_pentabug.py`](scripts/se
 5. **Nhánh Tiền mặt:** Lễ tân lập **Bảng kê chốt ca / Phiếu nộp quỹ** (`homestay.cash.handover`, menu *Tài chính & Chốt ca*), nạp các khoản thu tiền mặt trong ca và nộp cho Kế toán.
    **Nhánh Chuyển khoản:** Chuyển thẳng sang đối soát sao kê ngân hàng.
 6. **Kế toán** xác nhận nhận quỹ trên bảng kê chốt ca hoặc dùng **Đối soát Quỹ & Ngân hàng** (`homestay.reconciliation.wizard`) → sinh sao kê `Dr 111/112 / Cr 1131` và đối trừ `1131` → hóa đơn chuyển **`in_payment → paid`**.
+7. Phiếu thuê chỉ tự chuyển `checkout → done` khi công việc dọn phòng đã hoàn tất và hóa đơn đã `posted`, số dư phải thu bằng 0 (`in_payment` hoặc `paid`). Check-out đưa phòng sang `to_clean`; bắt đầu checklist chuyển sang `cleaning`; hoàn tất checklist mới mở lại phòng nếu không có sự cố chặn.
 
 ### Luồng 2: Kế toán Phải trả (`FI-AP` — Hóa đơn & Thanh toán NCC)
 *(Áp dụng bắt buộc cho toàn bộ `account.move` loại `in_invoice`, bao gồm cả PO từ PR lẫn PO chuẩn.)*

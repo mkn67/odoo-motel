@@ -800,18 +800,24 @@ def finalize_rooms():
                 ('room_id', '=', room.id), ('state', 'not in', ('resolved', 'closed')),
                 '|', ('blocks_room', '=', True), ('severity', '=', 'high'),
             ], limit=1)
-            pending_hk = env['homestay.housekeeping'].sudo().search_count([
-                ('room_id', '=', room.id), ('state', '!=', 'done'),
-                ('booking_id.state', '=', 'checkout'),
-            ], limit=1)
+            pending_tasks = env['homestay.housekeeping'].sudo().search([
+                ('room_id', '=', room.id), ('state', 'in', ('todo', 'in_progress')),
+            ])
             active = env['homestay.booking'].sudo().search_count([
-                ('room_id', '=', room.id), ('state', '=', 'checkin'),
+                ('room_id', '=', room.id), ('state', 'in', ('checked_in', 'checkin')),
             ], limit=1)
             reserved = env['homestay.booking'].sudo().search_count([
                 ('room_id', '=', room.id), ('state', '=', 'confirmed'),
                 ('planned_checkout_datetime', '>', NOW),
             ], limit=1)
-            target = 'occupied' if active else 'maintenance' if blocking else 'cleaning' if pending_hk else 'reserved' if reserved else 'available'
+            target = (
+                'occupied' if active
+                else 'maintenance' if blocking
+                else 'cleaning' if pending_tasks.filtered(lambda task: task.state == 'in_progress')
+                else 'to_clean' if pending_tasks
+                else 'reserved' if reserved
+                else 'available'
+            )
 
             if room.state == target:
                 return room.state

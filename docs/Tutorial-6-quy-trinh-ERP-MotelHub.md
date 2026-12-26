@@ -78,20 +78,23 @@ flowchart LR
 
 ## 3. Quy trình 1 — Bán hàng
 
-> **Điểm mới quan trọng:** Đã **gỡ bỏ hoàn toàn yêu cầu đặt cọc 30% trước Check-in**. Lễ tân Check-in thẳng từ `Đã xác nhận` (vẫn bắt buộc nhập CCCD theo **QT-04**). Khi Check-out, hệ thống **tự động sinh Hóa đơn bán nháp (`draft`)**, tuyệt đối **không** tự `Confirm`.
+> **Điểm mới quan trọng:** Đã **gỡ bỏ hoàn toàn yêu cầu đặt cọc trước Check-in**. Lễ tân Check-in thẳng từ `Đã xác nhận` (vẫn bắt buộc nhập CCCD và xác nhận đã kiểm tra giấy tờ gốc theo **QT-04**). Khi Check-out, hệ thống chỉ tạo Hóa đơn bán nháp (`draft`); Lễ tân rà soát phụ phí rồi mới bấm **Confirm**.
 
-**Luồng trạng thái Phiếu thuê:** `Chờ xác nhận` → `Đã xác nhận – Chờ thanh toán` → `Đang lưu trú` → `Đã trả phòng` → `Hoàn tất` *(nhánh hủy: `Đã hủy`)*.
+**Luồng trạng thái Phiếu thuê:** `Chờ xác nhận` → `Đã xác nhận` → `Đang lưu trú` → `Đã trả phòng` → `Hoàn tất` *(nhánh hủy: `Đã hủy`)*.
+
+**Luồng trạng thái phòng sau Check-out:** `Đang có khách` → `Chờ dọn` (`to_clean`) → `Đang dọn` (`cleaning`) → `Sẵn sàng` hoặc `Đã đặt` nếu có lịch giữ phòng kế tiếp. Phòng ở cả hai trạng thái dọn đều không được đặt/nhận khách.
 
 | Bước | Vai trò | Thao tác chi tiết (Menu → Tab → Nút) | Dữ liệu mẫu | Kết quả / Chốt chặn |
 | :---: | :--- | :--- | :--- | :--- |
 | **1.1** | Khách hàng *(P1)* | Mở `https://70-153-136-111.sslip.io/vi` → bấm **`Đặt phòng`** → chọn phòng đang `Sẵn sàng` → bấm **`Xem chi tiết & Đặt phòng`** → đăng ký/đăng nhập → gửi yêu cầu đặt phòng. | Phòng `102`, gói *Qua đêm* | Sinh phiếu thuê **`TH26-...`** trạng thái `Chờ xác nhận`. |
-| **1.2** | Lễ tân *(P2)* | **`Quản Lý Nhà Nghỉ → Quy trình Bán hàng → Đơn đặt phòng / Bán hàng`** → mở `TH26-...` → bấm **`Xác nhận đơn`**. | — | Chuyển `Đã xác nhận – Chờ thanh toán`. Phòng chuyển **`Đã đặt`**. |
-| **1.3** | Lễ tân *(P2)* | ***(Test QT-04)*** Để trống ô **Số CCCD/Hộ chiếu** → bấm **`Check-in`**. | *(bỏ trống CCCD)* | **Bị chặn:** `QT-04: Bắt buộc nhập số CCCD/Hộ chiếu của khách trước khi Check-in.` |
-| **1.4** | Lễ tân *(P2)* | Nhập **Số CCCD/Hộ chiếu** + tích **Đã xác minh CCCD** → Lưu → bấm **`Check-in`** *(KHÔNG cần thu cọc 30%)*. | CCCD: `001234567890` | Chuyển **`Đang lưu trú`**, phòng chuyển **`Đang có khách`**. |
+| **1.2** | Lễ tân *(P2)* | **`Quản Lý Nhà Nghỉ → Quy trình Bán hàng → Đơn đặt phòng / Bán hàng`** → mở `TH26-...` → bấm **`Xác nhận đơn`**. | — | Chuyển `pending → confirmed` (**Đã xác nhận**). Phòng chuyển **`Đã đặt`**; không yêu cầu khách thanh toán trước Check-in. |
+| **1.3** | Lễ tân *(P2)* | ***(Test QT-04)*** Mở wizard **Check-in**, để trống **Số CCCD/Hộ chiếu** hoặc không tích **Đã kiểm tra giấy tờ bản gốc**. | *(bỏ trống CCCD / chưa xác minh)* | **Bị chặn:** QT-04 yêu cầu CCCD/Hộ chiếu và xác nhận đã đối chiếu bản gốc; trạng thái phiếu/phòng không đổi. |
+| **1.4** | Lễ tân *(P2)* | Nhập CCCD hoặc quét/dán chuỗi QR CCCD đủ 7 trường; kiểm tra tên QR khớp khách; xem lại số giấy tờ và tích **Đã kiểm tra CCCD/Hộ chiếu bản gốc** → **Xác nhận Check-in**. | CCCD: `001234567890` | Lưu CCCD vào phiếu và hồ sơ khách nếu chưa có; chuyển `confirmed → checked_in`, phòng `reserved → occupied`. |
 | **1.5** | Lễ tân *(P2)* | Tab **`Dịch vụ/phụ thu`** → thêm dòng phát sinh (minibar, giặt ủi, bồi thường hư hỏng...). | `Giặt ủi` × `1` = `50.000 ₫` | Tổng tiền tự cộng (vd phòng `350.000 ₫` + phụ thu `50.000 ₫` = **`400.000 ₫`**). |
-| **1.6** | Lễ tân *(P2)* | Bấm **`Trả phòng`**. *(Lưu ý: chưa bấm `Hoàn tất` vội.)* | — | • Phiếu chuyển `Đã trả phòng`.<br>• **Tự động tạo Hóa đơn bán nháp (`state='draft'`, tổng `400.000 ₫`)** — bấm smart button **`Hóa đơn`** để xem.<br>• Phòng chuyển **`Đang dọn`**, tự sinh **Công việc dọn phòng**. |
-| **1.7** | Buồng phòng *(P3)* | **`Quản Lý Nhà Nghỉ → Quy trình Bán hàng → Công việc dọn phòng`** → mở phiếu của phòng vừa trả → bấm **`Bắt đầu dọn`** → tích đủ **4 mục checklist vệ sinh** → bấm **`Xác nhận đã dọn`**. | 4/4 checklist | Phiếu dọn hoàn tất (`Đã dọn`). Phòng tự mở lại **`Sẵn sàng`**. |
-| **1.8** | Lễ tân *(P2)* | ***(Test QT-05)*** Tạo 1 phiếu thuê khác → bỏ trống **Lý do hủy** (tab **`Ghi chú`**) → bấm **`Hủy đơn`**. Sau đó nhập lý do → bấm **`Hủy đơn`** lại. | `Khách thay đổi lịch` | Lần 1 bị chặn bởi **QT-05**. Lần 2 chuyển **`Đã hủy`**. |
+| **1.6** | Lễ tân *(P2)* | Bấm **`Trả phòng`**. Chưa bấm **Hoàn tất**. | — | Phiếu chuyển `checked_in → checkout`; phòng `occupied → to_clean` (**Chờ dọn**); tự sinh công việc `todo`. Tạo Hóa đơn bán `draft`; không tự `posted`. Với giờ đã đặt, mặc định `motelhub.hourly_grace_minutes = 15`: ở thực tế `65` phút tính `1` giờ, `76` phút tính `2` giờ; không giảm số giờ đã đặt nếu khách trả sớm. |
+| **1.7** | Buồng phòng *(P3)* | Mở **`Quản Lý Nhà Nghỉ → Buồng phòng → Công việc dọn phòng`** → mở việc của phòng vừa trả → **Bắt đầu dọn** → tích đủ **4 mục checklist** → **Xác nhận đã dọn**. Nếu phát hiện hỏng hóc, bấm **Báo sự cố / Bảo trì**, mô tả lỗi và gửi phiếu. | 4/4 checklist | Khi bắt đầu: task `todo → in_progress`, phòng `to_clean → cleaning`. Khi hoàn tất: task `done`, booking được đánh dấu đã dọn; phòng chỉ về `available`/`reserved` nếu không còn việc dọn hoặc sự cố chặn phòng. |
+| **1.8** | Lễ tân *(P2)* | Mở hóa đơn `draft`, rà soát/chỉnh phụ phí rồi bấm **Confirm**; sau đó **Register Payment** thu đủ 100% số dư. | Tổng hóa đơn sau rà soát | Chỉ khi hóa đơn `posted`, số dư bằng 0 và công việc dọn đã `done`, phiếu tự chuyển `checkout → done`. Hai điều kiện có thể hoàn tất theo thứ tự nào trước cũng được; hệ thống tự hoàn tất khi điều kiện cuối cùng được đáp ứng. `in_payment` được chấp nhận khi số dư đã bằng 0, không cần chờ Kế toán đối soát cuối ngày. |
+| **1.9** | Lễ tân *(P2)* | ***(Test QT-05)*** Tạo 1 phiếu thuê khác → bỏ trống **Lý do hủy** (tab **`Ghi chú`**) → bấm **`Hủy đơn`**. Sau đó nhập lý do → bấm **`Hủy đơn`** lại. | `Khách thay đổi lịch` | Lần 1 bị chặn bởi **QT-05**. Lần 2 chuyển **`Đã hủy`**. |
 
 *(Nếu giảng viên hỏi phần mở rộng **Bảo trì & Khiếu nại QT-06**: vào `Bảo trì & Sửa chữa` tạo sự cố mức `Nghiêm trọng` → phòng tự bị khóa `Bảo trì` (Automation E), thử bấm `Bàn giao sau bảo trì` sẽ bị chặn (Automation D) đến khi kỹ thuật xác nhận đã xử lý. Phiếu có `Chi phí / Bồi hoàn > 0` chỉ **Quản lý** mới đóng được.)*
 
