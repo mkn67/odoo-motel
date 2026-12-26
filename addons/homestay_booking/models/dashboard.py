@@ -37,10 +37,12 @@ class HomestayDashboard(models.TransientModel):
     queue_maintenance = fields.Integer(compute='_compute_queues')
     queue_payload = fields.Text(compute='_compute_queues')
 
+    @api.depends('company_id')
     def _compute_currency(self):
         for dashboard in self:
             dashboard.currency_id = dashboard.company_id.currency_id
 
+    @api.depends('company_id')
     def _compute_kpis(self):
         Room = self.env['homestay.room'].sudo()
         states = ('available', 'reserved', 'occupied', 'cleaning', 'maintenance')
@@ -112,6 +114,7 @@ class HomestayDashboard(models.TransientModel):
             'maintenance': [('ticket_type', '=', 'maintenance'), ('state', 'not in', ('resolved', 'closed'))],
         }
 
+    @api.depends('company_id')
     def _compute_queues(self):
         for dashboard in self:
             domains = dashboard._queue_domains()

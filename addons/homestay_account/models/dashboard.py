@@ -1,12 +1,13 @@
 from datetime import timedelta
 import json
 
-from odoo import fields, models
+from odoo import api, fields, models
 
 
 class HomestayDashboard(models.TransientModel):
     _inherit = 'homestay.dashboard'
 
+    @api.depends('company_id')
     def _compute_kpis(self):
         super()._compute_kpis()
         AccountPayment = self.env['account.payment'].sudo()
