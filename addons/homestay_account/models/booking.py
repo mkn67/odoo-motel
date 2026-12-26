@@ -52,6 +52,26 @@ class HomestayBooking(models.Model):
         refunds = self.payment_ids.filtered(lambda item: item.payment_type == 'refund')
         return self.payment_ids - refunds - refunds.refund_of_id
 
+    @api.depends(
+        'payment_ids.amount', 'payment_ids.payment_type', 'payment_ids.account_payment_id',
+        'invoice_ids.state', 'invoice_ids.move_type', 'invoice_ids.amount_total', 'invoice_ids.amount_residual',
+    )
+    def _compute_payment_totals(self):
+        for booking in self:
+            refunds = booking.payment_ids.filtered(lambda payment: payment.payment_type == 'refund')
+            refunded = sum(refunds.mapped('amount'))
+            booking.deposit = sum(
+                booking.payment_ids.filtered(lambda item: item.payment_type == 'deposit').mapped('amount')
+            ) - refunded
+            unlinked_payments = (booking.payment_ids - refunds).filtered(lambda p: not p.account_payment_id)
+            unlinked_refunds = refunds.filtered(lambda p: not p.account_payment_id)
+            unlinked_paid = sum(unlinked_payments.mapped('amount')) - sum(unlinked_refunds.mapped('amount'))
+            posted_invoices = booking.invoice_ids.filtered(
+                lambda inv: inv.move_type == 'out_invoice' and inv.state == 'posted'
+            )
+            invoice_paid = sum(inv.amount_total - inv.amount_residual for inv in posted_invoices)
+            booking.amount_paid = max(0.0, unlinked_paid + invoice_paid)
+
     @api.depends('total_amount', 'amount_paid', 'invoice_ids.state', 'invoice_ids.amount_residual',
                  'invoice_ids.payment_state', 'payment_ids.account_payment_id', 'payment_ids.refund_of_id')
     def _compute_financial_state(self):

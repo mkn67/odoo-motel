@@ -88,6 +88,7 @@ class HomestayServiceLine(models.Model):
             'location_dest_id': self.env.ref('stock.stock_location_customers').id,
             'origin': self.booking_id.name,
             'company_id': company.id,
+            'homestay_minibar_line_id': self.id,
             'move_ids': [(0, 0, {
                 'name': self.name,
                 'product_id': product.id,

@@ -56,7 +56,7 @@ def _all_catalog_rooms():
     return request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('active', '=', True),
-        ('state', '=', 'available'),
+        ('state', '!=', 'maintenance'),
     ], order='code')
 
 
@@ -65,7 +65,7 @@ def _available_rooms(start, end):
     rooms = request.env['homestay.room'].sudo().search([
         ('company_id', '=', company.id),
         ('active', '=', True),
-        ('state', '=', 'available'),
+        ('state', '!=', 'maintenance'),
     ], order='code')
     Booking = request.env['homestay.booking'].sudo()
     return rooms.filtered(lambda room: Booking._check_room_availability(room.id, start, end))
@@ -125,7 +125,7 @@ class WebsiteBooking(http.Controller):
             not room
             or not room.active
             or room.company_id != company
-            or room.state != 'available'
+            or room.state == 'maintenance'
         ):
             return request.not_found()
         if pricing_type not in VALID_PRICING_TYPES:
@@ -152,7 +152,7 @@ class WebsiteBooking(http.Controller):
         values = {
             'room': room,
             'room_gallery': room.get_gallery_image_urls(),
-            'is_maintenance': room.state != 'available' or is_blocked,
+            'is_maintenance': room.state == 'maintenance' or is_blocked,
             'upcoming_bookings': upcoming_bookings,
             'start': start,
             'end': end,

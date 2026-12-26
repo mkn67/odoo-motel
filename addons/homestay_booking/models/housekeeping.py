@@ -5,16 +5,41 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 class HomestayHousekeeping(models.Model):
     _name = 'homestay.housekeeping'
     _description = 'Công việc dọn phòng'
-    _rec_name = 'booking_id'
+    _rec_name = 'room_id'
     _order = 'id desc'
 
     _sql_constraints = [
         ('unique_booking', 'unique(booking_id)', 'Mỗi phiếu thuê chỉ có một công việc dọn phòng.'),
     ]
 
-    booking_id = fields.Many2one('homestay.booking', string='Phiếu thuê', required=True, ondelete='restrict', index=True)
-    room_id = fields.Many2one(related='booking_id.room_id', store=True, index=True, string='Phòng')
-    company_id = fields.Many2one(related='booking_id.company_id', store=True, index=True)
+    booking_id = fields.Many2one('homestay.booking', string='Phiếu thuê', required=False, ondelete='restrict', index=True)
+    room_id = fields.Many2one('homestay.room', string='Phòng', required=True, index=True, ondelete='restrict')
+    company_id = fields.Many2one('res.company', string='Công ty', required=True, index=True, default=lambda self: self.env.company)
+    task_type = fields.Selection([
+        ('checkout', 'Dọn sau trả phòng'),
+        ('maintenance', 'Dọn sau bảo trì'),
+    ], string='Loại công việc', required=True, default='checkout')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        Booking = self.env['homestay.booking'].sudo()
+        Room = self.env['homestay.room'].sudo()
+        values = []
+        for incoming in vals_list:
+            vals = dict(incoming)
+            if vals.get('booking_id'):
+                booking = Booking.browse(vals['booking_id']).exists()
+                if booking:
+                    vals.setdefault('room_id', booking.room_id.id)
+                    vals.setdefault('company_id', booking.company_id.id)
+                    vals.setdefault('task_type', 'checkout')
+            elif vals.get('room_id'):
+                room = Room.browse(vals['room_id']).exists()
+                if room:
+                    vals.setdefault('company_id', room.company_id.id)
+                    vals.setdefault('task_type', 'maintenance')
+            values.append(vals)
+        return super().create(values)
     assigned_user_id = fields.Many2one('res.users', string='Người phụ trách')
     state = fields.Selection([
         ('todo', 'Chờ dọn'), ('in_progress', 'Đang dọn'), ('done', 'Đã dọn'),
@@ -83,12 +108,15 @@ class HomestayHousekeeping(models.Model):
         for task in self:
             if task.state == 'done':
                 raise UserError(_('Công việc dọn phòng đã hoàn thành.'))
-            if task.booking_id.state != 'checkout' or task.room_id._active_checkin_exists():
+            if task.booking_id and (task.booking_id.state != 'checkout' or task.room_id._active_checkin_exists()):
                 raise UserError(_('Chỉ xác nhận đã dọn sau khi khách trả phòng.'))
+            if not task.booking_id and task.room_id._active_checkin_exists():
+                raise UserError(_('Không thể xác nhận đã dọn khi phòng đang có khách.'))
             super(HomestayHousekeeping, task).write({
                 'state': 'done', 'completed_at': fields.Datetime.now(), 'completed_by': self.env.uid,
             })
-            task.booking_id._mark_housekeeping_done()
+            if task.booking_id:
+                task.booking_id._mark_housekeeping_done()
             room = task.room_id
             has_pending_checkout = self.env['homestay.booking'].sudo().search_count([
                 ('room_id', '=', room.id), ('state', '=', 'checkout'), ('housekeeping_done', '=', False),

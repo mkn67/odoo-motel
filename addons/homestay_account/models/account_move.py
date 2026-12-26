@@ -59,8 +59,21 @@ class AccountMove(models.Model):
             self.check_access('write')
             # Odoo core _post() kiểm tra cứng account.group_account_invoice;
             # sau khi đã kiểm tra chặt scope out_invoice + quyền write, gọi sudo() (giữ nguyên env.uid).
-            return super(AccountMove, self.sudo()).action_post()
-        return super().action_post()
+            res = super(AccountMove, self.sudo()).action_post()
+        else:
+            res = super().action_post()
+        # Tự động đối trừ các khoản thu trước qua Portal/Wizard (chưa gắn account.payment)
+        # ngay khi Hóa đơn bán được Confirm để tránh thu trùng tiền lần 2.
+        if not self.env.context.get('_homestay_skip_auto_sync'):
+            out_invs = self.filtered(
+                lambda m: m.move_type == 'out_invoice' and m.state == 'posted' and m.homestay_booking_id
+            )
+            for inv in out_invs:
+                booking = inv.homestay_booking_id.sudo()
+                pending = booking._receipts_to_reconcile().filtered(lambda p: not p.account_payment_id)
+                if pending and inv.currency_id.compare_amounts(sum(pending.mapped('amount')), inv.amount_residual) <= 0:
+                    booking.with_context(_homestay_skip_auto_sync=True).action_sync_receipts()
+        return res
 
     def button_draft(self):
         if is_pure_reception(self.env):

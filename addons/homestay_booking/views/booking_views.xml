@@ -28,7 +28,7 @@
                     <button name="action_open_checkin_wizard" type="object" string="Check-in" class="btn-primary" invisible="state not in ('confirmed', 'ready_checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state not in ('checked_in', 'checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_done" type="object" string="Hoàn tất" class="btn-primary" invisible="state != 'checkout'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_cancel" type="object" string="Hủy đơn" class="btn-secondary" invisible="state not in ('draft', 'pending', 'confirmed')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_cancel" type="object" string="Hủy đơn" class="btn-secondary" invisible="state not in ('draft', 'pending', 'confirmed', 'ready_checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="pending,confirmed,ready_checkin,checked_in,checkout,done,cancelled" readonly="True"/>
                 </header>
                 <sheet>
@@ -47,7 +47,7 @@
                         <button name="action_view_complaints" type="object" class="oe_stat_button" icon="fa-exclamation-circle" invisible="not complaint_count" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
                             <field name="complaint_count" widget="statinfo" string="Khiếu nại"/>
                         </button>
-                        <button name="action_view_housekeeping" type="object" class="oe_stat_button" icon="fa-broom" invisible="state not in ('checkin', 'checkout', 'done') or not housekeeping_count">
+                        <button name="action_view_housekeeping" type="object" class="oe_stat_button" icon="fa-broom" invisible="state not in ('checked_in', 'checkin', 'checkout', 'done') or not housekeeping_count">
                             <field name="housekeeping_count" widget="statinfo" string="Dọn phòng"/>
                         </button>
                     </div>
@@ -112,7 +112,7 @@
                         </page>
                         <page string="Ghi chú">
                             <group>
-                                <field name="cancel_reason" readonly="state in ('checkin', 'checkout', 'done', 'cancelled')" placeholder="Bắt buộc nhập khi hủy phiếu thuê (QT-05)..."/>
+                                <field name="cancel_reason" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')" placeholder="Bắt buộc nhập khi hủy phiếu thuê (QT-05)..."/>
                             </group>
                             <field name="note" placeholder="Ghi chú nghiệp vụ..."/>
                         </page>
@@ -144,7 +144,7 @@
                 <field name="guest_name"/>
                 <field name="room_id"/>
                 <field name="state"/>
-                <filter name="active_bookings" string="Đang giữ chỗ" domain="[('state', 'in', ('confirmed', 'checkin'))]"/>
+                <filter name="active_bookings" string="Đang giữ chỗ" domain="[('state', 'in', ('confirmed', 'ready_checkin', 'checked_in', 'checkin'))]"/>
                 <filter name="cleaning_pending" string="Chờ hoàn tất" domain="[('state', '=', 'checkout')]"/>
                 <filter name="cancelled" string="Đã hủy" domain="[('state', '=', 'cancelled')]"/>
                 <separator/>
