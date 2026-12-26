@@ -17,6 +17,7 @@
                             <t t-if="o.state == 'done'">HÓA ĐƠN THANH TOÁN LƯU TRÚ</t>
                             <t t-else="">PHIẾU TẠM TÍNH / THANH TOÁN LƯU TRÚ</t>
                         </h2>
+                        <p t-if="o.company_id.phone">Điện thoại nhà nghỉ: <span t-field="o.company_id.phone"/></p>
 
                         <div class="row mb-3">
                             <div class="col-6">

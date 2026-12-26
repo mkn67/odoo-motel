@@ -14,6 +14,9 @@
                     <div class="hp-container">
                         <div class="row g-4">
                             <div class="col-md-5">
+                                <t t-set="company" t-value="request.website.company_id"/>
+                                <img src="/homestay_website_booking/static/src/img/hoa-phuong-logo.png"
+                                     alt="Logo Hoa Phượng" style="width:76px;height:76px;object-fit:contain;margin-bottom:12px"/>
                                 <h3 style="font-family:'Be Vietnam Pro',sans-serif;font-weight:800;color:#fff;font-size:26px;margin-bottom:10px">Hoa Phượng</h3>
                                 <p style="color:#b7c8ce;max-width:340px;line-height:1.65">Đặt phòng trực tiếp không qua trung gian — giá minh bạch, xác nhận nhanh và đội ngũ lễ tân hỗ trợ 24/7.</p>
                             </div>
@@ -28,10 +31,9 @@
                             </div>
                             <div class="col-md-4">
                                 <h4 style="font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:#f59d8a;margin-bottom:12px">Liên hệ lễ tân</h4>
-                                <t t-set="company" t-value="request.website.company_id"/>
                                 <p class="mb-1" t-if="company.phone">Điện thoại: <a t-att-href="'tel:%s' % company.phone" t-esc="company.phone"/></p>
                                 <p class="mb-1" t-if="company.email">Email: <a t-att-href="'mailto:%s' % company.email" t-esc="company.email"/></p>
-                                <p class="mb-1" t-if="company.street or company.street2 or company.city">Địa chỉ: <span t-esc="', '.join(filter(None, [company.street, company.street2, company.city]))"/></p>
+                                <p class="mb-1" t-if="company.street or company.city">Địa chỉ: <span t-esc="', '.join(filter(None, [company.street, company.city, company.state_id.name, company.country_id.name]))"/></p>
                                 <p class="mb-0" style="color:#b7c8ce" t-if="not company.phone and not company.email">Hỗ trợ đặt phòng trực tuyến 24/7.</p>
                             </div>
                         </div>

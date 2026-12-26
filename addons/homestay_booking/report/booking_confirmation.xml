@@ -13,6 +13,7 @@
                 <t t-call="web.external_layout">
                     <div class="page">
                         <h2>Phiếu xác nhận thuê phòng</h2>
+                        <p t-if="o.company_id.phone">Điện thoại nhà nghỉ: <span t-field="o.company_id.phone"/></p>
                         <p>Mã phiếu: <span t-field="o.name"/></p>
                         <p>Khách lưu trú: <span t-field="o.guest_name"/></p>
                         <p>Phòng: <span t-field="o.room_id"/></p>
