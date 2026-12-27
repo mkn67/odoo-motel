@@ -34,7 +34,7 @@
         <mxCell id="olRrC3Qloeh9G16vJzZS-8" parent="1" style="shape=mxgraph.bpmn.gateway2;html=1;verticalLabelPosition=top;labelBackgroundColor=#ffffff;verticalAlign=bottom;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=none;gwType=exclusive;fontSize=11;" value="Còn phòng?" vertex="1">
           <mxGeometry height="50" width="50" x="735" y="690" as="geometry" />
         </mxCell>
-        <mxCell id="olRrC3Qloeh9G16vJzZS-9" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Hiển thị danh sách phòng&lt;/b&gt;&lt;br&gt;(Giá, tiện ích, chính sách thanh toán 100% VietQR)" vertex="1">
+        <mxCell id="olRrC3Qloeh9G16vJzZS-9" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Hiển thị danh sách phòng&lt;/b&gt;&lt;br&gt;(6 trạng thái phòng live, thanh toán 100% QR)" vertex="1">
           <mxGeometry height="80" width="150" x="835" y="675" as="geometry" />
         </mxCell>
         <mxCell id="olRrC3Qloeh9G16vJzZS-10" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=user;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Chọn phòng và nhập thông tin&lt;/b&gt;&lt;br&gt;(Họ tên, SĐT, email, thời gian ở)" vertex="1">
@@ -46,13 +46,13 @@
         <mxCell id="olRrC3Qloeh9G16vJzZS-12" parent="1" style="shape=note;size=12;whiteSpace=wrap;html=1;labelPosition=right;align=left;verticalLabelPosition=middle;verticalAlign=middle;fontSize=11;" value="Phiếu thuê (TH26-...)" vertex="1">
           <mxGeometry height="45" width="40" x="1050" y="785" as="geometry" />
         </mxCell>
-        <mxCell id="olRrC3Qloeh9G16vJzZS-13" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=send;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Thanh toán online VietQR&lt;/b&gt;&lt;br&gt;(Chuyển khoản 100% tiền phòng)" vertex="1">
+        <mxCell id="olRrC3Qloeh9G16vJzZS-13" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=send;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Thanh toán 100% qua QR&lt;/b&gt;&lt;br&gt;(Mô phỏng cổng thanh toán chuyển khoản)" vertex="1">
           <mxGeometry height="80" width="150" x="1205" y="355" as="geometry" />
         </mxCell>
         <mxCell id="olRrC3Qloeh9G16vJzZS-14" parent="1" style="shape=mxgraph.bpmn.gateway2;html=1;verticalLabelPosition=top;labelBackgroundColor=#ffffff;verticalAlign=bottom;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=none;gwType=exclusive;fontSize=11;" value="Thanh toán thành công?" vertex="1">
           <mxGeometry height="50" width="50" x="1395" y="690" as="geometry" />
         </mxCell>
-        <mxCell id="olRrC3Qloeh9G16vJzZS-15" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=10;spacingTop=6;spacingLeft=4;spacingRight=4;spacing=3;" value="&lt;b&gt;Xác nhận đặt phòng&lt;/b&gt;&lt;br&gt;(Phiếu: ready_checkin, phòng: reserved, cấp mã QR Check-in; hóa đơn nháp chỉ lập lúc Check-out)" vertex="1">
+        <mxCell id="olRrC3Qloeh9G16vJzZS-15" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=10;spacingTop=6;spacingLeft=4;spacingRight=4;spacing=3;" value="&lt;b&gt;Xác nhận đặt phòng&lt;/b&gt;&lt;br&gt;(ready_checkin, giữ reserved, cấp QR Check-in &amp; xem /dat-phong/chi-tiet/&lt;id&gt;)" vertex="1">
           <mxGeometry height="80" width="150" x="1525" y="675" as="geometry" />
         </mxCell>
         <mxCell id="olRrC3Qloeh9G16vJzZS-16" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=user;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Tiếp nhận thông tin đặt phòng&lt;/b&gt;&lt;br&gt;(Kiểm tra đơn, chuẩn bị đón khách)" vertex="1">
@@ -128,7 +128,7 @@
         <mxCell id="LPanR3_ZlWE3FtOHTEjh-7" parent="1" style="shape=mxgraph.bpmn.gateway2;html=1;verticalLabelPosition=top;labelBackgroundColor=#ffffff;verticalAlign=bottom;align=center;perimeter=rhombusPerimeter;outlineConnect=0;outline=none;symbol=none;gwType=exclusive;fontSize=11;" value="Loại yêu cầu?" vertex="1">
           <mxGeometry height="50" width="50" x="555" y="320" as="geometry" />
         </mxCell>
-        <mxCell id="LPanR3_ZlWE3FtOHTEjh-8" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=10;spacingTop=6;spacingLeft=4;spacingRight=4;spacing=3;" value="&lt;b&gt;Tạo phiếu thuê&lt;/b&gt;&lt;br&gt;(Kiểm tra trùng lịch QT-01/02, tạo homestay.booking, xác nhận không bắt buộc cọc)" vertex="1">
+        <mxCell id="LPanR3_ZlWE3FtOHTEjh-8" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=10;spacingTop=6;spacingLeft=4;spacingRight=4;spacing=3;" value="&lt;b&gt;Tạo phiếu thuê tại quầy&lt;/b&gt;&lt;br&gt;(Tự tạo/khớp res.partner, QT-01/02, nút Check-in ngay mở Wizard CCCD QT-04)" vertex="1">
           <mxGeometry height="80" width="150" x="715" y="450" as="geometry" />
         </mxCell>
         <mxCell id="LPanR3_ZlWE3FtOHTEjh-9" parent="1" style="shape=mxgraph.bpmn.task;taskMarker=service;rounded=1;arcSize=10;whiteSpace=wrap;html=1;fontSize=11;spacingTop=6;spacingLeft=4;spacingRight=4;" value="&lt;b&gt;Cập nhật đơn đặt phòng&lt;/b&gt;&lt;br&gt;(Đổi ngày, loại phòng; kiểm tra phòng trống, tính lại giá)" vertex="1">
@@ -326,16 +326,16 @@
         <mxCell id="0Fo7HVFye3feAvVNCxzx-6" parent="0Fo7HVFye3feAvVNCxzx-2" style="points=[[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0.25,0],[1,0.5,0],[1,0.75,0],[0.75,1,0],[0.5,1,0],[0.25,1,0],[0,0.75,0],[0,0.5,0],[0,0.25,0]];shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;container=1;expand=0;collapsible=0;fontSize=11;spacingTop=14;fillColor=#ffffff;strokeColor=#000000;taskMarker=user;" value="3. Kiểm tra dịch vụ, minibar&lt;br&gt;Bổ sung phụ phí (Minibar tự trừ tồn HP3/Minibar)" vertex="1">
           <mxGeometry height="104" width="136" x="370" y="18" as="geometry" />
         </mxCell>
-        <mxCell id="0Fo7HVFye3feAvVNCxzx-7" parent="0Fo7HVFye3feAvVNCxzx-2" style="points=[[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0.25,0],[1,0.5,0],[1,0.75,0],[0.75,1,0],[0.5,1,0],[0.25,1,0],[0,0.75,0],[0,0.5,0],[0,0.25,0]];shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;container=1;expand=0;collapsible=0;fontSize=11;spacingTop=14;fillColor=#ffffff;strokeColor=#000000;taskMarker=user;" value="&lt;b&gt;6. Thu tiền, ghi nhận thanh toán&lt;/b&gt;&lt;br&gt;Xác nhận hóa đơn, thu số tiền còn lại" vertex="1">
+        <mxCell id="0Fo7HVFye3feAvVNCxzx-7" parent="0Fo7HVFye3feAvVNCxzx-2" style="points=[[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0.25,0],[1,0.5,0],[1,0.75,0],[0.75,1,0],[0.5,1,0],[0.25,1,0],[0,0.75,0],[0,0.5,0],[0,0.25,0]];shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;container=1;expand=0;collapsible=0;fontSize=11;spacingTop=14;fillColor=#ffffff;strokeColor=#000000;taskMarker=user;" value="&lt;b&gt;6. Thu số dư còn lại&lt;/b&gt;&lt;br&gt;Register Payment 100% (Cash/Bank)" vertex="1">
           <mxGeometry height="104" width="136" x="732" y="18" as="geometry" />
         </mxCell>
         <mxCell id="0Fo7HVFye3feAvVNCxzx-8" parent="0Fo7HVFye3feAvVNCxzx-1" style="swimlane;html=1;startSize=30;horizontal=0;whiteSpace=wrap;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#000000;" value="Hệ thống" vertex="1">
           <mxGeometry height="260" width="1230" y="234" as="geometry" />
         </mxCell>
-        <mxCell id="0Fo7HVFye3feAvVNCxzx-9" parent="0Fo7HVFye3feAvVNCxzx-8" style="points=[[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0.25,0],[1,0.5,0],[1,0.75,0],[0.75,1,0],[0.5,1,0],[0.25,1,0],[0,0.75,0],[0,0.5,0],[0,0.25,0]];shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;container=1;expand=0;collapsible=0;fontSize=11;spacingTop=14;fillColor=#ffffff;strokeColor=#000000;taskMarker=service;" value="4. Tổng hợp chi phí, tạo Hóa đơn NHÁP&lt;br&gt;Draft Invoice (KHÔNG tự Confirm); phòng → Chờ dọn" vertex="1">
+        <mxCell id="0Fo7HVFye3feAvVNCxzx-9" parent="0Fo7HVFye3feAvVNCxzx-8" style="points=[[0.25,0,0],[0.5,0,0],[0.75,0,0],[1,0.25,0],[1,0.5,0],[1,0.75,0],[0.75,1,0],[0.5,1,0],[0.25,1,0],[0,0.75,0],[0,0.5,0],[0,0.25,0]];shape=mxgraph.bpmn.task2;whiteSpace=wrap;rectStyle=rounded;size=10;html=1;container=1;expand=0;collapsible=0;fontSize=11;spacingTop=14;fillColor=#ffffff;strokeColor=#000000;taskMarker=service;" value="4. Tổng hợp chi phí, tạo &amp; Confirm Hóa đơn&lt;br&gt;(tự cấn trừ online nếu có); phòng → Chờ dọn" vertex="1">
           <mxGeometry height="104" width="136" x="462" y="23" as="geometry" />
         </mxCell>
-        <mxCell id="0Fo7HVFye3feAvVNCxzx-10" parent="0Fo7HVFye3feAvVNCxzx-8" style="shape=mxgraph.bpmn.data2;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;size=15;html=1;fontSize=11;spacingLeft=6;fillColor=#ffffff;strokeColor=#000000;" value="Hóa đơn nháp (Draft)" vertex="1">
+        <mxCell id="0Fo7HVFye3feAvVNCxzx-10" parent="0Fo7HVFye3feAvVNCxzx-8" style="shape=mxgraph.bpmn.data2;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;size=15;html=1;fontSize=11;spacingLeft=6;fillColor=#ffffff;strokeColor=#000000;" value="Hóa đơn bán (Posted)" vertex="1">
           <mxGeometry height="44" width="34" x="513" y="153" as="geometry" />
         </mxCell>
         <mxCell id="0Fo7HVFye3feAvVNCxzx-11" parent="0Fo7HVFye3feAvVNCxzx-8" style="points=[[0.25,0.25,0],[0.5,0,0],[0.75,0.25,0],[1,0.5,0],[0.75,0.75,0],[0.5,1,0],[0.25,0.75,0],[0,0.5,0]];shape=mxgraph.bpmn.gateway2;html=1;labelBackgroundColor=#ffffff;perimeter=rhombusPerimeter;outlineConnect=0;fontSize=11;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;outline=none;symbol=none;gwType=exclusive;verticalLabelPosition=bottom;verticalAlign=top;" value="5. Còn tiền phải thanh toán?" vertex="1">
@@ -1686,13 +1686,13 @@
         <mxCell id="qxcqc7yvKBaFWsaiBjob-12" parent="1" style="shape=mxgraph.bpmn.user_task;html=1;outlineConnect=0;" value="" vertex="1">
           <mxGeometry height="15" width="15" x="234" y="417" as="geometry" />
         </mxCell>
-        <mxCell id="qxcqc7yvKBaFWsaiBjob-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="3. Tạo Draft&lt;br&gt;Customer Invoice&lt;br&gt;(KHÔNG tự Confirm)" vertex="1">
+        <mxCell id="qxcqc7yvKBaFWsaiBjob-13" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="3. Tạo &amp; Confirm&lt;br&gt;Customer Invoice&lt;br&gt;(cấn trừ online)" vertex="1">
           <mxGeometry height="74" width="140" x="230" y="553" as="geometry" />
         </mxCell>
         <mxCell id="qxcqc7yvKBaFWsaiBjob-14" parent="1" style="shape=mxgraph.bpmn.service_task;html=1;outlineConnect=0;" value="" vertex="1">
           <mxGeometry height="15" width="15" x="234" y="557" as="geometry" />
         </mxCell>
-        <mxCell id="qxcqc7yvKBaFWsaiBjob-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="4. Kiểm tra và&lt;br&gt;Confirm&lt;br&gt;hóa đơn" vertex="1">
+        <mxCell id="qxcqc7yvKBaFWsaiBjob-15" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="4. Rà soát&lt;br&gt;hóa đơn &amp;&lt;br&gt;số dư cần thu" vertex="1">
           <mxGeometry height="74" width="140" x="430" y="413" as="geometry" />
         </mxCell>
         <mxCell id="qxcqc7yvKBaFWsaiBjob-16" parent="1" style="shape=mxgraph.bpmn.user_task;html=1;outlineConnect=0;" value="" vertex="1">
@@ -2192,13 +2192,13 @@
         <mxCell id="a2FXv3IxgfBM5M8dzysR-11" parent="1" style="rhombus;html=1;fontSize=22;" value="✖" vertex="1">
           <mxGeometry height="50" width="50" x="325" y="425" as="geometry" />
         </mxCell>
-        <mxCell id="a2FXv3IxgfBM5M8dzysR-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="2. Lập đề nghị&lt;br&gt;thanh toán" vertex="1">
+        <mxCell id="a2FXv3IxgfBM5M8dzysR-12" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=13;spacingTop=10;" value="2. Kiểm tra Bill&lt;br&gt;đã khớp 3 chiều&lt;br&gt;(matched)" vertex="1">
           <mxGeometry height="74" width="140" x="400" y="413" as="geometry" />
         </mxCell>
         <mxCell id="a2FXv3IxgfBM5M8dzysR-13" parent="1" style="shape=mxgraph.bpmn.user_task;html=1;outlineConnect=0;" value="" vertex="1">
           <mxGeometry height="15" width="15" x="404" y="417" as="geometry" />
         </mxCell>
-        <mxCell id="a2FXv3IxgfBM5M8dzysR-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;spacingTop=4;spacingBottom=4;" value="3. Quản lý duyệt chi SoD (chặn KT tự duyệt; từ chối cần lý do)" vertex="1">
+        <mxCell id="a2FXv3IxgfBM5M8dzysR-14" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=10;spacingTop=4;spacingBottom=4;" value="3. Sẵn sàng chi (code live đã lược bỏ bước QL duyệt SoD; xem ghi chú review chéo)" vertex="1">
           <mxGeometry height="74" width="140" x="400" y="671" as="geometry" />
         </mxCell>
         <mxCell id="a2FXv3IxgfBM5M8dzysR-15" parent="1" style="shape=mxgraph.bpmn.user_task;html=1;outlineConnect=0;" value="" vertex="1">
@@ -2210,7 +2210,7 @@
         <mxCell id="a2FXv3IxgfBM5M8dzysR-17" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;" value="4. Duyệt?" vertex="1">
           <mxGeometry height="36" width="80" x="615" y="725" as="geometry" />
         </mxCell>
-        <mxCell id="a2FXv3IxgfBM5M8dzysR-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;spacingTop=4;spacingBottom=4;" value="5. Thanh toán &amp;&lt;br&gt;Register Payment&lt;br&gt;(chặn nếu chưa duyệt)" vertex="1">
+        <mxCell id="a2FXv3IxgfBM5M8dzysR-18" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fontSize=11;spacingTop=4;spacingBottom=4;" value="5. Thanh toán &amp;&lt;br&gt;Register Payment&lt;br&gt;(chỉ cho Bill matched)" vertex="1">
           <mxGeometry height="74" width="140" x="740" y="413" as="geometry" />
         </mxCell>
         <mxCell id="a2FXv3IxgfBM5M8dzysR-19" parent="1" style="shape=mxgraph.bpmn.user_task;html=1;outlineConnect=0;" value="" vertex="1">
@@ -2328,7 +2328,7 @@
         <mxCell id="a2FXv3IxgfBM5M8dzysR-40" parent="1" style="shape=note;size=10;html=1;" value="" vertex="1">
           <mxGeometry height="40" width="30" x="570" y="405" as="geometry" />
         </mxCell>
-        <mxCell id="a2FXv3IxgfBM5M8dzysR-41" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" value="Đề nghị thanh toán" vertex="1">
+        <mxCell id="a2FXv3IxgfBM5M8dzysR-41" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;" value="Hồ sơ chi NCC (matched)" vertex="1">
           <mxGeometry height="22" width="120" x="600" y="414" as="geometry" />
         </mxCell>
         <mxCell id="a2FXv3IxgfBM5M8dzysR-42" parent="1" style="shape=note;size=10;html=1;" value="" vertex="1">
