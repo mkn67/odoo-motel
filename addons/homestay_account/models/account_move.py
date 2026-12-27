@@ -55,7 +55,9 @@ class AccountMove(models.Model):
         if self.env.context.get('_homestay_skip_auto_done'):
             return True
         if 'homestay_booking_id' in self._fields:
-            self.mapped('homestay_booking_id').sudo()._try_auto_done()
+            bookings = self.mapped('homestay_booking_id').sudo()
+            bookings._try_notify_housekeeping_cleaning()
+            bookings._try_auto_done()
         return True
 
     def unlink(self):

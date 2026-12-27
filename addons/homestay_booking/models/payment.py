@@ -106,6 +106,7 @@ class HomestayPayment(models.Model):
             values.append(vals)
         payments = super().create(values)
         payments._check_editable()
+        payments.mapped('booking_id').sudo()._try_notify_housekeeping_cleaning()
         return payments
 
     def write(self, vals):
@@ -122,6 +123,7 @@ class HomestayPayment(models.Model):
         self._check_editable()
         result = super().write(vals)
         self._check_editable()
+        (bookings | self.booking_id).sudo()._try_notify_housekeeping_cleaning()
         return result
 
     def unlink(self):

@@ -219,6 +219,22 @@ class HomestayBooking(models.Model):
                     'invoice_line_ids': [(5, 0, 0)] + lines,
                 })
 
+    def _is_paid_for_housekeeping_notify(self):
+        self.ensure_one()
+        invoices = self.invoice_ids.filtered(
+            lambda inv: inv.move_type == 'out_invoice' and inv.state != 'cancel'
+        )
+        if not invoices:
+            return self.currency_id.is_zero(self.total_amount) or super()._is_paid_for_housekeeping_notify()
+        if len(invoices) == 1 and invoices.state == 'posted':
+            return (
+                invoices.payment_state in ('in_payment', 'paid')
+                and invoices.currency_id.is_zero(invoices.amount_residual)
+            )
+        if all(inv.state == 'draft' for inv in invoices):
+            return self.currency_id.compare_amounts(self.balance_due, 0) <= 0
+        return False
+
     def action_checkout(self):
         result = super().action_checkout()
         for booking in self:
@@ -226,6 +242,7 @@ class HomestayBooking(models.Model):
             booking._sync_draft_invoice()
             if booking.currency_id.compare_amounts(booking.total_amount, 0) > 0:
                 booking._create_draft_checkout_invoice()
+            booking._try_notify_housekeeping_cleaning()
         return result
 
     def action_create_invoice(self):
@@ -325,6 +342,7 @@ class HomestayBooking(models.Model):
                     previous_residual - invoice.amount_residual, receipt.amount):
                 raise UserError(_('Odoo chưa cấn trừ đúng khoản thu. Kiểm tra cấu hình sổ và tài khoản trung gian.'))
             super(HomestayPayment, receipt.sudo()).write({'account_payment_id': payments.id})
+        self._try_notify_housekeeping_cleaning()
         self._try_auto_done()
         return True
 

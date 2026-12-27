@@ -2,8 +2,11 @@ import math
 import secrets
 from datetime import timedelta
 
-from odoo import _, api, fields, models
+from markupsafe import Markup
+
+from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessError, UserError, ValidationError
+from odoo.tools import html_escape
 
 
 class HomestayBooking(models.Model):
@@ -161,6 +164,7 @@ class HomestayBooking(models.Model):
         store=False,
     )
     housekeeping_done = fields.Boolean(string='Đã xác nhận dọn phòng', copy=False, readonly=True)
+    housekeeping_notified = fields.Boolean(string='Đã thông báo dọn phòng', copy=False, readonly=True, default=False)
     housekeeping_ids = fields.One2many('homestay.housekeeping', 'booking_id', string='Công việc dọn phòng')
     complaint_ids = fields.One2many('homestay.complaint', 'booking_id', string='Phiếu khiếu nại')
     payment_count = fields.Integer(compute='_compute_related_counts')
@@ -305,7 +309,10 @@ class HomestayBooking(models.Model):
         )
 
     def write(self, vals):
-        operational_fields = {'actual_checkin_datetime', 'actual_checkout_datetime', 'has_late_fee', 'housekeeping_done'}
+        operational_fields = {
+            'actual_checkin_datetime', 'actual_checkout_datetime', 'has_late_fee',
+            'housekeeping_done', 'housekeeping_notified',
+        }
         if operational_fields.intersection(vals):
             raise AccessError(_('Hãy dùng nút nghiệp vụ để ghi nhận giờ lưu trú hoặc kết quả dọn phòng.'))
         if 'state' in vals and any(booking.state != vals['state'] for booking in self):
@@ -758,6 +765,83 @@ class HomestayBooking(models.Model):
             booking._transition(transition_vals)
             booking._set_room_state('to_clean')
             self.env['homestay.housekeeping'].sudo().create({'booking_id': booking.id})
+            booking._try_notify_housekeeping_cleaning()
+        return True
+
+    def _is_paid_for_housekeeping_notify(self):
+        self.ensure_one()
+        return self.currency_id.compare_amounts(self.balance_due, 0) <= 0
+
+    def _get_housekeeping_notify_recipients(self):
+        self.ensure_one()
+        open_tasks = self.housekeeping_ids.sudo().filtered(lambda t: t.state != 'done' and t.assigned_user_id)
+        if open_tasks:
+            users = open_tasks.mapped('assigned_user_id').filtered(
+                lambda u: u.active and self.company_id in u.company_ids
+            )
+            if users:
+                return users
+        hk_group = self.env.ref('homestay_booking.group_homestay_housekeeping', raise_if_not_found=False)
+        if not hk_group:
+            return self.env['res.users']
+        return hk_group.sudo().users.filtered(
+            lambda u: u.active and self.company_id in u.company_ids
+        )
+
+    def _try_notify_housekeeping_cleaning(self):
+        """Gửi thông báo Discuss DM (+ Web Push) & Bus popup cho Buồng phòng khi đã thanh toán và check-out."""
+        bot_partner = self.env.ref('base.partner_root', raise_if_not_found=False)
+        Channel = self.env['discuss.channel'].with_user(SUPERUSER_ID)
+        Bus = self.env['bus.bus'].sudo()
+        for booking in self.sudo():
+            if (
+                booking.state != 'checkout'
+                or booking.housekeeping_done
+                or booking.housekeeping_notified
+                or not booking._is_paid_for_housekeeping_notify()
+            ):
+                continue
+            recipients = booking._get_housekeeping_notify_recipients()
+            if not recipients:
+                continue
+            super(HomestayBooking, booking).write({'housekeeping_notified': True})
+            room_code = booking.room_id.code or booking.room_id.display_name
+            room_name = booking.room_id.name or ''
+            title = _('Dọn phòng %s') % room_code
+            plain_msg = _(
+                'Phòng %s (%s) — Phiếu thuê %s đã thanh toán và trả phòng. '
+                'Vui lòng lên dọn dẹp và hoàn thành checklist.'
+            ) % (room_code, room_name, booking.name)
+            body = Markup(
+                '<p><strong>%s</strong></p><p>%s</p>'
+            ) % (html_escape(title), html_escape(plain_msg))
+            for user in recipients:
+                partner = user.partner_id
+                if not partner:
+                    continue
+                channel = Channel.channel_get([partner.id])
+                if isinstance(channel, dict):
+                    channel = Channel.browse(channel.get('id')).exists()
+                if channel:
+                    post_kwargs = {
+                        'body': body,
+                        'message_type': 'comment',
+                        'subtype_xmlid': 'mail.mt_comment',
+                    }
+                    if bot_partner:
+                        post_kwargs['author_id'] = bot_partner.id
+                    channel.message_post(**post_kwargs)
+                Bus._sendone(partner, 'simple_notification', {
+                    'title': title,
+                    'message': plain_msg,
+                    'type': 'info',
+                    'sticky': False,
+                })
+            booking.with_context(mail_notify_force_send=False).message_post(
+                body=_('Đã gửi thông báo dọn phòng %s tới: %s.') % (
+                    room_code, ', '.join(recipients.mapped('name')),
+                ),
+            )
         return True
 
     def action_done(self):
