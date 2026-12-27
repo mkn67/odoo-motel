@@ -96,6 +96,151 @@
     box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.28);
 }
 
+/* ---------- App Switcher Button & Fluent Acrylic Dropdowns ---------- */
+.o_web_client .o_main_navbar .o_navbar_apps_menu > button {
+    width: 36px;
+    height: 36px;
+    margin: 4px 10px 4px 6px;
+    padding: 0;
+    border-radius: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color var(--motel-fast) var(--motel-ease), transform var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .o_main_navbar .o_navbar_apps_menu > button:hover,
+.o_web_client .o_main_navbar .o_navbar_apps_menu > button.show,
+.o_web_client .o_main_navbar .o_navbar_apps_menu > button:focus {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    color: #ffffff !important;
+}
+
+.o-overlay-container .o-dropdown--menu {
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    border: 1px solid rgba(18, 38, 43, 0.12);
+    border-radius: 12px;
+    box-shadow: var(--motel-shadow-lg);
+    padding: 6px;
+}
+
+.o-overlay-container .o-dropdown--menu .dropdown-item {
+    border-radius: 7px;
+    padding: 8px 12px;
+    margin: 1px 0;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #142229;
+    transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease);
+}
+
+.o-overlay-container .o-dropdown--menu .dropdown-item:hover {
+    background-color: rgba(15, 107, 99, 0.10);
+    color: #0f6b63;
+}
+
+.o-overlay-container .o-dropdown--menu .dropdown-item.focus,
+.o-overlay-container .o-dropdown--menu .dropdown-item.active,
+.o-overlay-container .o-dropdown--menu .dropdown-item:active {
+    background-color: rgba(201, 64, 40, 0.11);
+    color: #ad341f;
+    font-weight: 700;
+}
+
+/* Dark 2-Column App Launcher matching the Coastal Slate-Teal Navbar */
+.o-overlay-container .o-dropdown--menu:has(.o_app) {
+    background: rgba(18, 38, 43, 0.95);
+    backdrop-filter: blur(18px) saturate(150%);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 22px 48px rgba(7, 18, 22, 0.38);
+    padding: 12px;
+    margin-top: 6px;
+    min-width: 340px;
+    max-width: calc(100vw - 24px);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    margin: 0;
+    border-radius: 9px;
+    color: #e6eef0;
+    font-size: 13.5px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition:
+        background-color var(--motel-fast) var(--motel-ease),
+        border-color var(--motel-fast) var(--motel-ease),
+        color var(--motel-fast) var(--motel-ease),
+        transform var(--motel-fast) var(--motel-ease);
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+    transition: background-color var(--motel-fast) var(--motel-ease), box-shadow var(--motel-fast) var(--motel-ease);
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(255, 255, 255, 0.20);
+    color: #ffffff;
+    transform: translateY(-1px);
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:hover::before {
+    background: #2dd4bf;
+    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.24);
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.focus,
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.active,
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:active {
+    background: linear-gradient(135deg, rgba(201, 64, 40, 0.32), rgba(201, 64, 40, 0.16));
+    border-color: rgba(230, 85, 59, 0.55);
+    color: #ffffff;
+}
+
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.focus::before,
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.active::before,
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:active::before {
+    background: #ff6b4a;
+    box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.28);
+}
+
+@media (max-width: 479.98px) {
+    .o-overlay-container .o-dropdown--menu:has(.o_app) {
+        grid-template-columns: 1fr;
+        min-width: 240px;
+    }
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+    .o-overlay-container .o-dropdown--menu {
+        background: #ffffff;
+    }
+    .o-overlay-container .o-dropdown--menu:has(.o_app) {
+        background: #12262b;
+    }
+}
+
 /* ---------- Acrylic Control Panel (no transform/filter!) ---------- */
 .o_web_client .o_control_panel {
     background: rgba(255, 255, 255, 0.84) !important;
