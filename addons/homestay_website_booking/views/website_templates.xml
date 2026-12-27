@@ -48,6 +48,7 @@
             <div id="wrap" class="oe_structure homestay-home">
                 <t t-set="featured_rooms" t-value="request.env['homestay.room'].sudo().search([('company_id', '=', request.website.company_id.id), ('active', '=', True), ('state', '!=', 'maintenance')], order='code', limit=6)"/>
                 <t t-set="type_labels" t-value="{'single': 'Phòng đơn', 'double': 'Phòng đôi', 'family': 'Phòng gia đình'}"/>
+                <t t-set="room_state_labels" t-value="{'available': 'Sẵn sàng', 'reserved': 'Đã đặt', 'occupied': 'Đang có khách', 'to_clean': 'Chờ dọn', 'cleaning': 'Đang dọn', 'maintenance': 'Bảo trì'}"/>
 
                 <section class="hp-hero">
                     <div class="hp-container w-100">
@@ -94,20 +95,39 @@
 
                     <div class="hp-trust-strip">
                         <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-check-circle"/></div>
-                            <div><strong>Miễn phí hủy 24h</strong><span>Linh hoạt đổi kế hoạch</span></div>
+                            <div class="hp-trust-icon"><i class="fa fa-qrcode"/></div>
+                            <div><strong>Thanh toán 100% qua QR</strong><span>Chốt phòng tức thì, không đặt cọc rườm rà</span></div>
                         </div>
                         <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-bolt"/></div>
-                            <div><strong>Xác nhận nhanh</strong><span>Lễ tân phản hồi tức thì</span></div>
+                            <div class="hp-trust-icon"><i class="fa fa-id-card-o"/></div>
+                            <div><strong>Check-in QR &amp; CCCD</strong><span>Quét mã nhanh, xác minh giấy tờ gốc</span></div>
                         </div>
                         <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-tag"/></div>
-                            <div><strong>Không phí ẩn</strong><span>Giá niêm yết rõ ràng</span></div>
+                            <div class="hp-trust-icon"><i class="fa fa-check-square-o"/></div>
+                            <div><strong>Chuẩn 4/4 Checklist</strong><span>Kiểm duyệt vệ sinh sạch sẽ từng phòng</span></div>
                         </div>
                         <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-headphones"/></div>
-                            <div><strong>Hỗ trợ 24/7</strong><span>Luôn sẵn sàng phục vụ</span></div>
+                            <div class="hp-trust-icon"><i class="fa fa-file-text-o"/></div>
+                            <div><strong>Minibar &amp; Hóa đơn rõ ràng</strong><span>Theo dõi chi tiết phiếu thuê trực tuyến</span></div>
+                        </div>
+                    </div>
+
+                    <div class="hp-flow-strip" aria-label="Quy trình đặt phòng và lưu trú">
+                        <div class="hp-flow-step">
+                            <span class="hp-flow-num">1</span>
+                            <div><strong>Chọn phòng &amp; khung giờ</strong><span>Xem phòng trống theo thời gian thực</span></div>
+                        </div>
+                        <div class="hp-flow-step">
+                            <span class="hp-flow-num">2</span>
+                            <div><strong>Thanh toán 100% qua QR</strong><span>Giữ phòng ngay sau khi xác nhận</span></div>
+                        </div>
+                        <div class="hp-flow-step">
+                            <span class="hp-flow-num">3</span>
+                            <div><strong>Quét QR &amp; CCCD nhận phòng</strong><span>Xác minh bản gốc nhanh tại quầy</span></div>
+                        </div>
+                        <div class="hp-flow-step">
+                            <span class="hp-flow-num">4</span>
+                            <div><strong>Lưu trú &amp; hóa đơn minh bạch</strong><span>Ghi nhận Minibar &amp; tải phiếu PDF</span></div>
                         </div>
                     </div>
                 </div>
@@ -179,7 +199,7 @@
                                     <div class="hp-room-body">
                                         <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
                                             <h3 class="hp-room-title mb-0"><a t-attf-href="/dat-phong/phong/#{room.id}" style="color:inherit" t-esc="room.name"/></h3>
-                                            <span class="hp-score-badge" style="width:32px;height:32px;font-size:12.5px">9.2</span>
+                                            <span t-att-class="'hp-room-live-status is-' + room.state" t-esc="room_state_labels.get(room.state, room.state)"/>
                                         </div>
                                         <div class="hp-room-meta">Mã <t t-esc="room.code"/> · Tối đa <t t-esc="room.capacity"/> khách</div>
                                         <div class="hp-amenities mb-2">
@@ -188,7 +208,7 @@
                                             <span class="hp-chip">Nước nóng</span>
                                         </div>
                                         <div style="font-size:12.5px;color:#0f7b4b;font-weight:600;margin-bottom:10px">
-                                            <i class="fa fa-check me-1"/>Miễn phí hủy 24h · Thanh toán minh bạch
+                                            <i class="fa fa-check me-1"/>Thanh toán 100% minh bạch · Cấp mã QR Check-in
                                         </div>
                                         <div class="hp-room-footer">
                                             <div class="hp-price-row">
@@ -308,6 +328,7 @@
                                 <th>Trạng thái</th>
                                 <th class="text-end">Tổng tiền</th>
                                 <th class="text-end">Đã trả</th>
+                                <th class="text-end">Còn lại</th>
                                 <th class="text-center">Chi tiết</th>
                             </tr>
                         </thead>
@@ -323,6 +344,7 @@
                                 </td>
                                 <td class="text-end"><span t-field="booking.total_amount"/></td>
                                 <td class="text-end"><span t-field="booking.amount_paid"/></td>
+                                <td class="text-end"><span t-field="booking.balance_due"/></td>
                                 <td class="text-center">
                                     <a t-att-href="'/dat-phong/chi-tiet/%s' % booking.id" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
                                 </td>
@@ -339,6 +361,7 @@
     <template id="search_page" name="Tìm phòng">
         <t t-call="website.layout">
             <t t-set="type_labels" t-value="{'single': 'Phòng đơn', 'double': 'Phòng đôi', 'family': 'Phòng gia đình'}"/>
+            <t t-set="room_state_labels" t-value="{'available': 'Sẵn sàng', 'reserved': 'Đã đặt', 'occupied': 'Đang có khách', 'to_clean': 'Chờ dọn', 'cleaning': 'Đang dọn', 'maintenance': 'Bảo trì'}"/>
             <t t-set="display_rooms" t-value="rooms if rooms is not None else catalog_rooms"/>
             <t t-set="is_searched" t-value="rooms is not None"/>
             <div id="wrap" class="booking-page">
@@ -417,10 +440,10 @@
                                     </select>
                                 </div>
                                 <div class="hp-sidebar-trust">
-                                    <div><i class="fa fa-check"/> Miễn phí hủy trước 24h</div>
                                     <div><i class="fa fa-check"/> Thanh toán 100% minh bạch</div>
-                                    <div><i class="fa fa-check"/> Không thu phí ẩn</div>
-                                    <div><i class="fa fa-check"/> Lễ tân hỗ trợ 24/7</div>
+                                    <div><i class="fa fa-check"/> Cấp mã QR Check-in tự động</div>
+                                    <div><i class="fa fa-check"/> Dọn phòng chuẩn 4/4 checklist</div>
+                                    <div><i class="fa fa-check"/> Theo dõi phiếu thuê &amp; phụ phí online</div>
                                 </div>
                             </aside>
                         </div>
@@ -472,7 +495,7 @@
                                                     <h3 class="hp-ota-title"><a t-att-href="detail_url" style="color:inherit" t-esc="room.name"/></h3>
                                                     <div class="hp-ota-meta">Mã <t t-esc="room.code"/> · Tầng <t t-esc="room.floor"/> · Tối đa <t t-esc="room.capacity"/> khách</div>
                                                     <ul class="hp-perks">
-                                                        <li><i class="fa fa-check"/> Miễn phí hủy trước 24 giờ</li>
+                                                        <li><i class="fa fa-check"/> Dọn phòng chuẩn 4/4 checklist</li>
                                                         <li><i class="fa fa-check"/> Nhận mã QR Check-in ngay sau thanh toán</li>
                                                         <li t-if="is_searched"><i class="fa fa-bolt"/> Sẵn sàng cho lịch bạn chọn</li>
                                                     </ul>
@@ -485,13 +508,7 @@
                                                 </div>
                                             </div>
                                             <div class="hp-ota-price-col">
-                                                <div class="hp-score-box">
-                                                    <div class="hp-score-label">
-                                                        <strong>Tuyệt vời</strong>
-                                                        <span>Sạch sẽ 9.4</span>
-                                                    </div>
-                                                    <span class="hp-score-badge">9.2</span>
-                                                </div>
+                                                <span t-att-class="'hp-room-live-status is-' + room.state" t-esc="room_state_labels.get(room.state, room.state)"/>
                                                 <div class="w-100 mt-3">
                                                     <div class="hp-price-main"><t t-esc="unit_rate" t-options='{"widget": "monetary", "display_currency": room.currency_id}'/></div>
                                                     <div class="hp-price-unit mb-2">/ <t t-esc="pricing_unit_label"/> · chưa gồm phụ thu</div>
@@ -595,6 +612,7 @@
     <template id="room_detail_page" name="Chi tiết phòng">
         <t t-call="website.layout">
             <t t-set="type_labels" t-value="{'single': 'Phòng đơn', 'double': 'Phòng đôi', 'family': 'Phòng gia đình'}"/>
+            <t t-set="room_state_labels" t-value="{'available': 'Sẵn sàng', 'reserved': 'Đã đặt', 'occupied': 'Đang có khách', 'to_clean': 'Chờ dọn', 'cleaning': 'Đang dọn', 'maintenance': 'Bảo trì'}"/>
             <div id="wrap" class="hp-account-page" style="max-width:1200px;padding-top:32px">
                 <nav class="hp-breadcrumb" aria-label="Breadcrumb">
                     <a href="/">Trang chủ</a>
@@ -634,13 +652,7 @@
                                     <h1 class="h2 fw-bold mb-1" style="color:#142229" t-esc="room.name"/>
                                     <p class="mb-0" style="color:#556670;font-size:14px">Mã phòng <strong t-esc="room.code"/> · Tối đa <strong t-esc="room.capacity"/> khách · Kiểm duyệt sạch sẽ trước khi đón khách</p>
                                 </div>
-                                <div class="hp-score-box">
-                                    <div class="hp-score-label">
-                                        <strong>Tuyệt vời</strong>
-                                        <span>Sạch sẽ 9.4</span>
-                                    </div>
-                                    <span class="hp-score-badge">9.2</span>
-                                </div>
+                                <span t-att-class="'hp-room-live-status is-' + room.state" t-esc="room_state_labels.get(room.state, room.state)"/>
                             </div>
 
                             <h2 class="h6 fw-bold text-uppercase mt-4 mb-3" style="color:#142229;letter-spacing:.06em">Bảng giá áp dụng</h2>
@@ -695,7 +707,7 @@
 
                         <div class="hp-policy-card" t-if="booking_policy">
                             <h3>Chính sách đặt phòng &amp; hủy phòng</h3>
-                            <p class="mb-0" style="white-space:pre-line;color:#5a4d47;line-height:1.7;font-size:13.5px" t-esc="booking_policy"/>
+                            <p class="mb-0" style="white-space:pre-line;color:#556670;line-height:1.7;font-size:13.5px" t-esc="booking_policy"/>
                         </div>
                     </div>
 
@@ -799,6 +811,7 @@
                     </t>
                     <t t-if="booking">
                         <t t-set="state_labels" t-value="{'draft': 'Chờ xác nhận', 'pending': 'Chờ xác nhận', 'confirmed': 'Đã xác nhận', 'ready_checkin': 'Đã thanh toán – Chờ Check-in', 'checked_in': 'Đang lưu trú', 'checkin': 'Đang lưu trú', 'checkout': 'Đã trả phòng', 'done': 'Hoàn tất', 'cancelled': 'Đã hủy'}"/>
+                        <t t-set="pricing_labels" t-value="{'hourly': 'Theo giờ', 'overnight': 'Qua đêm', 'daily': 'Theo ngày'}"/>
                         <t t-set="show_payment" t-value="booking.state in ('pending', 'draft', 'confirmed') and booking.balance_due &gt; 0"/>
                         <t t-set="st" t-value="booking.state"/>
                         <t t-set="is_confirmed_view" t-value="st in ('ready_checkin', 'checked_in', 'checkin', 'checkout', 'done')"/>
@@ -806,25 +819,27 @@
                         <span t-else="" class="hp-eyebrow">GỬI YÊU CẦU THÀNH CÔNG</span>
                         <h1 t-if="is_confirmed_view">Chi tiết đặt phòng</h1>
                         <h1 t-else="">Đã nhận yêu cầu đặt phòng</h1>
-                        <t t-set="step_level" t-value="4 if is_confirmed_view else (3 if show_payment else (2 if st == 'confirmed' else 1))"/>
                         <ol class="motel-steps" t-if="st != 'cancelled'" aria-label="Tiến trình đặt phòng">
-                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 1 else 'is-current')">
+                            <li class="motel-step is-done">
                                 <span class="motel-step-dot">1</span>
-                                <span>Chờ xác nhận</span>
+                                <span>Gửi yêu cầu</span>
                             </li>
-                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 2 else ('is-current' if step_level == 2 else ''))">
+                            <li t-att-class="'motel-step ' + ('is-done' if is_confirmed_view else ('is-current' if show_payment else ''))">
                                 <span class="motel-step-dot">2</span>
-                                <span>Đã xác nhận</span>
-                            </li>
-                            <li t-att-class="'motel-step ' + ('is-done' if step_level &gt; 3 else ('is-current' if step_level == 3 else ''))">
-                                <span class="motel-step-dot">3</span>
-                                <span>Thanh toán</span>
+                                <span>Thanh toán 100%</span>
                             </li>
                             <li t-att-class="'motel-step ' + ('is-done' if st in ('checked_in', 'checkin', 'checkout', 'done') else ('is-current' if st == 'ready_checkin' else ''))">
-                                <span class="motel-step-dot">4</span>
+                                <span class="motel-step-dot">3</span>
                                 <span>Sẵn sàng Check-in</span>
                             </li>
+                            <li t-att-class="'motel-step ' + ('is-done' if st == 'done' else ('is-current' if st in ('checked_in', 'checkin', 'checkout') else ''))">
+                                <span class="motel-step-dot">4</span>
+                                <span>Lưu trú &amp; Hoàn tất</span>
+                            </li>
                         </ol>
+                        <div t-if="st == 'cancelled' and booking.cancel_reason" class="alert alert-danger rounded-3 mb-4">
+                            <strong>Lý do hủy đơn:</strong> <span t-esc="booking.cancel_reason"/>
+                        </div>
                         <div t-if="show_payment" class="hp-notice">Vui lòng thanh toán 100% tiền phòng theo mã QR bên dưới (cổng thanh toán chuyển khoản đang chạy ở chế độ mô phỏng demo). Sau khi xác nhận, hệ thống sẽ chốt phòng, cấp Phiếu xác nhận và mã QR Check-in.</div>
 
                         <div class="hp-code-box">
@@ -841,8 +856,16 @@
                                 <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="state_labels.get(booking.state, booking.state)"/>
                             </div>
                             <div class="hp-summary-row">
+                                <span class="text-muted">Khách lưu trú</span>
+                                <strong><t t-esc="booking.guest_name"/><t t-if="booking.guest_phone"> · <t t-esc="booking.guest_phone"/></t></strong>
+                            </div>
+                            <div class="hp-summary-row">
                                 <span class="text-muted">Phòng</span>
                                 <strong t-field="booking.room_id.name"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span class="text-muted">Hình thức thuê</span>
+                                <strong t-esc="pricing_labels.get(booking.pricing_type, booking.pricing_type)"/>
                             </div>
                             <div class="hp-summary-row">
                                 <span class="text-muted">Nhận phòng</span>
@@ -853,12 +876,49 @@
                                 <strong t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/>
                             </div>
                             <div class="hp-summary-row">
-                                <span class="text-muted">Tổng tiền phòng dự kiến</span>
+                                <span class="text-muted">Tiền phòng</span>
                                 <strong t-field="booking.room_amount"/>
                             </div>
-                            <div class="hp-summary-row hp-summary-payable" t-if="show_payment">
-                                <span>Số tiền cần thanh toán (100%)</span>
-                                <strong t-field="booking.website_deposit_amount"/>
+                            <div class="hp-summary-row" t-if="booking.service_amount &gt; 0">
+                                <span class="text-muted">Dịch vụ &amp; Minibar</span>
+                                <strong t-field="booking.service_amount"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span class="fw-bold">Tổng phải thanh toán</span>
+                                <strong class="hp-summary-total" t-field="booking.total_amount"/>
+                            </div>
+                            <div class="hp-summary-row">
+                                <span class="text-muted">Đã thanh toán</span>
+                                <strong style="color:#0f7b4b"><span t-field="booking.amount_paid"/></strong>
+                            </div>
+                            <div class="hp-summary-row hp-summary-payable" t-if="booking.balance_due &gt; 0">
+                                <span t-if="show_payment">Còn phải thanh toán (100%)</span>
+                                <span t-else="">Còn phải thu</span>
+                                <strong t-field="booking.balance_due"/>
+                            </div>
+                        </div>
+
+                        <div class="hp-policy-card mb-4" t-if="booking.service_line_ids">
+                            <h3>Chi tiết dịch vụ &amp; Minibar phát sinh</h3>
+                            <div class="hp-service-table-wrap">
+                                <table class="table table-sm mb-0 hp-service-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Dịch vụ</th>
+                                            <th class="text-center">SL</th>
+                                            <th class="text-end">Đơn giá</th>
+                                            <th class="text-end">Thành tiền</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="booking.service_line_ids" t-as="line">
+                                            <td><span t-esc="line.name"/></td>
+                                            <td class="text-center"><span t-esc="line.quantity"/></td>
+                                            <td class="text-end"><span t-field="line.unit_price"/></td>
+                                            <td class="text-end"><strong><span t-field="line.amount"/></strong></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
 
