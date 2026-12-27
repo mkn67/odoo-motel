@@ -37,6 +37,7 @@ class HomestayServiceLine(models.Model):
     minibar_exception_ids = fields.One2many('homestay.minibar.exception', 'service_line_id', readonly=True)
     minibar_exception_state = fields.Selection(
         [('pending', 'Thiếu tồn'), ('approved', 'Đã duyệt ngoại lệ'), ('settled', 'Đã ghi xuất')],
+        string='Trạng thái ngoại lệ Minibar',
         compute='_compute_minibar_exception_state',
     )
 

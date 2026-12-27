@@ -805,7 +805,7 @@
 .hp-room-state-reserved { border-left: 4px solid var(--motel-st-reserved) !important; }
 .hp-room-state-occupied { border-left: 4px solid var(--motel-st-occupied) !important; }
 .hp-room-state-to_clean { border-left: 4px solid var(--motel-st-to-clean) !important; }
-.hp-room-state-cleaning { border-left: 4px solid var(--motel-st-cleaning) !important; }
+.hp-room-state-cleaning { border-left: 4px solid #d97706 !important; }
 .hp-room-state-maintenance { border-left: 4px solid var(--motel-st-maintenance) !important; }
 
 .hp-room-code-badge {
@@ -905,7 +905,7 @@
 .o_kanban_record:has(.hp-booking-state-cancelled) { border-left: 4px solid #94a3b8 !important; opacity: 0.85; }
 
 .o_kanban_record:has(.hp-hk-state-todo) { border-left: 4px solid var(--motel-st-to-clean) !important; }
-.o_kanban_record:has(.hp-hk-state-in_progress) { border-left: 4px solid var(--motel-st-cleaning) !important; }
+.o_kanban_record:has(.hp-hk-state-in_progress) { border-left: 4px solid #d97706 !important; }
 .o_kanban_record:has(.hp-hk-state-done) { border-left: 4px solid var(--motel-st-available) !important; }
 
 /* Refined Modern White SearchPanel, List Headers & Form Separators */

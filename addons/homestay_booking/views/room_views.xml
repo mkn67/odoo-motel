@@ -35,7 +35,7 @@
                                         <i class="fa fa-paint-brush me-1"/>Cần hoàn tất checklist dọn phòng
                                     </span>
                                     <span class="hp-chip hp-chip-danger" t-if="record.open_ticket_count.raw_value &gt; 0">
-                                        <i class="fa fa-wrench me-1"/><field name="open_ticket_count"/> sự cố mở
+                                        <i class="fa fa-wrench me-1"/><field name="open_ticket_count"/><span class="ms-1">sự cố mở</span>
                                     </span>
                                 </div>
                                 <div class="hp-room-prices">

@@ -10,9 +10,9 @@
                 <field name="room_id"/>
                 <field name="planned_checkin_datetime"/>
                 <field name="planned_checkout_datetime"/>
-                <field name="pricing_type"/>
+                <field name="pricing_type" optional="hide"/>
                 <field name="total_amount" sum="Tổng doanh thu"/>
-                <field name="balance_due" sum="Tổng công nợ" optional="show"/>
+                <field name="balance_due" sum="Tổng công nợ" optional="hide"/>
                 <field name="state" widget="badge"/>
             </list>
         </field>

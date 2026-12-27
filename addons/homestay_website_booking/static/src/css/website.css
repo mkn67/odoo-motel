@@ -442,7 +442,7 @@ body:has(a[href*='/web/login']) #wrapwrap header a[href*='/dat-phong/cua-toi'] {
     flex-direction: column;
     justify-content: flex-end;
     padding: 20px;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 35%, rgba(13, 30, 36, 0.86) 100%);
+    background: linear-gradient(180deg, rgba(11, 24, 28, 0.08) 0%, rgba(11, 24, 28, 0.82) 100%);
     color: #fff;
 }
 .hp-cat-overlay h3 {

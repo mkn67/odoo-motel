@@ -59,7 +59,7 @@ class AccountMove(models.Model):
         return super(AccountMove, self).write(vals)
 
     def _homestay_ap_bills(self):
-        """Hóa đơn NCC cần đối chiếu ba chứng từ trước khi ghi chi."""
+        """Toàn bộ Hóa đơn NCC (in_invoice) đều chịu kiểm soát 3-Way Matching & SoD Duyệt chi."""
         return self.filtered(lambda bill: bill.move_type == 'in_invoice')
 
     def _homestay_controlled_bills(self):
@@ -240,7 +240,7 @@ class AccountMove(models.Model):
         self.check_access('write')
         self._homestay_check_accountant()
         self._homestay_lock_payment()
-        if not self._homestay_ap_bills() or self.state == 'cancel' or self.homestay_payment_stage in ('in_payment', 'paid'):
+        if not self._homestay_ap_bills() or self.state == 'cancel' or self.homestay_payment_stage in ('requested', 'approved', 'in_payment', 'paid'):
             raise UserError(_('Hóa đơn NCC này không ở bước đối chiếu 3 chiều.'))
         errors, data = self._homestay_compare_bill()
         self._homestay_set_payment_stage(
@@ -284,6 +284,63 @@ class AccountMove(models.Model):
             ap_bills._homestay_set_payment_stage(homestay_match_data=False)
         return result
 
+    def action_homestay_request_payment(self):
+        self.ensure_one()
+        self.check_access('write')
+        self._homestay_check_accountant()
+        self._homestay_lock_payment()
+        if self.homestay_payment_stage not in ('matched', 'rejected') or self.state != 'posted' or self.payment_state != 'not_paid':
+            raise UserError(_('Chỉ lập đề nghị chi cho hóa đơn NCC đã vào sổ (posted), đã khớp 3 chiều (hoặc bị trả lại) và chưa thanh toán.'))
+        self._homestay_check_matching_snapshot()
+        # SoD: KHÔNG cho phép tự động duyệt chi; mọi đề nghị chi phải do Quản lý phê duyệt.
+        self._homestay_set_payment_stage(
+            homestay_payment_stage='requested',
+            homestay_payment_amount=self.amount_residual,
+            homestay_payment_requested_by=self.env.uid,
+            homestay_payment_approved_at=False,
+            homestay_payment_approved_by=False,
+        )
+        self.sudo().with_context(mail_notify_force_send=False).message_post(
+            body=_('Kế toán đã gửi đề nghị phê duyệt chi số tiền %s (hạn thanh toán: %s).') % (
+                f'{self.amount_residual:,.0f}',
+                fields.Date.to_string(self.invoice_date_due) if self.invoice_date_due else '—',
+            )
+        )
+        return True
+
+    def action_homestay_approve_payment(self):
+        return self._homestay_decide_payment(approve=True)
+
+    def action_homestay_reject_payment(self):
+        return self._homestay_decide_payment(approve=False)
+
+    def _homestay_decide_payment(self, approve):
+        self.ensure_one()
+        self.check_access('write')
+        if not self.env.user.has_group('homestay_booking.group_homestay_manager'):
+            raise AccessError(_('Chỉ Quản lý mới được duyệt hoặc từ chối đề nghị chi.'))
+        self._homestay_lock_payment()
+        if self.homestay_payment_stage != 'requested':
+            raise UserError(_('Chỉ xử lý được đề nghị chi đang ở trạng thái chờ duyệt.'))
+        if self.homestay_payment_requested_by == self.env.user:
+            raise UserError(_('Kiểm soát nội bộ (SoD): Người lập đề nghị chi không được tự phê duyệt.'))
+        if approve:
+            self._homestay_check_matching_snapshot()
+            if self.state != 'posted' or self.currency_id.compare_amounts(self.amount_residual, self.homestay_payment_amount):
+                raise UserError(_('Số dư phải trả đã thay đổi, cần lập lại đề nghị chi.'))
+        elif not (self.homestay_payment_note or '').strip():
+            raise UserError(_('Bắt buộc nhập lý do từ chối trong ô "Ghi chú đối chiếu / phản hồi".'))
+        self._homestay_set_payment_stage(
+            homestay_payment_stage='approved' if approve else 'rejected',
+            homestay_payment_approved_by=self.env.uid,
+            homestay_payment_approved_at=fields.Datetime.now(),
+        )
+        label = _('PHÊ DUYỆT') if approve else _('TỪ CHỐI')
+        self.sudo().with_context(mail_notify_force_send=False).message_post(
+            body=_('Quản lý đã %s đề nghị chi. %s') % (label, self.homestay_payment_note or '')
+        )
+        return True
+
     def action_homestay_reopen_matching(self):
         self.ensure_one()
         self.check_access('write')
@@ -306,10 +363,14 @@ class AccountMove(models.Model):
         self.check_access('write')
         self._homestay_lock_payment()
         for bill in self:
-            if (bill.homestay_payment_stage not in ('matched', 'approved') or bill.state != 'posted'
-                    or bill.payment_state != 'not_paid' or bill.currency_id.compare_amounts(bill.amount_residual, 0) <= 0):
-                raise UserError(_('Chỉ ghi chi cho hóa đơn NCC đã ghi sổ, khớp ba chứng từ và còn phải trả.'))
+            if bill.homestay_payment_stage != 'approved' or bill.state != 'posted' or bill.payment_state != 'not_paid':
+                raise UserError(_(
+                    'Chặn kiểm soát nội bộ (SoD): Hóa đơn NCC %s chưa được Quản lý phê duyệt chi. '
+                    'Không thể thực hiện Register Payment.'
+                ) % (bill.ref or bill.display_name))
             bill._homestay_check_matching_snapshot()
+            if bill.currency_id.compare_amounts(bill.homestay_payment_amount, bill.amount_residual):
+                raise UserError(_('Số tiền phải trả đã thay đổi sau khi duyệt chi.'))
 
     def action_register_payment(self):
         bills = self._homestay_ap_bills()
@@ -368,9 +429,9 @@ class AccountPaymentRegister(models.TransientModel):
             len(bills) != 1
             or self.line_ids.move_id != bills
             or self.currency_id != bills.currency_id
-            or self.currency_id.compare_amounts(self.amount, bills.amount_residual)
+            or self.currency_id.compare_amounts(self.amount, bills.homestay_payment_amount)
         ):
-            raise UserError(_('Chỉ ghi chi cho một hóa đơn NCC, đúng tiền tệ và toàn bộ số dư phải trả.'))
+            raise UserError(_('Đề nghị chi áp dụng cho một hóa đơn NCC, đúng tiền tệ và toàn bộ số tiền được duyệt.'))
         payments = super(AccountPaymentRegister, self.with_context(_homestay_payment=_PAYMENT))._create_payments()
         if not payments:
             raise UserError(_('Odoo chưa ghi nhận được thanh toán.'))
@@ -378,7 +439,7 @@ class AccountPaymentRegister(models.TransientModel):
         bills._compute_payment_state()
         for bill in bills:
             new_stage = 'in_payment' if bill.payment_state == 'in_payment' else 'paid'
-            bill._homestay_set_payment_stage(homestay_payment_stage=new_stage, homestay_payment_amount=abs(payments.amount))
+            bill._homestay_set_payment_stage(homestay_payment_stage=new_stage)
         return payments
 
     def _reconcile_payments(self, to_process, edit_mode=False):

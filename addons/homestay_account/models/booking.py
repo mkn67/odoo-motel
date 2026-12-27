@@ -225,11 +225,7 @@ class HomestayBooking(models.Model):
             booking._compute_amounts()
             booking._sync_draft_invoice()
             if booking.currency_id.compare_amounts(booking.total_amount, 0) > 0:
-                invoice = booking._create_draft_checkout_invoice()
-                if invoice and invoice.state == 'draft':
-                    invoice.action_post()
-                if invoice and booking._receipts_to_reconcile().filtered(lambda item: not item.account_payment_id):
-                    booking.action_sync_receipts()
+                booking._create_draft_checkout_invoice()
         return result
 
     def action_create_invoice(self):

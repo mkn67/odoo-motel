@@ -681,14 +681,16 @@ class HomestayStockRequest(models.Model):
                     quantity = line.uom_id._compute_quantity(shortage, purchase_uom, rounding_method='UP')
                     date = fields.Date.context_today(req)
                     seller = line.product_id._homestay_select_supplier(req.company_id, quantity, date, purchase_uom)
-                    if not seller:
-                        raise UserError(_('Chưa có nhà cung cấp phù hợp cho %s. Hãy bổ sung bảng giá mua rồi thử lại.')
-                                        % line.product_id.display_name)
-                    price = line.product_id._homestay_supplier_price(seller, req.company_id, date, purchase_uom)
+                    if seller:
+                        vendor_id = seller.partner_id.id
+                        price = line.product_id._homestay_supplier_price(seller, req.company_id, date, purchase_uom)
+                    else:
+                        vendor_id = False
+                        price = line.product_id.uom_id._compute_price(line.product_id.standard_price, purchase_uom)
                     req_lines.append((0, 0, {
                         'product_id': line.product_id.id,
                         'qty_requested': quantity,
-                        'vendor_id': seller.partner_id.id,
+                        'vendor_id': vendor_id,
                         'estimated_unit_price': price,
                     }))
             if not req_lines:
