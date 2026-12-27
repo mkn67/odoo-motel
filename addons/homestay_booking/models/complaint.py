@@ -66,9 +66,11 @@ class HomestayComplaint(models.Model):
     )
     state = fields.Selection([
         ('new', 'Mới'), ('assigned', 'Đã phân công'), ('in_progress', 'Đang xử lý'),
+        ('acceptance', 'Chờ nghiệm thu'),
         ('resolved', 'Đã giải quyết'), ('closed', 'Đã đóng'),
     ], string='Trạng thái', required=True, default='new', tracking=True, index=True, copy=False)
     resolution = fields.Text(string='Kết quả xử lý', copy=False)
+    acceptance_note = fields.Text(string='Ý kiến nghiệm thu', copy=False)
     resolved_at = fields.Datetime(string='Giải quyết lúc', readonly=True, copy=False)
     closed_at = fields.Datetime(string='Đóng phiếu lúc', readonly=True, copy=False)
     can_manage = fields.Boolean(compute='_compute_can_manage')
@@ -203,7 +205,7 @@ class HomestayComplaint(models.Model):
                     vals['company_id'] = booking.company_id.id
                 if not vals.get('partner_id'):
                     vals['partner_id'] = booking.partner_id.id
-            if ticket_type == 'maintenance' and not vals.get('department'):
+            if ticket_type == 'maintenance' and 'department' not in incoming:
                 vals['department'] = 'maintenance'
             elif vals.get('category') in self._category_departments and not vals.get('department'):
                 vals['department'] = self._category_departments[vals['category']]
@@ -222,6 +224,11 @@ class HomestayComplaint(models.Model):
 
     def write(self, vals):
         self.check_access('write')
+        if 'acceptance_note' in vals:
+            if not self.env.user.has_group('homestay_booking.group_homestay_manager'):
+                raise AccessError(_('Chỉ Quản lý được ghi ý kiến nghiệm thu.'))
+            if self.filtered(lambda ticket: ticket.ticket_type != 'maintenance' or ticket.state != 'acceptance'):
+                raise UserError(_('Chỉ ghi ý kiến cho phiếu bảo trì chờ nghiệm thu.'))
         if {'name', 'state', 'resolved_at', 'closed_at'} & vals.keys():
             raise AccessError(_('Hãy dùng nút nghiệp vụ để cập nhật trạng thái phiếu.'))
         if 'severity' in vals and 'blocks_room' not in vals:
@@ -291,9 +298,11 @@ class HomestayComplaint(models.Model):
         self._check_processor()
         if not (self.resolution or '').strip():
             raise UserError(_('QT-06: Vui lòng ghi kết quả xử lý trước khi hoàn tất.'))
-        self._change_state('in_progress', 'resolved', resolved_at=fields.Datetime.now())
+        target = 'acceptance' if self.ticket_type == 'maintenance' else 'resolved'
+        self._change_state('in_progress', target, resolved_at=fields.Datetime.now(), acceptance_note=False)
         self.activity_feedback(['homestay_booking.activity_type_homestay_complaint'], feedback=self.resolution)
-        self._release_room_if_clear()
+        if self.ticket_type != 'maintenance':
+            self._release_room_if_clear()
         return True
 
     def action_close(self):
@@ -303,11 +312,13 @@ class HomestayComplaint(models.Model):
         if self.cost_amount > 0 and not is_manager:
             raise AccessError(_('QT-06: Chỉ Quản lý mới được phép chốt đóng phiếu có Chi phí / Bồi hoàn > 0.'))
         if self.ticket_type == 'maintenance':
-            if not (is_manager or user.has_group('homestay_booking.group_homestay_maintenance') or user.has_group('homestay_booking.group_homestay_reception')):
-                raise AccessError(_('Bạn không có quyền đóng phiếu bảo trì.'))
+            if not is_manager:
+                raise AccessError(_('Chỉ Quản lý được nghiệm thu và đóng phiếu bảo trì.'))
+            self._change_state('acceptance', 'closed', closed_at=fields.Datetime.now())
+            self.message_post(body=_('Quản lý đã nghiệm thu đạt.'))
         else:
             self._check_reception()
-        self._change_state('resolved', 'closed', closed_at=fields.Datetime.now())
+            self._change_state('resolved', 'closed', closed_at=fields.Datetime.now())
         self._release_room_if_clear()
         return True
 
@@ -315,7 +326,16 @@ class HomestayComplaint(models.Model):
         self.ensure_one()
         self._check_can_create(self.ticket_type)
         self._check_assignee()
-        self._change_state('resolved', 'assigned', resolved_at=False, resolution=False)
+        if self.ticket_type == 'maintenance':
+            if not self.env.user.has_group('homestay_booking.group_homestay_manager'):
+                raise AccessError(_('Chỉ Quản lý được trả phiếu bảo trì chưa đạt nghiệm thu.'))
+            reason = (self.acceptance_note or '').strip()
+            if not reason:
+                raise UserError(_('Cần ghi lý do chưa đạt nghiệm thu.'))
+            self._change_state('acceptance', 'assigned', resolved_at=False, resolution=False)
+            self.message_post(body=_('Nghiệm thu chưa đạt: %s') % reason)
+        else:
+            self._change_state('resolved', 'assigned', resolved_at=False, resolution=False)
         self.activity_schedule('homestay_booking.activity_type_homestay_complaint', user_id=self.assigned_user_id.id)
         self._sync_room_maintenance_state()
         return True

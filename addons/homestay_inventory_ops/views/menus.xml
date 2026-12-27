@@ -19,4 +19,11 @@
               action="action_homestay_stock_request"
               sequence="20"
               groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_minibar_exceptions" name="Chênh lệch Minibar" parent="menu_homestay_inventory_ops"
+              action="action_minibar_exceptions" sequence="30"
+              groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+    <menuitem id="menu_homestay_count_work" name="Kiểm kho nhà nghỉ" parent="homestay_inventory_ops.menu_homestay_inventory_ops" action="action_homestay_inventory_count"
+              groups="homestay_inventory_ops.group_inventory_counter,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager" sequence="30"/>
+    <menuitem id="menu_homestay_count_accounting" name="Đối chiếu kiểm kho" parent="homestay_account.menu_homestay_account_root" action="action_homestay_inventory_count_accounting"
+              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager" sequence="40"/>
 </odoo>

@@ -225,7 +225,11 @@ class HomestayBooking(models.Model):
             booking._compute_amounts()
             booking._sync_draft_invoice()
             if booking.currency_id.compare_amounts(booking.total_amount, 0) > 0:
-                booking._create_draft_checkout_invoice()
+                invoice = booking._create_draft_checkout_invoice()
+                if invoice and invoice.state == 'draft':
+                    invoice.action_post()
+                if invoice and booking._receipts_to_reconcile().filtered(lambda item: not item.account_payment_id):
+                    booking.action_sync_receipts()
         return result
 
     def action_create_invoice(self):
@@ -302,7 +306,9 @@ class HomestayBooking(models.Model):
             raise UserError(_('Khoản thu vượt số dư hóa đơn. Hãy xử lý tiền thừa trước.'))
         for receipt in pending:
             journal_type = 'cash' if receipt.method == 'cash' else 'bank'
-            journals = self.env['account.journal'].with_company(self.company_id).search([
+            statement = receipt._homestay_reference_statement_line()
+            journal_model = self.env['account.journal'].with_company(self.company_id)
+            journals = journal_model.browse(statement.journal_id.id) if statement else journal_model.search([
                 ('company_id', '=', self.company_id.id), ('type', '=', journal_type),
             ])
             if len(journals) != 1 or len(journals.inbound_payment_method_line_ids) != 1:
@@ -466,6 +472,10 @@ class HomestayPayment(models.Model):
         'account.payment', string='Thanh toán Odoo', copy=False, readonly=True,
         ondelete='restrict', index=True,
     )
+
+    def _homestay_reference_statement_line(self):
+        self.ensure_one()
+        return self.env['account.bank.statement.line']
 
     @api.model_create_multi
     def create(self, vals_list):

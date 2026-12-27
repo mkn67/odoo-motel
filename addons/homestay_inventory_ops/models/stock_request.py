@@ -8,6 +8,7 @@ from .purchase_request import _REPLENISH
 
 
 _ISSUE_LINK = object()
+_MINIBAR_ORDERPOINT = object()
 
 
 class StockPicking(models.Model):
@@ -126,6 +127,12 @@ class HomestayStockRequest(models.Model):
         default=lambda self: self.env.user,
         readonly=True,
     )
+    handover_delegate_id = fields.Many2one('res.users', string='Người nhận thay', readonly=True, copy=False, tracking=True)
+    delegate_candidate_id = fields.Many2one('res.users', string='Chỉ định người nhận thay', copy=False)
+    delegate_reason = fields.Char(string='Lý do bàn giao ca', copy=False)
+    effective_requester_id = fields.Many2one('res.users', compute='_compute_effective_requester')
+    minibar_orderpoint_id = fields.Many2one('stock.warehouse.orderpoint', readonly=True, copy=False, index=True,
+                                          ondelete='restrict', check_company=True)
     request_date = fields.Date(
         string='Ngày yêu cầu',
         required=True,
@@ -270,24 +277,7 @@ class HomestayStockRequest(models.Model):
                 ('name', 'ilike', 'minibar'),
             ], limit=1)
             return minibar
-        consumption_loc = Location.search([
-            ('usage', '=', 'inventory'),
-            ('scrap_location', '=', False),
-            ('name', 'ilike', 'tiêu hao'),
-            '|', ('company_id', '=', company.id), ('company_id', '=', False),
-        ], order='company_id asc, id asc', limit=1)
-        if not consumption_loc:
-            consumption_loc = Location.search([
-                ('usage', '=', 'inventory'),
-                ('scrap_location', '=', False),
-                '|', ('company_id', '=', company.id), ('company_id', '=', False),
-            ], order='company_id asc, id asc', limit=1)
-        if not consumption_loc:
-            consumption_loc = Location.search([
-                ('usage', 'in', ('inventory', 'production')),
-                '|', ('company_id', '=', company.id), ('company_id', '=', False),
-            ], order='company_id asc, id asc', limit=1)
-        return consumption_loc
+        return warehouse.sudo().homestay_consumption_location_id if warehouse else Location.browse()
 
     @api.model
     def default_get(self, fields_list):
@@ -340,10 +330,15 @@ class HomestayStockRequest(models.Model):
         values = []
         for incoming in vals_list:
             vals = dict(incoming)
+            if (vals.get('minibar_orderpoint_id') or self.env.context.get('default_minibar_orderpoint_id')) and (
+                self.env.context.get('_homestay_minibar_orderpoint') is not _MINIBAR_ORDERPOINT
+            ):
+                raise AccessError(_('Liên kết quy tắc Minibar được tạo qua Bổ sung tồn.'))
             if vals.get('state', 'draft') != 'draft':
                 raise ValidationError(_('Yêu cầu xuất kho mới phải ở trạng thái Nháp.'))
             vals.update(state='draft', requester_id=self.env.uid, bpmn_controlled=True, shortage_choice=False,
-                        received_by_id=False, received_at=False)
+                        received_by_id=False, received_at=False, handover_delegate_id=False,
+                        delegate_candidate_id=False, delegate_reason=False)
             if vals.get('name', 'New') == 'New':
                 vals['name'] = seq.next_by_code('homestay.stock.request') or 'New'
             values.append(vals)
@@ -352,7 +347,7 @@ class HomestayStockRequest(models.Model):
         for complaint in requests.sudo().complaint_id:
             complaint.room_id._lock_for_operations()
             complaint.invalidate_recordset(['state'])
-            if complaint.state in ('resolved', 'closed'):
+            if complaint.state in ('acceptance', 'resolved', 'closed'):
                 raise UserError(_('Cần mở lại khiếu nại trước khi lập thêm yêu cầu vật tư.'))
         return requests
 
@@ -388,7 +383,7 @@ class HomestayStockRequest(models.Model):
                 [tuple(self.ids)],
             )
             self.env.cr.execute('UPDATE homestay_stock_request SET id = id WHERE id IN %s', [tuple(self.ids)])
-            self.invalidate_recordset(['state', 'shortage_choice', 'picking_ids'])
+            self.invalidate_recordset(['state', 'shortage_choice', 'picking_ids', 'handover_delegate_id', 'received_by_id'])
 
     def _start_change(self):
         self.check_access('write')
@@ -397,16 +392,18 @@ class HomestayStockRequest(models.Model):
     def write(self, vals):
         self._start_change()
         if {'state', 'requester_id', 'name', 'bpmn_controlled', 'shortage_choice', 'received_by_id', 'received_at',
-            'complaint_id', 'housekeeping_id', 'booking_id',
+            'complaint_id', 'housekeeping_id', 'booking_id', 'handover_delegate_id', 'minibar_orderpoint_id',
             'picking_ids', 'purchase_request_ids'} & vals.keys():
             raise AccessError(_('Hãy dùng nút nghiệp vụ để thay đổi yêu cầu xuất kho.'))
+        if {'delegate_candidate_id', 'delegate_reason'} & vals.keys():
+            self._check_handover_manager()
         if 'review_reason' in vals:
             self._check_warehouse_or_manager()
             if any(req.state != 'warehouse_review' for req in self):
                 raise UserError(_('Chỉ ghi phản hồi cho phiếu đang chờ thủ kho.'))
         if self.filtered(lambda req: req.state == 'correction' and req.requester_id != self.env.user):
             raise AccessError(_('Chỉ người lập phiếu được sửa yêu cầu bị trả lại.'))
-        if (set(vals) - {'cancel_reason', 'review_reason'}) and any(
+        if (set(vals) - {'cancel_reason', 'review_reason', 'delegate_candidate_id', 'delegate_reason'}) and any(
             req.state not in ('draft', 'correction') for req in self
         ):
             raise UserError(_('Chỉ sửa nội dung yêu cầu xuất kho khi phiếu còn nháp.'))
@@ -519,13 +516,47 @@ class HomestayStockRequest(models.Model):
                              partner_ids=req.requester_id.partner_id.ids)
         return True
 
+    @api.depends('requester_id', 'handover_delegate_id')
+    def _compute_effective_requester(self):
+        for req in self:
+            req.effective_requester_id = req.handover_delegate_id or req.requester_id
+
+    def _check_handover_manager(self):
+        if not self.env.user.has_group('homestay_booking.group_homestay_manager'):
+            raise AccessError(_('Chỉ Quản lý được chỉ định người nhận thay.'))
+
+    def action_delegate_handover(self):
+        self.ensure_one()
+        self._check_handover_manager()
+        self._start_change()
+        if self.state in ('draft', 'done', 'partial_done', 'cancelled') or self.received_by_id or self.sudo().picking_ids.filtered(
+            lambda picking: picking.state != 'cancel' and picking.homestay_recipient_id
+        ):
+            raise UserError(_('Chỉ chuyển giao yêu cầu đã gửi và chưa xác nhận thực nhận.'))
+        groups = {'housekeeping': 'housekeeping', 'reception': 'reception', 'maintenance': 'maintenance'}
+        role = groups.get(self.department)
+        user = self.delegate_candidate_id.sudo()
+        reason = (self.delegate_reason or '').strip()
+        if not reason or not role or not user.active or self.company_id not in user.company_ids or not user.has_group(
+            'homestay_booking.group_homestay_' + role
+        ) or user.has_group('homestay_booking.group_homestay_manager') or user.has_group(
+            'homestay_booking.group_homestay_warehouse_keeper'
+        ):
+            raise UserError(_('Cần lý do và người nhận thuộc bộ phận yêu cầu, đúng công ty, có tài khoản đang hoạt động.'))
+        super(HomestayStockRequest, self).write({
+            'handover_delegate_id': user.id, 'delegate_candidate_id': False, 'delegate_reason': False,
+        })
+        self.message_post(body=_('Chuyển quyền thực nhận cho %(receiver)s. Lý do: %(reason)s.',
+                                 receiver=user.display_name, reason=reason))
+        return True
+
     def _check_requester(self):
-        if self.filtered(lambda req: req.requester_id != self.env.user):
-            raise AccessError(_('Chỉ người yêu cầu được chọn phương án hoặc xác nhận hàng đã nhận.'))
+        if self.filtered(lambda req: req.effective_requester_id != self.env.user):
+            raise AccessError(_('Chỉ người được chỉ định nhận hàng được chọn phương án hoặc xác nhận thực nhận.'))
 
     def action_choose_partial(self):
-        self._check_requester()
         self._start_change()
+        self._check_requester()
         for req in self:
             if req.state != 'shortage' or not req.has_issuable_qty or req.shortage_choice:
                 raise UserError(_('Chỉ chọn xuất một phần khi có hàng khả dụng và chưa chọn phương án.'))
@@ -533,8 +564,8 @@ class HomestayStockRequest(models.Model):
         return True
 
     def action_choose_wait(self):
-        self._check_requester()
         self._start_change()
+        self._check_requester()
         for req in self:
             if req.state != 'shortage' or req.shortage_choice:
                 raise UserError(_('Chỉ chọn chờ nhập khi có thông báo thiếu hàng và chưa chọn phương án.'))
@@ -545,6 +576,12 @@ class HomestayStockRequest(models.Model):
         self.ensure_one()
         if not line_qty_pairs:
             raise UserError(_('Không có hàng hóa khả dụng để tạo phiếu xuất kho.'))
+        if self.issue_type == 'consumption':
+            location = self._find_dest_location(self.warehouse_id, self.issue_type, self.company_id)
+            if not location or location != self.dest_location_id or not location.active or (
+                location.company_id != self.company_id or location.usage != 'inventory' or location.scrap_location
+            ):
+                raise UserError(_('Chọn vị trí Tiêu hao đã cấu hình của kho trên yêu cầu trước khi tạo phiếu xuất.'))
         if self.source_location_id == self.dest_location_id:
             raise UserError(_('Vị trí xuất và vị trí nhận không được trùng nhau. Hãy tạo vị trí Minibar hoặc chọn vị trí đích khác.'))
         if not self.source_location_id.parent_path.startswith(self.warehouse_id.lot_stock_id.parent_path):
@@ -640,16 +677,18 @@ class HomestayStockRequest(models.Model):
             for line in req.line_ids:
                 shortage = line.qty_shortage
                 if shortage > 0:
-                    seller = line.product_id.seller_ids[:1]
                     purchase_uom = line.product_id.uom_po_id
                     quantity = line.uom_id._compute_quantity(shortage, purchase_uom, rounding_method='UP')
-                    price = line.uom_id._compute_price(line.product_id.with_company(req.company_id).standard_price, purchase_uom)
-                    if seller:
-                        price = seller.currency_id._convert(seller.price, req.company_id.currency_id, req.company_id)
+                    date = fields.Date.context_today(req)
+                    seller = line.product_id._homestay_select_supplier(req.company_id, quantity, date, purchase_uom)
+                    if not seller:
+                        raise UserError(_('Chưa có nhà cung cấp phù hợp cho %s. Hãy bổ sung bảng giá mua rồi thử lại.')
+                                        % line.product_id.display_name)
+                    price = line.product_id._homestay_supplier_price(seller, req.company_id, date, purchase_uom)
                     req_lines.append((0, 0, {
                         'product_id': line.product_id.id,
                         'qty_requested': quantity,
-                        'vendor_id': seller.partner_id.id if seller else False,
+                        'vendor_id': seller.partner_id.id,
                         'estimated_unit_price': price,
                     }))
             if not req_lines:
@@ -697,22 +736,22 @@ class HomestayStockRequest(models.Model):
             super(HomestayStockRequest, req).write(vals)
         return True
 
-    @api.depends('picking_ids.homestay_prepared', 'picking_ids.homestay_recipient_id', 'picking_ids.state')
+    @api.depends('effective_requester_id', 'picking_ids.homestay_prepared', 'picking_ids.homestay_recipient_id', 'picking_ids.state')
     @api.depends_context('uid')
     def _compute_handover(self):
         for req in self:
             pickings = req.sudo().picking_ids.filtered(
                 lambda p: p.state not in ('done', 'cancel') and p.homestay_prepared
             )
-            req.can_receive = req.requester_id == self.env.user and bool(pickings.filtered(lambda p: not p.homestay_recipient_id))
+            req.can_receive = req.effective_requester_id == self.env.user and bool(pickings.filtered(lambda p: not p.homestay_recipient_id))
             req.handover_details = '\n'.join(
                 '%s · %s: %g %s' % (picking.name, move.product_id.display_name, move.quantity, move.product_uom.name)
                 for picking in pickings for move in picking.move_ids if move.quantity > 0
             )
 
     def action_confirm_handover(self):
-        self._check_requester()
         self._start_change()
+        self._check_requester()
         for req in self:
             pickings = req.sudo().picking_ids.filtered(
                 lambda p: p.state not in ('done', 'cancel') and p.homestay_prepared and not p.homestay_recipient_id

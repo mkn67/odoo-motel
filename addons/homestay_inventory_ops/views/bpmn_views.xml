@@ -118,29 +118,17 @@
                 <field name="homestay_can_register" invisible="1"/>
                 <button name="action_homestay_match_bill" type="object" string="Đối chiếu ba chứng từ"
                         class="btn-secondary"
-                        invisible="move_type != 'in_invoice' or state == 'cancel' or homestay_payment_stage in ('requested', 'approved', 'in_payment', 'paid')"
+                        invisible="move_type != 'in_invoice' or state == 'cancel' or homestay_payment_stage in ('in_payment', 'paid')"
                         groups="homestay_booking.group_homestay_accountant"/>
-                <button name="action_homestay_request_payment" type="object" string="Lập đề nghị chi"
-                        class="btn-primary"
-                        invisible="move_type != 'in_invoice' or state != 'posted' or homestay_payment_stage not in ('matched', 'rejected')"
-                        groups="homestay_booking.group_homestay_accountant"/>
-                <button name="action_homestay_approve_payment" type="object" string="Duyệt đề nghị chi"
-                        class="btn-primary"
-                        invisible="move_type != 'in_invoice' or homestay_payment_stage != 'requested'"
-                        groups="homestay_booking.group_homestay_manager"/>
-                <button name="action_homestay_reject_payment" type="object" string="Từ chối đề nghị chi"
-                        class="btn-secondary"
-                        invisible="move_type != 'in_invoice' or homestay_payment_stage != 'requested'"
-                        groups="homestay_booking.group_homestay_manager"/>
                 <button name="action_homestay_reopen_matching" type="object" string="Mở lại đối chiếu"
                         invisible="move_type != 'in_invoice' or not homestay_payment_stage or homestay_payment_stage in ('in_payment', 'paid')"
                         groups="homestay_booking.group_homestay_accountant"/>
             </xpath>
             <xpath expr="//button[@id='account_invoice_payment_btn']" position="attributes">
-                <attribute name="invisible" add="(move_type == 'in_invoice' and (homestay_payment_stage != 'approved' or not homestay_can_register))" separator=" or "/>
+                <attribute name="invisible" add="(move_type == 'in_invoice' and (homestay_payment_stage not in ('matched', 'approved') or not homestay_can_register))" separator=" or "/>
             </xpath>
             <xpath expr="//button[@id='account_invoice_payment_secondary_btn']" position="attributes">
-                <attribute name="invisible" add="(move_type == 'in_invoice' and (homestay_payment_stage != 'approved' or not homestay_can_register))" separator=" or "/>
+                <attribute name="invisible" add="(move_type == 'in_invoice' and (homestay_payment_stage not in ('matched', 'approved') or not homestay_can_register))" separator=" or "/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Đối chiếu 3 chiều &amp; Duyệt chi" invisible="move_type != 'in_invoice'">

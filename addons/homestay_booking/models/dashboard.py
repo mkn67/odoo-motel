@@ -194,7 +194,7 @@ class HomestayDashboard(models.TransientModel):
 
     def action_view_bill(self):
         self.env['account.move'].check_access('read')
-        return self._open_queue('bill', 'Hóa đơn NCC chờ duyệt chi', 'account.move')
+        return self._open_queue('bill', 'Hóa đơn NCC chưa thanh toán', 'account.move')
 
     def action_view_ticket(self):
         return self._open_queue('ticket', 'Khiếu nại đang mở', 'homestay.complaint')

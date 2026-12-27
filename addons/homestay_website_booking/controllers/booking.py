@@ -200,7 +200,7 @@ class WebsiteBooking(http.Controller):
                 'website_request': True,
                 'website_payment_choice': payment_choice,
             })
-            booking.website_deposit_amount = booking.currency_id.round(booking.room_amount)
+            booking._transition({'website_deposit_amount': booking.currency_id.round(booking.room_amount)})
             group = request.env.ref('homestay_booking.group_homestay_reception')
             receptionists = group.sudo().users.filtered(
                 lambda user: user.active and company in user.company_ids
@@ -249,35 +249,13 @@ class WebsiteBooking(http.Controller):
 
     @http.route('/dat-phong/da-chuyen', type='http', auth='user', website=True, methods=['POST'], csrf=True)
     def report_transfer(self, booking_id=None, **kwargs):
-        booking = request.env['homestay.booking'].sudo().browse(int(booking_id or 0)).exists()
-        if (
-            not booking
-            or booking.partner_id != request.env.user.partner_id
-            or not booking.website_request
-        ):
+        if not str(booking_id or '').isdigit():
             return request.redirect('/dat-phong/cua-toi')
-        if booking.state not in ('pending', 'draft', 'confirmed'):
+        booking = request.env['homestay.booking'].sudo().browse(int(booking_id)).exists()
+        if (not booking or booking.partner_id != request.env.user.partner_id
+                or not booking.website_request or booking.company_id != request.website.company_id
+                or not booking._website_demo_confirm_transfer()):
             return request.redirect('/dat-phong/cua-toi')
-        amount = booking.website_deposit_amount
-        if amount <= 0:
-            amount = booking.currency_id.round(booking.total_amount)
-        registration_key = 'portal-full:%s' % booking.id
-        if not request.env['homestay.payment'].sudo().search_count([('registration_key', '=', registration_key)], limit=1):
-            request.env['homestay.payment'].sudo().create({
-                'booking_id': booking.id,
-                'payment_type': 'payment',
-                'amount': amount,
-                'method': 'bank',
-                'note': 'Khách xác nhận đã thanh toán 100% qua Portal.',
-                'receipt_reference': 'PORTAL-%s' % booking.name,
-                'registration_key': registration_key,
-            })
-        booking.sudo().write({
-            'checkin_token': booking.checkin_token or secrets.token_urlsafe(32),
-        })
-        booking.sudo()._transition({'state': 'ready_checkin'})
-        if booking.room_id.state == 'available':
-            booking.room_id.sudo()._set_operational_state('reserved')
         request.session['homestay_last_booking_id'] = booking.id
         return request.redirect('/dat-phong/hoan-tat')
 

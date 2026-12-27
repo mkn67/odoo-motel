@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_warehouse_homestay_policy" model="ir.ui.view">
+        <field name="name">stock.warehouse.homestay.policy</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Kiểm soát kho nhà nghỉ">
+                    <field name="homestay_consumption_location_id"/>
+                    <field name="homestay_supplier_inspection"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

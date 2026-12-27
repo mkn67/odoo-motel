@@ -10,6 +10,23 @@ _REPLENISH = object()
 _REORDER = object()
 
 
+class ProductProduct(models.Model):
+    _inherit = 'product.product'
+
+    def _homestay_select_supplier(self, company, quantity, date, uom, preferred=None):
+        self.ensure_one()
+        product = self.with_company(company)
+        sellers = product._get_filtered_sellers(quantity=quantity, date=date, uom_id=uom).filtered(
+            lambda seller: seller.partner_id.active
+            and (not seller.partner_id.company_id or seller.partner_id.company_id == company)
+        )
+        return preferred if preferred and preferred in sellers else sellers[:1]
+
+    def _homestay_supplier_price(self, seller, company, date, uom):
+        price = seller.product_uom._compute_price(seller.price, uom)
+        return seller.currency_id._convert(price, company.currency_id, company, date)
+
+
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
@@ -367,7 +384,13 @@ class HomestayPurchaseRequest(models.Model):
                 qty = line.qty_approved
                 if qty <= 0:
                     continue
-                vendor = line.vendor_id or line.product_id.seller_ids[:1].partner_id
+                vendor = line.vendor_id
+                if vendor and (not vendor.active or (vendor.company_id and vendor.company_id != req.company_id)):
+                    raise UserError(_('Nhà cung cấp của %s không hợp lệ trong công ty của phiếu.') % line.product_id.display_name)
+                if not vendor:
+                    vendor = line.product_id._homestay_select_supplier(
+                        req.company_id, qty, req.needed_date, line.uom_id,
+                    ).partner_id
                 if not vendor:
                     raise UserError(
                         _('Sản phẩm "%s" chưa có nhà cung cấp. Hãy chọn Nhà cung cấp trên dòng yêu cầu.')
@@ -520,11 +543,13 @@ class HomestayPurchaseRequestLine(models.Model):
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id:
-            seller = self.product_id.seller_ids[:1]
+            company = self.company_id or self.env.company
+            date = self.request_id.needed_date or fields.Date.context_today(self)
+            uom = self.uom_id or self.product_id.uom_po_id
+            seller = self.product_id._homestay_select_supplier(company, self.qty_requested, date, uom)
             if seller:
                 self.vendor_id = seller.partner_id
-                company = self.company_id or self.env.company
-                self.estimated_unit_price = seller.currency_id._convert(seller.price, company.currency_id, company)
+                self.estimated_unit_price = self.product_id._homestay_supplier_price(seller, company, date, uom)
             else:
                 self.estimated_unit_price = self.product_id.uom_id._compute_price(self.product_id.standard_price, self.uom_id)
 
@@ -548,6 +573,9 @@ class HomestayPurchaseRequestLine(models.Model):
                 requests._check_manager()
             else:
                 requests._check_warehouse_or_manager()
+            if set(vals) <= {'vendor_id'} and all(req.state in ('to_approve', 'approved') for req in requests):
+                requests._check_manager()
+                return super().write(vals)
             if set(vals) - {'qty_approved', 'max_qty', 'vendor_id', 'estimated_unit_price', 'note'} or any(
                 req.state not in ('warehouse_check', 'to_approve') for req in requests
             ):

@@ -1,6 +1,6 @@
 {
     'name': 'Quản Lý Nhà Nghỉ',
-    'version': '18.0.1.6.0',
+    'version': '18.0.1.7.0',
     'category': 'Hospitality',
     'summary': 'Quản lý phòng, phiếu thuê và lưu trú nhà nghỉ',
     'author': 'ERP Project',

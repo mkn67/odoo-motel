@@ -1,6 +1,6 @@
 {
     'name': 'Vận hành Kho & Mua hàng Nhà nghỉ',
-    'version': '18.0.1.5.0',
+    'version': '18.0.1.6.0',
     'category': 'Inventory',
     'summary': 'Yêu cầu mua hàng, xuất kho theo định mức (3 nhánh) và tích hợp Minibar',
     'author': 'ERP Project',
@@ -17,6 +17,8 @@
         'reports/inspection_reports.xml',
         'views/bpmn_views.xml',
         'views/count_views.xml',
+        'views/warehouse_views.xml',
+        'views/minibar_exception_views.xml',
         'views/menus.xml',
     ],
     'installable': True,

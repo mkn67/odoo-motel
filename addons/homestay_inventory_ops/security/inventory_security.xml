@@ -4,13 +4,13 @@
         <field name="name">Kế toán tra phiếu nhập thuộc quy trình mua</field>
         <field name="model_id" ref="stock.model_stock_picking"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
-        <field name="domain_force">[('location_id.usage', '=', 'supplier'), ('move_ids.purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+        <field name="domain_force">[('location_id.usage', '=', 'supplier'), '|', ('move_ids.purchase_line_id.order_id.homestay_controlled', '=', True), '&amp;', ('picking_type_id.warehouse_id.homestay_supplier_inspection', '=', True), ('move_ids.purchase_line_id', '!=', False)]</field>
     </record>
     <record id="rule_accountant_receipt_move" model="ir.rule">
         <field name="name">Kế toán tra chi tiết phiếu nhập thuộc quy trình mua</field>
         <field name="model_id" ref="stock.model_stock_move"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_accountant'))]"/>
-        <field name="domain_force">[('picking_id.location_id.usage', '=', 'supplier'), ('purchase_line_id.order_id.homestay_controlled', '=', True)]</field>
+        <field name="domain_force">[('picking_id.location_id.usage', '=', 'supplier'), ('purchase_line_id', '!=', False), '|', ('purchase_line_id.order_id.homestay_controlled', '=', True), ('picking_id.picking_type_id.warehouse_id.homestay_supplier_inspection', '=', True)]</field>
     </record>
     <record id="rule_stock_user_receipts" model="ir.rule">
         <field name="name">Quyền phiếu kho của người dùng Kho</field>
@@ -48,13 +48,13 @@
         <field name="name">Kỹ thuật chỉ xử lý yêu cầu thuộc việc được giao</field>
         <field name="model_id" ref="model_homestay_stock_request"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_maintenance'))]"/>
-        <field name="domain_force">[('requester_id', '=', user.id), ('complaint_id.assigned_user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('handover_delegate_id', '=', user.id), '&amp;', ('requester_id', '=', user.id), ('complaint_id.assigned_user_id', '=', user.id)]</field>
     </record>
     <record id="rule_homestay_stock_request_line_maintenance" model="ir.rule">
         <field name="name">Kỹ thuật chỉ xem dòng vật tư của việc được giao</field>
         <field name="model_id" ref="model_homestay_stock_request_line"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_maintenance'))]"/>
-        <field name="domain_force">[('request_id.requester_id', '=', user.id), ('request_id.complaint_id.assigned_user_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('request_id.handover_delegate_id', '=', user.id), '&amp;', ('request_id.requester_id', '=', user.id), ('request_id.complaint_id.assigned_user_id', '=', user.id)]</field>
     </record>
     <record id="rule_homestay_stock_request_staff" model="ir.rule">
         <field name="name">Thủ kho và Quản lý theo dõi toàn bộ yêu cầu xuất trong công ty</field>
@@ -72,13 +72,13 @@
         <field name="name">Lễ tân và Buồng phòng chỉ xem yêu cầu xuất của chính mình</field>
         <field name="model_id" ref="model_homestay_stock_request"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_reception')), (4, ref('homestay_booking.group_homestay_housekeeping'))]"/>
-        <field name="domain_force">[('requester_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('requester_id', '=', user.id), ('handover_delegate_id', '=', user.id)]</field>
     </record>
     <record id="rule_homestay_stock_request_line_requester" model="ir.rule">
         <field name="name">Lễ tân và Buồng phòng chỉ xem dòng vật tư của yêu cầu mình lập</field>
         <field name="model_id" ref="model_homestay_stock_request_line"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_reception')), (4, ref('homestay_booking.group_homestay_housekeeping'))]"/>
-        <field name="domain_force">[('request_id.requester_id', '=', user.id)]</field>
+        <field name="domain_force">['|', ('request_id.requester_id', '=', user.id), ('request_id.handover_delegate_id', '=', user.id)]</field>
     </record>
     <record id="rule_purchase_request_requester" model="ir.rule">
         <field name="name">Lễ tân và Buồng phòng chỉ xem yêu cầu mua của chính mình</field>
@@ -103,5 +103,10 @@
         <field name="model_id" ref="model_homestay_purchase_request_line"/>
         <field name="groups" eval="[(4, ref('homestay_booking.group_homestay_warehouse_keeper')), (4, ref('homestay_booking.group_homestay_manager')), (4, ref('homestay_booking.group_homestay_accountant'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
+    </record>
+    <record id="rule_minibar_exception_company" model="ir.rule">
+        <field name="name">Chênh lệch Minibar theo công ty</field>
+        <field name="model_id" ref="model_homestay_minibar_exception"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
     </record>
 </odoo>

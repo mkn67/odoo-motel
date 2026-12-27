@@ -31,12 +31,19 @@ class StockPicking(models.Model):
     homestay_inspection_summary = fields.Text(string='Chi tiết biên bản đã lập', compute='_compute_homestay_inspection_summary')
     homestay_transfer_snapshot = fields.Json(readonly=True, copy=False)
 
-    @api.depends('move_ids.purchase_line_id.order_id.homestay_controlled', 'location_id.usage')
+    @api.depends('move_ids.purchase_line_id.order_id.homestay_controlled', 'location_id.usage',
+                 'picking_type_id.warehouse_id.homestay_supplier_inspection', 'state', 'homestay_inspection_result')
     def _compute_homestay_inspection_required(self):
         for picking in self:
             picking.homestay_inspection_required = (
                 picking.location_id.usage == 'supplier'
-                and any(picking.sudo().move_ids.purchase_line_id.order_id.mapped('homestay_controlled'))
+                and (
+                    any(picking.sudo().move_ids.purchase_line_id.order_id.mapped('homestay_controlled'))
+                    or picking.homestay_inspection_result
+                    or (picking.state not in ('done', 'cancel')
+                        and picking.picking_type_id.code == 'incoming'
+                        and picking.picking_type_id.warehouse_id.sudo().homestay_supplier_inspection)
+                )
             )
 
     def _homestay_check_keeper(self):

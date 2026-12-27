@@ -26,14 +26,17 @@
                     <button name="action_return_for_correction" type="object" string="Trả để chỉnh sửa" invisible="state != 'warehouse_review'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_check_availability" type="object" string="Kiểm tra định mức và tồn khả dụng" class="btn-secondary" invisible="state not in ('warehouse_review', 'checked', 'shortage', 'waiting_stock')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_issue_full" type="object" string="Tạo phiếu xuất kho" class="btn-primary" invisible="state != 'checked'" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
-                    <button name="action_choose_partial" type="object" string="Xuất một phần" invisible="not bpmn_controlled or state != 'shortage' or not has_issuable_qty or shortage_choice or requester_id != uid"/>
-                    <button name="action_choose_wait" type="object" string="Chờ nhập hàng" invisible="not bpmn_controlled or state != 'shortage' or shortage_choice or requester_id != uid"/>
+                    <button name="action_choose_partial" type="object" string="Xuất một phần" invisible="not bpmn_controlled or state != 'shortage' or not has_issuable_qty or shortage_choice or effective_requester_id != uid"/>
+                    <button name="action_choose_wait" type="object" string="Chờ nhập hàng" invisible="not bpmn_controlled or state != 'shortage' or shortage_choice or effective_requester_id != uid"/>
                     <button name="action_issue_partial" type="object" string="Tạo phiếu xuất một phần" class="btn-primary"
                             invisible="(bpmn_controlled and state != 'partial') or (not bpmn_controlled and state != 'shortage')" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_wait_purchase" type="object" string="Lập yêu cầu mua bù thiếu"
                             invisible="(bpmn_controlled and state != 'waiting_stock') or (not bpmn_controlled and state not in ('shortage', 'partial', 'waiting_stock'))" groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
                     <button name="action_confirm_handover" type="object" string="Xác nhận hàng thực nhận" class="btn-primary" invisible="not can_receive"/>
                     <button name="action_cancel" type="object" string="Hủy yêu cầu" class="btn-secondary" invisible="state in ('done', 'partial_done', 'cancelled')"/>
+                    <button name="action_delegate_handover" type="object" string="Chuyển ca nhận hàng"
+                            invisible="state in ('draft', 'done', 'partial_done', 'cancelled') or received_by_id"
+                            groups="homestay_booking.group_homestay_manager"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,warehouse_review,checked,waiting_transfer,done"/>
                 </header>
                 <sheet>
@@ -55,6 +58,12 @@
                     <group>
                         <group>
                             <field name="requester_id"/>
+                            <field name="effective_requester_id" invisible="1"/>
+                            <field name="handover_delegate_id" invisible="not handover_delegate_id"/>
+                            <field name="delegate_candidate_id" groups="homestay_booking.group_homestay_manager"
+                                   invisible="state in ('draft', 'done', 'partial_done', 'cancelled') or received_by_id"/>
+                            <field name="delegate_reason" groups="homestay_booking.group_homestay_manager"
+                                   invisible="not delegate_candidate_id"/>
                             <field name="department" readonly="state not in ('draft', 'correction')"/>
                             <field name="issue_type" readonly="state not in ('draft', 'correction')"/>
                             <field name="room_id" readonly="state not in ('draft', 'correction') or complaint_id or housekeeping_id or booking_id"/>

@@ -209,7 +209,18 @@ class AccountPayment(models.Model):
             }
             if statement:
                 st_line_vals['statement_id'] = statement.id
-            st_line = StatementLine.with_company(payment.company_id).create(st_line_vals)
+            receipt = self.env['homestay.payment'].sudo().search([('account_payment_id', '=', payment.id)], limit=1)
+            previous_line = receipt._homestay_reference_statement_line() if receipt else StatementLine
+            if previous_line:
+                st_line = StatementLine.browse(previous_line.id)
+                st_line.check_access('write')
+                if (st_line.is_reconciled or st_line.journal_id != journal or st_line.move_id.state != 'posted'
+                        or st_line.currency_id != payment.currency_id
+                        or payment.currency_id.compare_amounts(st_line.amount, signed_amount)):
+                    raise UserError(_('Dòng sao kê đã xác minh không còn khớp khoản thanh toán.'))
+                ref_text = st_line.payment_ref
+            else:
+                st_line = StatementLine.with_company(payment.company_id).create(st_line_vals)
             st_move = st_line.move_id.with_context(skip_account_move_synchronization=True)
             suspense_line = st_move.line_ids.filtered(lambda l: l.account_id == journal.suspense_account_id)
             if len(suspense_line) != 1:

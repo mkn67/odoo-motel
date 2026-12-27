@@ -62,20 +62,20 @@
                     </group>
                     <notebook>
                         <page string="Hàng hóa / Vật tư cần mua">
-                            <field name="line_ids" readonly="state in ('approved', 'po_created', 'rejected', 'cancelled')">
+                            <field name="line_ids" readonly="state in ('po_created', 'rejected', 'cancelled')">
                                 <list editable="bottom">
                                     <field name="currency_id" column_invisible="True"/>
                                     <field name="company_id" column_invisible="True"/>
                                     <field name="product_id" readonly="parent.state not in ('draft', 'correction')"/>
-                                    <field name="uom_id"/>
+                                    <field name="uom_id" readonly="parent.state == 'approved'"/>
                                     <field name="qty_available"/>
                                     <field name="qty_requested" readonly="parent.state not in ('draft', 'correction')"/>
-                                    <field name="max_qty" groups="homestay_booking.group_homestay_manager"/>
-                                    <field name="qty_approved" groups="homestay_booking.group_homestay_manager"/>
+                                    <field name="max_qty" groups="homestay_booking.group_homestay_manager" readonly="parent.state == 'approved'"/>
+                                    <field name="qty_approved" groups="homestay_booking.group_homestay_manager" readonly="parent.state == 'approved'"/>
                                     <field name="vendor_id"/>
-                                    <field name="estimated_unit_price"/>
+                                    <field name="estimated_unit_price" readonly="parent.state == 'approved'"/>
                                     <field name="estimated_subtotal"/>
-                                    <field name="note"/>
+                                    <field name="note" readonly="parent.state == 'approved'"/>
                                 </list>
                             </field>
                         </page>

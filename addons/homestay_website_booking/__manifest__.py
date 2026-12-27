@@ -1,11 +1,12 @@
 {
     'name': 'Đặt phòng trực tuyến',
-    'version': '18.0.1.4.0',
+    'version': '18.0.1.5.0',
     'category': 'Website',
     'summary': 'Mini app đặt phòng trực tuyến phong cách boutique cho khách hàng',
     'license': 'LGPL-3',
     'depends': ['website', 'auth_signup', 'homestay_booking', 'homestay_account'],
     'data': [
+        'security/ir.model.access.csv',
         'views/booking_views.xml',
         'views/settings_views.xml',
         'views/signup_views.xml',

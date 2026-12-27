@@ -305,7 +305,8 @@ class HomestayRoom(models.Model):
 
     def _has_blocking_complaint(self):
         return bool(self.env['homestay.complaint'].sudo().search_count([
-            ('room_id', 'in', self.ids), ('blocks_room', '=', True), ('state', 'not in', ('resolved', 'closed')),
+            ('room_id', 'in', self.ids), ('state', 'not in', ('resolved', 'closed')),
+            '|', ('blocks_room', '=', True), '&', ('ticket_type', '=', 'maintenance'), ('severity', '=', 'high'),
         ], limit=1))
 
     def action_view_complaints(self):

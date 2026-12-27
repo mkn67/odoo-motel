@@ -318,7 +318,7 @@
                                 <td t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/>
                                 <td t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/>
                                 <td>
-                                    <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="state_labels.get(booking.state, booking.state)"/>
+                                    <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="'Mô phỏng – không phải thanh toán' if booking.website_demo_payment else state_labels.get(booking.state, booking.state)"/>
                                 </td>
                                 <td class="text-end"><span t-field="booking.total_amount"/></td>
                                 <td class="text-end"><span t-field="booking.amount_paid"/></td>
@@ -577,7 +577,7 @@
                                         <label class="form-label fw-semibold" for="hpModalGuestPhone">Số điện thoại liên hệ</label>
                                         <input id="hpModalGuestPhone" class="form-control" type="tel" name="guest_phone" maxlength="30" required="required" autocomplete="tel" placeholder="Ví dụ: 0912 345 678" t-att-value="guest_phone_default"/>
                                     </div>
-                                    <p style="font-size:12.5px;color:#556670">Thanh toán 100% qua VietQR ở bước tiếp theo để nhận Hóa đơn &amp; mã QR Check-in. Xuất trình CCCD khi nhận phòng.</p>
+                                    <p style="font-size:12.5px;color:#556670">Bước tiếp theo hiển thị QR mô phỏng; nút xác nhận chỉ dùng minh họa và không có thanh toán thật. Xuất trình CCCD khi nhận phòng.</p>
                                     <button class="btn btn-primary btn-lg w-100" type="submit">Gửi yêu cầu đặt phòng</button>
                                 </form>
                             </div>
@@ -773,7 +773,7 @@
                                     </div>
 
                                     <button class="btn btn-primary btn-lg w-100" type="submit">Xác nhận gửi yêu cầu đặt phòng</button>
-                                    <p class="text-center small mt-2 mb-0" style="color:#556670">Thanh toán 100% qua VietQR ở bước tiếp theo để nhận Hóa đơn và mã QR Check-in. Vui lòng mang CCCD/Hộ chiếu khi nhận phòng.</p>
+                                    <p class="text-center small mt-2 mb-0" style="color:#556670">Bước tiếp theo hiển thị QR mô phỏng; không chuyển tiền thật. Vui lòng mang CCCD/Hộ chiếu khi nhận phòng.</p>
                                 </form>
                             </t>
                         </div>
@@ -817,11 +817,14 @@
                                 <span>Sẵn sàng Check-in</span>
                             </li>
                         </ol>
-                        <div t-if="show_payment" class="hp-notice">Vui lòng thanh toán 100% tiền phòng theo mã VietQR bên dưới. Sau khi xác nhận thanh toán, hệ thống sẽ phát hành Hóa đơn và mã QR Check-in.</div>
+                        <div t-if="show_payment" class="alert alert-warning rounded-3">
+                            <strong>Chế độ mô phỏng:</strong> QR và tài khoản bên dưới chỉ dùng để minh họa, không chuyển tiền thật.
+                            Bấm nút xác nhận sẽ đưa phiếu sang Chờ Check-in nhưng không ghi nhận tiền thu.
+                        </div>
 
                         <div class="hp-code-box">
                             <div>
-                                <div style="font-size:12px;font-weight:700;color:#556670;text-transform:uppercase;letter-spacing:.06em">Mã yêu cầu &amp; Nội dung chuyển khoản</div>
+                                <div style="font-size:12px;font-weight:700;color:#556670;text-transform:uppercase;letter-spacing:.06em">Nội dung chuyển khoản (demo)</div>
                                 <div class="hp-code-value" t-field="booking.name"/>
                             </div>
                             <button type="button" class="hp-copy-btn" t-att-data-hp-copy="booking.name">Sao chép mã</button>
@@ -850,47 +853,55 @@
                             </div>
                         </div>
 
-                        <div class="hp-policy-card mb-4" t-if="bank_details and show_payment">
-                            <h3>Thông tin chuyển khoản</h3>
-                            <p class="mb-0" style="white-space:pre-line;color:#142229;font-size:14.5px" t-esc="bank_details"/>
-                        </div>
-                        <t t-set="vietqr_url" t-value="booking.get_vietqr_url(booking.website_deposit_amount)"/>
-                        <div class="hp-policy-card mb-4" t-if="vietqr_url and show_payment">
-                            <h3>Quét mã VietQR thanh toán 100% để nhận Hóa đơn &amp; QR Check-in</h3>
+                        <t t-set="demo_qr_url" t-value="booking.get_demo_qr_url(booking.website_deposit_amount)"/>
+                        <div class="hp-policy-card mb-4" t-if="demo_qr_url and show_payment">
+                            <h3>Mã QR chuyển khoản demo</h3>
                             <div class="d-flex align-items-center gap-3 flex-wrap">
                                 <div class="motel-qr-shell">
                                     <div class="motel-qr-plate">
-                                        <img t-att-src="vietqr_url" alt="VietQR thanh toán tiền phòng" class="motel-qr-img motel-qr-img-compact" loading="lazy"/>
+                                        <img t-att-src="demo_qr_url" alt="Mã QR mô phỏng thanh toán" class="motel-qr-img motel-qr-img-compact" loading="lazy"/>
                                     </div>
                                 </div>
                                 <p class="mb-0" style="color:#556670;font-size:13.5px;line-height:1.7;flex:1 1 220px">
-                                    Mã QR đã điền sẵn ngân hàng, số tài khoản, số tiền và mã phiếu <strong t-esc="booking.name"/>. Mở app ngân hàng và quét để thanh toán.
+                                    <t t-set="demo_transfer" t-value="booking.get_demo_transfer_details()"/>
+                                    Ngân hàng: <strong t-esc="demo_transfer['bank_name']"/> (demo)<br/>
+                                    Số tài khoản: <strong t-esc="demo_transfer['bank_account']"/> (demo)<br/>
+                                    Chủ tài khoản: <strong t-esc="demo_transfer['account_name']"/><br/>
+                                    Số tiền và nội dung <strong t-esc="booking.name"/> được điền sẵn. QR này không nhận tiền thật.
                                 </p>
                             </div>
                         </div>
-
-                        <form t-if="show_payment" action="/dat-phong/da-chuyen" method="post" class="mb-4">
+                        <div t-if="booking.website_demo_payment" class="alert alert-info rounded-3">
+                            <strong>Mô phỏng đã xác nhận.</strong> Phiếu đang Chờ Check-in; không có giao dịch thật
+                            và hệ thống không ghi nhận tiền thu kế toán.
+                        </div>
+                        <form t-if="show_payment and not booking.website_transfer_reported_at" action="/dat-phong/da-chuyen" method="post" class="mb-4">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="booking_id" t-att-value="booking.id"/>
-                            <button type="submit" class="btn btn-primary">Tôi đã thanh toán 100%</button>
-                            <p class="small mt-2 mb-0">Sau khi xác nhận thanh toán, hệ thống phát hành Hóa đơn và mã QR Check-in.</p>
+                            <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản (mô phỏng)</button>
+                            <p class="small mt-2 mb-0">Nút xác nhận demo ngay lập tức, không kiểm tra giao dịch ngân hàng và không ghi nhận thanh toán kế toán.</p>
                         </form>
 
-                        <div t-if="booking.state in ('ready_checkin', 'checked_in', 'checkin')" class="hp-policy-card mb-4">
-                            <h3>Phiếu xác nhận / Hóa đơn điện tử</h3>
+                        <div t-if="booking.state in ('checked_in', 'checkin') or (booking.state == 'ready_checkin' and booking.website_bank_statement_line_id) or booking.website_demo_payment" class="hp-policy-card mb-4">
+                            <h3 t-if="booking.website_demo_payment">Phiếu xác nhận mô phỏng — không phải hóa đơn</h3>
+                            <h3 t-else="">Phiếu xác nhận / Hóa đơn điện tử</h3>
                             <p><strong>Mã đơn:</strong> <t t-esc="booking.name"/></p>
                             <p><strong>Phòng:</strong> <t t-esc="booking.room_id.name"/></p>
                             <p><strong>Nhận/trả dự kiến:</strong> <span t-esc="booking.get_local_datetime_display(booking.planned_checkin_datetime)"/> – <span t-esc="booking.get_local_datetime_display(booking.planned_checkout_datetime)"/></p>
-                            <p><strong>Tổng tiền:</strong> <span t-field="booking.total_amount"/>; <strong>Đã thanh toán:</strong> <span t-field="booking.amount_paid"/></p>
-                            <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
-                            <div class="motel-qr-shell mb-2">
-                                <div class="motel-qr-plate">
-                                    <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" class="motel-qr-img"/>
+                            <p><strong>Tổng tiền:</strong> <span t-field="booking.total_amount"/></p>
+                            <p t-if="booking.website_demo_payment" class="alert alert-warning">Xác nhận mô phỏng — không ghi nhận thanh toán thật.</p>
+                            <p t-else=""><strong>Đã thanh toán:</strong> <span t-field="booking.amount_paid"/></p>
+                            <t t-if="not booking.website_demo_payment">
+                                <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
+                                <div class="motel-qr-shell mb-2">
+                                    <div class="motel-qr-plate">
+                                        <img t-att-src="'/report/barcode/?barcode_type=QR&amp;value=%s&amp;width=260&amp;height=260' % checkin_url" alt="QR Check-in" class="motel-qr-img"/>
+                                    </div>
                                 </div>
-                            </div>
-                            <p class="small mt-2 mb-1">Đưa mã QR này cho lễ tân quét khi Check-in.</p>
-                            <p class="small text-muted mb-2"><strong>Lưu ý khi nhận phòng:</strong> Vui lòng mang theo CCCD/Hộ chiếu bản gốc để lễ tân nhập thông tin và xác minh trước khi Check-in.</p>
-                            <a t-att-href="'/dat-phong/%s/hoa-don' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>
+                                <p class="small mt-2 mb-1">Đưa mã QR này cho lễ tân quét khi Check-in.</p>
+                                <p class="small text-muted mb-2"><strong>Lưu ý khi nhận phòng:</strong> Vui lòng mang theo CCCD/Hộ chiếu bản gốc để lễ tân nhập thông tin và xác minh trước khi Check-in.</p>
+                            </t>
+                            <a t-if="not booking.website_demo_payment" t-att-href="'/dat-phong/%s/hoa-don' % booking.id" class="btn btn-outline-primary">In / Tải Hóa đơn (PDF)</a>
                         </div>
 
                         <div class="d-flex flex-wrap gap-2">

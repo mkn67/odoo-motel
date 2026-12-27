@@ -191,7 +191,7 @@ class HomestayBooking(models.Model):
         room_model = self.env['homestay.room']
         for vals in vals_list:
             vals['qr_token'] = secrets.token_urlsafe(32)
-            vals['checkin_token'] = secrets.token_urlsafe(32)
+            vals['checkin_token'] = False if vals.get('website_request') else secrets.token_urlsafe(32)
             if vals.get('name', 'New') == 'New':
                 vals['name'] = sequence.next_by_code('homestay.booking') or 'New'
             if vals.get('state', 'pending') not in ('draft', 'pending'):
@@ -503,6 +503,8 @@ class HomestayBooking(models.Model):
             ('planned_checkin_datetime', '<', check_out),
             ('planned_checkout_datetime', '>', check_in),
         ]
+        if 'website_demo_payment' in self._fields:
+            domain.append(('website_demo_payment', '=', False))
         if exclude_booking_id:
             domain.append(('id', '!=', exclude_booking_id))
         if self.sudo().search_count(domain, limit=1):

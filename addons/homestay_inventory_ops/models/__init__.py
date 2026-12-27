@@ -1,3 +1,4 @@
+from . import warehouse
 from . import purchase_request
 from . import operations
 from . import receiving

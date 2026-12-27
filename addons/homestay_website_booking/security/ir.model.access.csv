@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_website_transfer_verifier,website transfer verifier,model_homestay_website_transfer_verify,homestay_booking.group_homestay_accountant,1,1,1,0

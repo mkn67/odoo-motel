@@ -5,9 +5,13 @@
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
             <field name="deposit" position="before">
+                <field name="website_transfer_reported_at" invisible="not website_request"/>
+                <field name="website_bank_statement_line_id" invisible="not website_request"
+                       groups="homestay_booking.group_homestay_accountant"/>
                 <field name="website_request" invisible="not website_request"/>
                 <field name="website_payment_choice" invisible="not website_request"/>
                 <field name="website_deposit_amount" invisible="not website_request"/>
+                <field name="website_demo_payment" invisible="not website_request"/>
             </field>
         </field>
     </record>

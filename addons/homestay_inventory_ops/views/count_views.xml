@@ -214,8 +214,4 @@
         <field name="domain">[('state', 'in', ('reconcile', 'approval', 'approved', 'done', 'rejected'))]</field>
         <field name="context">{'search_default_has_difference': 1}</field>
     </record>
-    <menuitem id="menu_homestay_count_work" name="Kiểm kho nhà nghỉ" parent="homestay_inventory_ops.menu_homestay_inventory_ops" action="action_homestay_inventory_count"
-              groups="homestay_inventory_ops.group_inventory_counter,homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager" sequence="30"/>
-    <menuitem id="menu_homestay_count_accounting" name="Đối chiếu kiểm kho" parent="homestay_account.menu_homestay_account_root" action="action_homestay_inventory_count_accounting"
-              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager" sequence="40"/>
 </odoo>
