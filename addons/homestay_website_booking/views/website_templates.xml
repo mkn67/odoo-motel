@@ -92,44 +92,6 @@
                             <button type="button" class="hp-preset-pill" data-hp-preset="weekend">Cuối tuần (2 ngày)</button>
                         </div>
                     </form>
-
-                    <div class="hp-trust-strip">
-                        <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-qrcode"/></div>
-                            <div><strong>Thanh toán 100% qua QR</strong><span>Chốt phòng tức thì, không đặt cọc rườm rà</span></div>
-                        </div>
-                        <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-id-card-o"/></div>
-                            <div><strong>Check-in QR &amp; CCCD</strong><span>Quét mã nhanh, xác minh giấy tờ gốc</span></div>
-                        </div>
-                        <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-check-square-o"/></div>
-                            <div><strong>Chuẩn 4/4 Checklist</strong><span>Kiểm duyệt vệ sinh sạch sẽ từng phòng</span></div>
-                        </div>
-                        <div class="hp-trust-item">
-                            <div class="hp-trust-icon"><i class="fa fa-file-text-o"/></div>
-                            <div><strong>Minibar &amp; Hóa đơn rõ ràng</strong><span>Theo dõi chi tiết phiếu thuê trực tuyến</span></div>
-                        </div>
-                    </div>
-
-                    <div class="hp-flow-strip" aria-label="Quy trình đặt phòng và lưu trú">
-                        <div class="hp-flow-step">
-                            <span class="hp-flow-num">1</span>
-                            <div><strong>Chọn phòng &amp; khung giờ</strong><span>Xem phòng trống theo thời gian thực</span></div>
-                        </div>
-                        <div class="hp-flow-step">
-                            <span class="hp-flow-num">2</span>
-                            <div><strong>Thanh toán 100% qua QR</strong><span>Giữ phòng ngay sau khi xác nhận</span></div>
-                        </div>
-                        <div class="hp-flow-step">
-                            <span class="hp-flow-num">3</span>
-                            <div><strong>Quét QR &amp; CCCD nhận phòng</strong><span>Xác minh bản gốc nhanh tại quầy</span></div>
-                        </div>
-                        <div class="hp-flow-step">
-                            <span class="hp-flow-num">4</span>
-                            <div><strong>Lưu trú &amp; hóa đơn minh bạch</strong><span>Ghi nhận Minibar &amp; tải phiếu PDF</span></div>
-                        </div>
-                    </div>
                 </div>
 
                 <!-- Browse by Room Category -->
