@@ -46,6 +46,9 @@
         <field name="model">homestay.booking</field>
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='service_line_ids']/list/field[@name='service_id']" position="attributes">
+                <attribute name="domain">[('is_minibar_in_stock', '=', True)]</attribute>
+            </xpath>
             <xpath expr="//field[@name='service_line_ids']/list/field[@name='amount']" position="after">
                 <field name="minibar_exception_state" readonly="1" optional="show"/>
             </xpath>

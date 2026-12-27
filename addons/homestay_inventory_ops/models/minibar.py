@@ -20,6 +20,75 @@ class HomestayService(models.Model):
         string='Tự trừ tồn kho khi bán', default=False,
         help='Tạo phiếu xuất từ vị trí Minibar tới khách hàng cho mỗi dòng dịch vụ trên phiếu thuê.',
     )
+    minibar_qty_available = fields.Float(
+        string='Tồn Minibar khả dụng',
+        compute='_compute_minibar_stock_availability',
+        compute_sudo=True,
+    )
+    is_minibar_in_stock = fields.Boolean(
+        string='Còn tồn Minibar',
+        compute='_compute_minibar_stock_availability',
+        search='_search_is_minibar_in_stock',
+        compute_sudo=True,
+    )
+
+    def _get_minibar_location(self, company):
+        if not company:
+            return self.env['stock.location'].sudo().browse()
+        warehouse = self.env['stock.warehouse'].sudo().search([('company_id', '=', company.id)], limit=1)
+        if not warehouse:
+            return self.env['stock.location'].sudo().browse()
+        return self.env['stock.location'].sudo().search([
+            ('usage', '=', 'internal'),
+            ('id', 'child_of', warehouse.view_location_id.id),
+            ('name', 'ilike', 'minibar'),
+        ], limit=1)
+
+    @api.depends('deduct_minibar_stock', 'product_id', 'company_id')
+    def _compute_minibar_stock_availability(self):
+        location_cache = {}
+        for service in self:
+            if not (service.deduct_minibar_stock and service.product_id):
+                service.minibar_qty_available = 0.0
+                service.is_minibar_in_stock = True
+                continue
+            company = service.company_id or self.env.company
+            if company.id not in location_cache:
+                location_cache[company.id] = service._get_minibar_location(company)
+            minibar_loc = location_cache[company.id]
+            if not minibar_loc:
+                service.minibar_qty_available = 0.0
+                service.is_minibar_in_stock = False
+                continue
+            qty = service.product_id.sudo().with_company(company).with_context(location=minibar_loc.id).free_qty
+            service.minibar_qty_available = max(0.0, qty)
+            service.is_minibar_in_stock = float_compare(
+                qty, 0.0, precision_rounding=service.product_id.uom_id.rounding
+            ) > 0
+
+    @api.model
+    def _search_is_minibar_in_stock(self, operator, value):
+        services = self.sudo().search([
+            ('deduct_minibar_stock', '=', True),
+            ('product_id', '!=', False),
+        ])
+        location_cache = {}
+        out_of_stock_ids = []
+        for service in services:
+            company = service.company_id or self.env.company
+            if company.id not in location_cache:
+                location_cache[company.id] = service._get_minibar_location(company)
+            minibar_loc = location_cache[company.id]
+            if not minibar_loc:
+                out_of_stock_ids.append(service.id)
+                continue
+            qty = service.product_id.sudo().with_company(company).with_context(location=minibar_loc.id).free_qty
+            if float_compare(qty, 0.0, precision_rounding=service.product_id.uom_id.rounding) <= 0:
+                out_of_stock_ids.append(service.id)
+        want_in_stock = (operator == '=' and bool(value)) or (operator == '!=' and not bool(value))
+        if want_in_stock:
+            return [('id', 'not in', out_of_stock_ids)]
+        return [('id', 'in', out_of_stock_ids)]
 
     @api.onchange('product_id')
     def _onchange_product_id(self):
@@ -69,8 +138,11 @@ class HomestayServiceLine(models.Model):
         return result
 
     def unlink(self):
-        if self.sudo().minibar_exception_ids.filtered(lambda case: case.state != 'pending' or case.stock_request_id):
+        exceptions = self.sudo().minibar_exception_ids
+        if exceptions.filtered(lambda case: case.state != 'pending' or case.stock_request_id):
             raise UserError(_('Dòng Minibar đã có hồ sơ kho cần được giữ lại.'))
+        if exceptions:
+            exceptions.with_context(_homestay_minibar_link=_MINIBAR_LINK).unlink()
         pickings = self.mapped('minibar_picking_id').sudo()
         for picking in pickings:
             self.env['stock.picking'].sudo().browse(picking.id)._homestay_reverse_minibar_issue()
