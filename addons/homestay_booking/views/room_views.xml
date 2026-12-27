@@ -44,11 +44,11 @@
                                     <div t-if="record.price_per_day.raw_value"><small>Theo ngày</small><strong><field name="price_per_day"/></strong></div>
                                 </div>
                                 <div class="hp-room-actions">
-                                    <button name="action_create_booking" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state not in ('available', 'reserved')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"><i class="fa fa-plus me-1"/>Tạo phiếu thuê</button>
+                                    <button name="action_create_booking" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state not in ('available', 'reserved')" groups="homestay_booking.group_homestay_reception"><i class="fa fa-plus me-1"/>Tạo phiếu thuê</button>
                                     <button name="action_view_next_booking" type="object" class="btn btn-sm hp-btn-act" invisible="state != 'reserved' or not next_booking_id" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"><i class="fa fa-calendar me-1"/>Xem đơn đặt</button>
                                     <button name="action_view_current_stay" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state != 'occupied'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"><i class="fa fa-bed me-1"/>Xem phiếu đang ở</button>
-                                    <button name="action_open_housekeeping" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state not in ('to_clean', 'cleaning') or open_housekeeping_count == 0" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"><i class="fa fa-tasks me-1"/>Mở việc dọn phòng</button>
-                                    <button name="action_set_available" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state != 'cleaning' or open_housekeeping_count &gt; 0" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"><i class="fa fa-check me-1"/>Đã dọn xong</button>
+                                    <button name="action_open_housekeeping" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state not in ('to_clean', 'cleaning') or open_housekeeping_count == 0" groups="homestay_booking.group_homestay_housekeeping"><i class="fa fa-tasks me-1"/>Mở việc dọn phòng</button>
+                                    <button name="action_set_available" type="object" class="btn btn-sm hp-btn-act hp-btn-primary" invisible="state != 'cleaning' or open_housekeeping_count &gt; 0" groups="homestay_booking.group_homestay_housekeeping"><i class="fa fa-check me-1"/>Đã dọn xong</button>
                                     <button name="action_report_broken" type="object" class="btn btn-sm hp-btn-act hp-btn-danger" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"><i class="fa fa-wrench me-1"/>Báo hỏng</button>
                                 </div>
                             </div>
@@ -84,13 +84,13 @@
         <field name="arch" type="xml">
             <form string="Phòng">
                 <header>
-                    <button name="action_create_booking" type="object" string="Tạo phiếu thuê" class="btn-primary" invisible="state not in ('available', 'reserved')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_create_booking" type="object" string="Tạo phiếu thuê" class="btn-primary" invisible="state not in ('available', 'reserved')" groups="homestay_booking.group_homestay_reception"/>
                     <button name="action_view_current_stay" type="object" string="Xem phiếu đang ở" class="btn-primary" invisible="state != 'occupied'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
-                    <button name="action_open_housekeeping" type="object" string="Mở việc dọn phòng" class="btn-primary" invisible="open_housekeeping_count == 0" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+                    <button name="action_open_housekeeping" type="object" string="Mở việc dọn phòng" class="btn-primary" invisible="open_housekeeping_count == 0" groups="homestay_booking.group_homestay_housekeeping"/>
                     <button name="action_report_broken" type="object" string="Báo hỏng / Bảo trì" class="btn-secondary" invisible="state == 'maintenance'" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_maintenance,homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_finish_maintenance" type="object" string="Bàn giao sau bảo trì" invisible="state != 'maintenance'" groups="homestay_booking.group_homestay_manager"/>
-                    <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('occupied', 'to_clean', 'cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
-                    <button name="action_set_available" type="object" string="Xác nhận đã dọn" class="btn-primary" invisible="state != 'cleaning' or open_housekeeping_count &gt; 0" groups="homestay_booking.group_homestay_housekeeping,homestay_booking.group_homestay_manager"/>
+                    <button name="action_set_cleaning" type="object" string="Đưa vào dọn" class="btn-secondary" invisible="state in ('occupied', 'to_clean', 'cleaning', 'maintenance')" groups="homestay_booking.group_homestay_housekeeping"/>
+                    <button name="action_set_available" type="object" string="Xác nhận đã dọn" class="btn-primary" invisible="state != 'cleaning' or open_housekeeping_count &gt; 0" groups="homestay_booking.group_homestay_housekeeping"/>
                     <field name="state" widget="statusbar" statusbar_visible="available,reserved,occupied,to_clean,cleaning,maintenance" readonly="True"/>
                 </header>
                 <sheet>

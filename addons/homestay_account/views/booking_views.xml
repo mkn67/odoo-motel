@@ -21,17 +21,17 @@
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_open_checkout_payment" type="object" class="oe_stat_button" icon="fa-money"
                         invisible="state != 'checkout' or financial_state in ('in_payment', 'settled', 'no_charge')"
-                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager">
+                        groups="homestay_booking.group_homestay_reception">
                     <div class="o_stat_info"><span class="o_stat_text">Thanh toán trả phòng</span></div>
                 </button>
                 <button name="action_create_invoice" type="object" class="oe_stat_button" icon="fa-file-text-o"
                         invisible="state not in ('checkout', 'done') or invoice_count &gt; 0"
-                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant">
                     <div class="o_stat_info"><span class="o_stat_text">Tạo hóa đơn nháp</span></div>
                 </button>
                 <button name="action_sync_receipts" type="object" class="oe_stat_button" icon="fa-check-square-o"
                         invisible="state not in ('checkout', 'done') or financial_state != 'pending_receipts'"
-                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager">
+                        groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant">
                     <div class="o_stat_info"><span class="o_stat_text">Đối soát khoản thu cũ</span></div>
                 </button>
                 <button name="action_view_booking_invoices" type="object" class="oe_stat_button" icon="fa-book"

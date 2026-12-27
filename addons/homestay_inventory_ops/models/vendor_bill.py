@@ -56,7 +56,7 @@ class AccountMove(models.Model):
             bills._homestay_set_payment_stage(homestay_payment_stage=stage)
 
     def _homestay_set_payment_stage(self, **vals):
-        return super(AccountMove, self).write(vals)
+        return super(AccountMove, self.sudo()).write(vals)
 
     def _homestay_ap_bills(self):
         """Toàn bộ Hóa đơn NCC (in_invoice) đều chịu kiểm soát 3-Way Matching & SoD Duyệt chi."""

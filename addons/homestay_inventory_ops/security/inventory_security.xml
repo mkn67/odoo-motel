@@ -13,15 +13,15 @@
         <field name="domain_force">[('picking_id.location_id.usage', '=', 'supplier'), ('purchase_line_id', '!=', False), '|', ('purchase_line_id.order_id.homestay_controlled', '=', True), ('picking_id.picking_type_id.warehouse_id.homestay_supplier_inspection', '=', True)]</field>
     </record>
     <record id="rule_stock_user_receipts" model="ir.rule">
-        <field name="name">Quyền phiếu kho của người dùng Kho</field>
+        <field name="name">Quyền phiếu kho của người dùng Kho và Quản lý</field>
         <field name="model_id" ref="stock.model_stock_picking"/>
-        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_stock_user_receipt_moves" model="ir.rule">
-        <field name="name">Quyền luân chuyển của người dùng Kho</field>
+        <field name="name">Quyền luân chuyển của người dùng Kho và Quản lý</field>
         <field name="model_id" ref="stock.model_stock_move"/>
-        <field name="groups" eval="[(4, ref('stock.group_stock_user'))]"/>
+        <field name="groups" eval="[(4, ref('stock.group_stock_user')), (4, ref('homestay_booking.group_homestay_manager'))]"/>
         <field name="domain_force">[(1, '=', 1)]</field>
     </record>
     <record id="rule_homestay_purchase_request_company" model="ir.rule">

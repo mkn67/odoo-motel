@@ -33,10 +33,10 @@
             <xpath expr="//header" position="inside">
                 <button name="action_homestay_inspect" type="object" string="Lập biên bản kiểm hàng"
                         invisible="not homestay_inspection_required or state in ('draft', 'done', 'cancel')"
-                        groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                        groups="homestay_booking.group_homestay_warehouse_keeper"/>
                 <button name="action_homestay_prepare_issue" type="object" string="Xác nhận hàng đã soạn"
                         invisible="not homestay_stock_request_id or state in ('draft', 'done', 'cancel')"
-                        groups="homestay_booking.group_homestay_warehouse_keeper,homestay_booking.group_homestay_manager"/>
+                        groups="homestay_booking.group_homestay_warehouse_keeper"/>
             </xpath>
             <xpath expr="//field[@name='move_ids_without_package']/list/field[@name='product_uom_qty']" position="after">
                 <field name="homestay_delivered_qty" column_invisible="not parent.homestay_inspection_required"

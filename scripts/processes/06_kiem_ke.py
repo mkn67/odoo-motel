@@ -26,7 +26,7 @@ def run_06_kiem_ke(pc):
     baseline = max(qty, 0.0)
     if baseline < 5:
         baseline = 20.0
-        quant = env['stock.quant'].with_user(manager).with_company(company).with_context(
+        quant = env['stock.quant'].with_user(keeper).with_company(company).with_context(
             inventory_mode=True
         ).create({'product_id': product.id, 'location_id': loc.id, 'inventory_quantity': baseline})
         quant.action_apply_inventory()

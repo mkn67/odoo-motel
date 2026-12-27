@@ -347,19 +347,19 @@ class InventoryCount(models.Model):
             if float_compare(target, 0, precision_rounding=line.product_id.uom_id.rounding) < 0:
                 raise UserError(_('Tồn dự kiến âm sau điều chỉnh. Cần xử lý nghiệp vụ trước khi áp dụng.'))
             if not quant:
-                quant = self.env['stock.quant'].with_context(**ctx).create({
+                quant = self.env['stock.quant'].sudo().with_context(**ctx).create({
                     'product_id': line.product_id.id, 'location_id': self.location_id.id, 'lot_id': line.lot_id.id,
                     'package_id': line.package_id.id, 'owner_id': line.owner_id.id,
                     'inventory_quantity': target,
                 })
             else:
-                quant.with_context(**ctx).inventory_quantity = target
-            quant.with_context(**ctx)._apply_inventory()
+                quant.sudo().with_context(**ctx).inventory_quantity = target
+            quant.sudo().with_context(**ctx)._apply_inventory()
         return self._finish('done')
 
     def _finish(self, state):
         if self.next_date:
-            self.line_ids._existing_quants().write({'inventory_date': self.next_date})
+            self.line_ids._existing_quants().sudo().write({'inventory_date': self.next_date})
         return super().write({'state': state, 'completed_by_id': self.env.uid, 'completed_at': fields.Datetime.now()})
 
     def action_view_stock_moves(self):

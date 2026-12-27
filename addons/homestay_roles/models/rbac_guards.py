@@ -17,6 +17,63 @@ def _is_pure_accountant(env):
     )
 
 
+def _is_pure_manager(env):
+    """True nếu user là Quản lý thuần (không kiêm Lễ tân, Buồng phòng, Thủ kho, Kế toán hoặc Admin)."""
+    if env.su:
+        return False
+    user = env.user
+    return (
+        user.has_group('homestay_booking.group_homestay_manager')
+        and not user.has_group('homestay_booking.group_homestay_accountant')
+        and not user.has_group('homestay_booking.group_homestay_reception')
+        and not user.has_group('homestay_booking.group_homestay_warehouse_keeper')
+        and not user.has_group('base.group_system')
+    )
+
+
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    _MANAGER_MSG = 'Quản lý chỉ được xem chứng từ kế toán và phê duyệt đề nghị chi NCC, không được tự lập/ghi sổ/thanh toán hóa đơn.'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if _is_pure_manager(self.env):
+            if (set(vals) - {'homestay_payment_note'}) or any(m.move_type != 'in_invoice' for m in self):
+                raise AccessError(_(self._MANAGER_MSG))
+        return super().write(vals)
+
+    def unlink(self):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().unlink()
+
+    def action_post(self):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().action_post()
+
+    def button_draft(self):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().button_draft()
+
+    def button_cancel(self):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().button_cancel()
+
+    def action_register_payment(self):
+        if _is_pure_manager(self.env):
+            raise AccessError(_(self._MANAGER_MSG))
+        return super().action_register_payment()
+
+
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
@@ -41,6 +98,8 @@ class PurchaseOrder(models.Model):
 
     def button_confirm(self):
         self._check_accountant_po_readonly()
+        if _is_pure_manager(self.env):
+            return super(PurchaseOrder, self.sudo()).button_confirm()
         return super().button_confirm()
 
     def button_cancel(self):
@@ -93,6 +152,8 @@ class StockPicking(models.Model):
 
     def button_validate(self):
         self._check_accountant_picking_readonly()
+        if _is_pure_manager(self.env):
+            raise AccessError(_('Quản lý không được xác nhận nhập/xuất kho thay Thủ kho.'))
         return super().button_validate()
 
 

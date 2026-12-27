@@ -35,23 +35,23 @@
                     <button name="action_load_cash_payments" type="object" string="Tải khoản thu tiền mặt"
                             class="btn-secondary"
                             invisible="state != 'draft'"
-                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                            groups="homestay_booking.group_homestay_reception"/>
                     <button name="action_submit" type="object" string="Nộp quỹ cho Kế toán"
                             class="btn-primary"
                             invisible="state != 'draft'"
-                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                            groups="homestay_booking.group_homestay_reception"/>
                     <button name="action_reconcile_handover" type="object" string="Xác nhận nhận quỹ &amp; Đối soát"
                             class="btn-primary"
                             invisible="state != 'submitted'"
-                            groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                            groups="homestay_booking.group_homestay_accountant"/>
                     <button name="action_return_to_draft" type="object" string="Trả lại Lễ tân kiểm tra"
                             class="btn-secondary"
                             invisible="state != 'submitted'"
-                            groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                            groups="homestay_booking.group_homestay_accountant"/>
                     <button name="action_cancel" type="object" string="Hủy bảng kê"
                             class="btn-secondary"
                             invisible="state in ('reconciled', 'cancelled')"
-                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+                            groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_accountant"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,reconciled"/>
                 </header>
                 <sheet>
