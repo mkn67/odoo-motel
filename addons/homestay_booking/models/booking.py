@@ -503,8 +503,6 @@ class HomestayBooking(models.Model):
             ('planned_checkin_datetime', '<', check_out),
             ('planned_checkout_datetime', '>', check_in),
         ]
-        if 'website_demo_payment' in self._fields:
-            domain.append(('website_demo_payment', '=', False))
         if exclude_booking_id:
             domain.append(('id', '!=', exclude_booking_id))
         if self.sudo().search_count(domain, limit=1):

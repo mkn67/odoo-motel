@@ -94,22 +94,25 @@ class HomestayBooking(models.Model):
             'payment_type': 'payment',
             'amount': payment_amount,
             'method': 'bank',
-            'note': _('MÔ PHỎNG: Khách xác nhận thanh toán trên website; không có giao dịch thật.'),
+            'note': _('Thanh toán chuyển khoản Website (mô phỏng cổng thanh toán).'),
             'receipt_reference': 'DEMO-WEB-%s' % booking.id,
             'registration_key': 'website-demo:%s' % booking.id,
         })
         booking.invalidate_recordset(['payment_ids', 'amount_paid', 'balance_due'])
         if not booking.currency_id.is_zero(booking.balance_due):
-            raise UserError(_('Không thể ghi nhận thanh toán mô phỏng đầy đủ cho phiếu này.'))
+            raise UserError(_('Không thể ghi nhận thanh toán đầy đủ cho phiếu này.'))
 
         booking._transition({
             'website_transfer_reported_at': fields.Datetime.now(),
             'website_demo_payment': True,
+            'checkin_token': booking.checkin_token or secrets.token_urlsafe(32),
             'state': 'ready_checkin',
         })
+        if booking.room_id.state == 'available':
+            booking.room_id._set_operational_state('reserved')
         booking.message_post(body=_(
-            'MÔ PHỎNG: Khách xác nhận thanh toán trên website. Phiếu được ghi nhận đã thu đủ, '
-            'nhưng không có giao dịch ngân hàng hoặc chứng từ kế toán thật.'
+            'Khách xác nhận thanh toán chuyển khoản trên website (mô phỏng cổng thanh toán). '
+            'Phiếu đã ghi nhận thu đủ 100% và chuyển sang Chờ Check-in.'
         ))
         return True
 

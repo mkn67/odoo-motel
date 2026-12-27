@@ -259,6 +259,23 @@ class WebsiteBooking(http.Controller):
         request.session['homestay_last_booking_id'] = booking.id
         return request.redirect('/dat-phong/hoan-tat')
 
+    @http.route('/dat-phong/chi-tiet/<int:booking_id>', type='http', auth='user', website=True, sitemap=False)
+    def booking_detail(self, booking_id, **kwargs):
+        booking = request.env['homestay.booking'].sudo().browse(booking_id).exists()
+        if (
+            not booking
+            or not booking.website_request
+            or booking.company_id != request.website.company_id
+            or booking.partner_id != request.env.user.partner_id
+        ):
+            return request.redirect('/dat-phong/cua-toi')
+        bank_details = request.env['ir.config_parameter'].sudo().get_param(
+            'homestay_website_booking.bank_details', '')
+        request.session['homestay_last_booking_id'] = booking.id
+        return request.render('homestay_website_booking.message_page', {
+            'error': None, 'booking': booking, 'bank_details': bank_details,
+        })
+
     @http.route('/dat-phong/hoan-tat', type='http', auth='user', website=True, sitemap=False)
     def complete(self, **kwargs):
         booking_id = request.session.get('homestay_last_booking_id')
