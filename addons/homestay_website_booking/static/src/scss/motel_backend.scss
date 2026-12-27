@@ -27,48 +27,82 @@
     --hp-shadow: var(--motel-shadow-sm);
 }
 
-/* ---------- Acrylic Top Navbar ---------- */
+/* ---------- Modern White Frosted Top Navbar (Apple / Linear Light) ---------- */
 .o_web_client .o_main_navbar {
     --NavBar-entry-backgroundColor: transparent;
-    --NavBar-entry-backgroundColor--hover: rgba(255, 255, 255, 0.14);
-    --NavBar-entry-backgroundColor--active: rgba(255, 255, 255, 0.18);
-    --NavBar-entry-backgroundColor--focus: rgba(255, 255, 255, 0.16);
-    --NavBar-entry-color: #e6eef0;
-    --NavBar-entry-color--hover: #ffffff;
-    --NavBar-entry-color--active: #ffffff;
-    --NavBar-brand-color: #ffffff;
-    background: var(--motel-acrylic-dark) !important;
-    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: var(--motel-shadow-sm);
+    --NavBar-entry-backgroundColor--hover: rgba(15, 23, 42, 0.06);
+    --NavBar-entry-backgroundColor--active: rgba(201, 64, 40, 0.10);
+    --NavBar-entry-backgroundColor--focus: rgba(15, 23, 42, 0.07);
+    --NavBar-entry-color: #334155;
+    --NavBar-entry-color--hover: #0f172a;
+    --NavBar-entry-color--active: #c94028;
+    --NavBar-brand-color: #0f172a;
+    background: rgba(255, 255, 255, 0.90) !important;
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+    color: #0f172a !important;
+    min-height: 48px;
 }
 
 .o_web_client .o_main_navbar .o_nav_entry,
 .o_web_client .o_main_navbar .o_menu_sections > a,
 .o_web_client .o_main_navbar .o_menu_sections > button,
 .o_web_client .o_main_navbar .o_menu_sections .o_nav_entry,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle,
 .o_web_client .o_main_navbar .o_menu_brand,
 .o_web_client .o_main_navbar .o_menu_toggle,
-.o_web_client .o_main_navbar .o_menu_sections_more {
+.o_web_client .o_main_navbar .o_menu_sections_more,
+.o_web_client .o_main_navbar .o_menu_systray > div > button,
+.o_web_client .o_main_navbar .o_menu_systray > div > a,
+.o_web_client .o_main_navbar .o_menu_systray button,
+.o_web_client .o_main_navbar .o_menu_systray a,
+.o_web_client .o_main_navbar .o_menu_systray .dropdown-toggle,
+.o_web_client .o_main_navbar .o_menu_systray .fa,
+.o_web_client .o_main_navbar .o_menu_systray .oi,
+.o_web_client .o_main_navbar .o_user_menu .oe_topbar_name,
+.o_web_client .o_main_navbar .nav-link,
+.o_web_client .o_main_navbar .dropdown-toggle,
+.o_web_client .o_main_navbar button {
     background: transparent !important;
     background-color: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
-    border-radius: var(--motel-r-ctrl);
-    color: #e6eef0 !important;
+    border-radius: 8px;
+    color: #334155 !important;
+    font-weight: 500;
     transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease);
+}
+
+.o_web_client .o_main_navbar .o_menu_brand {
+    color: #0f172a !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em;
+    padding: 0 10px;
+}
+
+.o_web_client .o_main_navbar .o_menu_brand::before {
+    background: linear-gradient(135deg, #f97316, #c94028) !important;
+    box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.16) !important;
+}
+
+.o_web_client .o_main_navbar .badge {
+    color: #ffffff !important;
 }
 
 .o_web_client .o_main_navbar .o_nav_entry:hover,
 .o_web_client .o_main_navbar .o_menu_sections > a:hover,
 .o_web_client .o_main_navbar .o_menu_sections > button:hover,
 .o_web_client .o_main_navbar .o_menu_sections .o_nav_entry:hover,
+.o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle:hover,
 .o_web_client .o_main_navbar .o_menu_brand:hover,
 .o_web_client .o_main_navbar .o_menu_toggle:hover,
-.o_web_client .o_main_navbar .o_menu_sections_more:hover {
-    background-color: rgba(255, 255, 255, 0.14) !important;
-    color: #ffffff !important;
+.o_web_client .o_main_navbar .o_menu_sections_more:hover,
+.o_web_client .o_main_navbar .o_menu_systray button:hover,
+.o_web_client .o_main_navbar .o_menu_systray a:hover {
+    background-color: rgba(15, 23, 42, 0.06) !important;
+    color: #0f172a !important;
 }
 
 .o_web_client .o_main_navbar .o_nav_entry:focus,
@@ -76,8 +110,8 @@
 .o_web_client .o_main_navbar .o_menu_sections > a:focus,
 .o_web_client .o_main_navbar .o_menu_sections > button:focus,
 .o_web_client .o_main_navbar .o_menu_sections .o_nav_entry:focus {
-    background-color: rgba(255, 255, 255, 0.16) !important;
-    color: #ffffff !important;
+    background-color: rgba(15, 23, 42, 0.07) !important;
+    color: #0f172a !important;
     outline: none;
     box-shadow: none !important;
 }
@@ -87,178 +121,248 @@
 .o_web_client .o_main_navbar .o_menu_sections > button.active,
 .o_web_client .o_main_navbar .o_menu_sections .o_nav_entry.active,
 .o_web_client .o_main_navbar .o_menu_sections .dropdown-toggle.show {
-    background-color: rgba(255, 255, 255, 0.18) !important;
-    color: #ffffff !important;
+    background-color: rgba(201, 64, 40, 0.10) !important;
+    color: #c94028 !important;
+    font-weight: 600 !important;
 }
 
-.o_web_client .o_main_navbar .o_menu_brand::before {
-    background: var(--motel-cta);
-    box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.28);
-}
-
-/* ---------- App Switcher Button & Fluent Acrylic Dropdowns ---------- */
+/* ---------- Top-Left macOS Launchpad Trigger ---------- */
 .o_web_client .o_main_navbar .o_navbar_apps_menu > button {
     width: 36px;
     height: 36px;
-    margin: 4px 10px 4px 6px;
+    margin: 5px 10px 5px 8px;
     padding: 0;
-    border-radius: 8px !important;
+    border-radius: 10px !important;
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    transition: background-color var(--motel-fast) var(--motel-ease), transform var(--motel-fast) var(--motel-ease);
+    transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease), transform var(--motel-fast) var(--motel-ease);
 }
 
 .o_web_client .o_main_navbar .o_navbar_apps_menu > button:hover,
 .o_web_client .o_main_navbar .o_navbar_apps_menu > button.show,
 .o_web_client .o_main_navbar .o_navbar_apps_menu > button:focus {
-    background-color: rgba(255, 255, 255, 0.16) !important;
-    color: #ffffff !important;
+    background-color: rgba(201, 64, 40, 0.12) !important;
+    color: #c94028 !important;
 }
 
+/* ---------- Modern White Frosted Dropdown Menus ---------- */
 .o-overlay-container .o-dropdown--menu {
     background: rgba(255, 255, 255, 0.94);
-    backdrop-filter: blur(16px) saturate(145%);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    border: 1px solid rgba(18, 38, 43, 0.12);
-    border-radius: 12px;
-    box-shadow: var(--motel-shadow-lg);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 14px;
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(15, 23, 42, 0.04);
     padding: 6px;
 }
 
 .o-overlay-container .o-dropdown--menu .dropdown-item {
-    border-radius: 7px;
+    border-radius: 8px;
     padding: 8px 12px;
     margin: 1px 0;
     font-size: 13.5px;
     font-weight: 500;
-    color: #142229;
+    color: #1e293b;
     transition: background-color var(--motel-fast) var(--motel-ease), color var(--motel-fast) var(--motel-ease);
 }
 
 .o-overlay-container .o-dropdown--menu .dropdown-item:hover {
-    background-color: rgba(15, 107, 99, 0.10);
-    color: #0f6b63;
+    background-color: rgba(15, 23, 42, 0.06);
+    color: #0f172a;
 }
 
 .o-overlay-container .o-dropdown--menu .dropdown-item.focus,
 .o-overlay-container .o-dropdown--menu .dropdown-item.active,
 .o-overlay-container .o-dropdown--menu .dropdown-item:active {
-    background-color: rgba(201, 64, 40, 0.11);
-    color: #ad341f;
+    background-color: rgba(201, 64, 40, 0.10);
+    color: #c94028;
     font-weight: 700;
 }
 
-/* Dark 2-Column App Launcher matching the Coastal Slate-Teal Navbar */
+/* ---------- macOS Launchpad 3-Column Squircle App Switcher ---------- */
 .o-overlay-container .o-dropdown--menu:has(.o_app) {
-    background: rgba(18, 38, 43, 0.95);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    border-radius: 14px;
-    box-shadow: 0 22px 48px rgba(7, 18, 22, 0.38);
-    padding: 12px;
-    margin-top: 6px;
-    min-width: 340px;
+    background: rgba(255, 255, 255, 0.90);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 22px;
+    box-shadow: 0 28px 70px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    padding: 20px;
+    margin-top: 8px;
+    min-width: 410px;
     max-width: calc(100vw - 24px);
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(3, minmax(112px, 1fr));
+    gap: 8px;
 }
 
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app {
     display: flex;
+    flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
+    text-align: center;
     gap: 9px;
-    padding: 10px 12px;
+    padding: 14px 8px 12px;
     margin: 0;
-    border-radius: 9px;
-    color: #e6eef0;
-    font-size: 13.5px;
+    border-radius: 16px;
+    color: #1e293b;
+    font-size: 12.5px;
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transition:
-        background-color var(--motel-fast) var(--motel-ease),
-        border-color var(--motel-fast) var(--motel-ease),
-        color var(--motel-fast) var(--motel-ease),
-        transform var(--motel-fast) var(--motel-ease);
+    line-height: 1.25;
+    white-space: normal;
+    background: transparent;
+    border: 1px solid transparent;
+    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app::before {
-    content: "";
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.35);
+    content: "\f1b2";
+    font-family: "FontAwesome";
+    font-size: 22px;
+    font-weight: 400;
+    line-height: 1;
+    width: 54px;
+    height: 54px;
+    border-radius: 15px;
+    color: #ffffff;
+    background: linear-gradient(145deg, #0f766e, #115e59);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
-    transition: background-color var(--motel-fast) var(--motel-ease), box-shadow var(--motel-fast) var(--motel-ease);
+    box-shadow: 0 8px 18px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+}
+
+/* Per-app Apple-style squircle gradients & FontAwesome icons */
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="mail.menu_root_discuss"]::before {
+    content: "\f086";
+    background: linear-gradient(145deg, #34d399, #059669);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="homestay_booking.menu_homestay_root"]::before {
+    content: "\f236";
+    background: linear-gradient(145deg, #f97316, #c94028);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="homestay_account.menu_homestay_account_root"]::before {
+    content: "\f1ec";
+    background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="spreadsheet_dashboard.spreadsheet_dashboard_menu_root"]::before {
+    content: "\f200";
+    background: linear-gradient(145deg, #06b6d4, #0284c7);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="account.menu_finance"]::before {
+    content: "\f15c";
+    background: linear-gradient(145deg, #14b8a6, #0f766e);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="website.menu_website_configuration"]::before {
+    content: "\f0ac";
+    background: linear-gradient(145deg, #a855f7, #7c3aed);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="purchase.menu_purchase_root"]::before {
+    content: "\f07a";
+    background: linear-gradient(145deg, #f59e0b, #d97706);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="stock.menu_stock_root"]::before {
+    content: "\f1b3";
+    background: linear-gradient(145deg, #6366f1, #4338ca);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="base.menu_management"]::before {
+    content: "\f009";
+    background: linear-gradient(145deg, #ec4899, #be185d);
+}
+.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app[data-menu-xmlid="base.menu_administration"]::before {
+    content: "\f013";
+    background: linear-gradient(145deg, #64748b, #334155);
 }
 
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:hover {
-    background: rgba(255, 255, 255, 0.13);
-    border-color: rgba(255, 255, 255, 0.20);
-    color: #ffffff;
-    transform: translateY(-1px);
+    background: rgba(15, 23, 42, 0.045);
+    color: #0f172a;
 }
 
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:hover::before {
-    background: #2dd4bf;
-    box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.24);
+    transform: translateY(-3px) scale(1.07);
+    box-shadow: 0 14px 26px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.focus,
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.active,
 .o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:active {
-    background: linear-gradient(135deg, rgba(201, 64, 40, 0.32), rgba(201, 64, 40, 0.16));
-    border-color: rgba(230, 85, 59, 0.55);
-    color: #ffffff;
+    background: rgba(201, 64, 40, 0.08);
+    border-color: rgba(201, 64, 40, 0.22);
+    color: #c94028;
+    font-weight: 700;
 }
 
-.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.focus::before,
-.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app.active::before,
-.o-overlay-container .o-dropdown--menu:has(.o_app) .dropdown-item.o_app:active::before {
-    background: #ff6b4a;
-    box-shadow: 0 0 0 3px rgba(255, 107, 74, 0.28);
-}
-
-@media (max-width: 479.98px) {
+@media (max-width: 519.98px) {
     .o-overlay-container .o-dropdown--menu:has(.o_app) {
-        grid-template-columns: 1fr;
-        min-width: 240px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        min-width: 260px;
+        padding: 14px;
     }
 }
 
 @supports not (backdrop-filter: blur(1px)) {
-    .o-overlay-container .o-dropdown--menu {
-        background: #ffffff;
+    .o_web_client .o_main_navbar {
+        background: #ffffff !important;
     }
+    .o-overlay-container .o-dropdown--menu,
     .o-overlay-container .o-dropdown--menu:has(.o_app) {
-        background: #12262b;
+        background: #ffffff;
     }
 }
 
-/* ---------- Acrylic Control Panel (no transform/filter!) ---------- */
+/* ---------- Modern White Control Panel & Searchbar (no transform/filter!) ---------- */
 .o_web_client .o_control_panel {
-    background: rgba(255, 255, 255, 0.84) !important;
-    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    border-bottom: 1px solid var(--motel-line);
-    box-shadow: 0 4px 16px rgba(18, 38, 43, 0.05);
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.07) !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03) !important;
+}
+
+.o_web_client .o_control_panel .o_searchview {
+    background-color: #f1f5f9;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    padding: 4px 10px;
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.o_web_client .o_control_panel .o_searchview:focus-within {
+    background-color: #ffffff;
+    border-color: rgba(201, 64, 40, 0.45);
+    box-shadow: 0 0 0 3px rgba(201, 64, 40, 0.12);
+}
+
+.o_web_client .o_control_panel .o_cp_switch_buttons {
+    background-color: #f1f5f9;
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+}
+
+.o_web_client .o_control_panel .o_switch_view {
+    border: 0 !important;
+    border-radius: 7px !important;
+    background: transparent !important;
+    color: #475569 !important;
 }
 
 .o_web_client .o_control_panel .o_switch_view.active,
 .o_web_client .o_control_panel .btn.active {
-    background-color: var(--motel-teal-soft) !important;
-    border-color: var(--motel-teal) !important;
-    color: var(--motel-teal) !important;
-    box-shadow: none !important;
+    background-color: #ffffff !important;
+    border-color: rgba(15, 23, 42, 0.08) !important;
+    color: #0f172a !important;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08) !important;
 }
 
-/* ---------- Acrylic Modals & Notifications ---------- */
+/* ---------- Frosted White Modals & Notifications ---------- */
 @keyframes motelModalPop {
     from {
         opacity: 0;
@@ -271,37 +375,70 @@
 }
 
 .o_web_client .modal-content {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    -webkit-backdrop-filter: blur(var(--motel-acrylic-blur)) saturate(var(--motel-acrylic-sat));
-    border: 1px solid var(--motel-acrylic-border);
-    border-radius: var(--motel-r-card);
-    box-shadow: var(--motel-shadow-lg), 0 0 0 1px var(--motel-acrylic-rim);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 16px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
     animation: motelModalPop var(--motel-fast) var(--motel-ease);
 }
 
 .o_web_client .o_notification {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    border-radius: var(--motel-r-card);
-    box-shadow: var(--motel-shadow-md);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-radius: 12px;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
 }
 
-/* ---------- Ambient Canvas (plain background only — safe stacking!) ---------- */
+/* ---------- Modern White Canvas (plain background only — safe stacking!) ---------- */
 .o_web_client .o_form_view .o_form_sheet_bg,
 .o_web_client .o_kanban_renderer {
-    background-color: var(--motel-canvas-bg);
-    background-image: var(--motel-ambient-mesh);
+    background-color: #f8fafc !important;
+    background-image: none !important;
 }
 
-/* ---------- Primary Buttons ---------- */
+.o_web_client .o_form_view .o_form_sheet_bg .o_form_sheet {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.07);
+    border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
+}
+
+.o_web_client .o_list_renderer .o_list_table {
+    background: #ffffff;
+}
+
+.o_web_client .o_list_renderer .o_list_table thead {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+}
+
+.o_web_client .o_list_renderer .o_list_table tbody > tr {
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.o_web_client .o_list_renderer .o_list_table tbody > tr:hover > td {
+    background-color: #f8fafc;
+}
+
+.o_web_client .o_kanban_renderer .o_kanban_record > div {
+    border-radius: 12px;
+    border-color: rgba(15, 23, 42, 0.08);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+/* ---------- Crisp Modern White Buttons ---------- */
 .o_web_client .btn-primary,
 .o_web_client .o_form_button_save {
-    background-color: var(--motel-cta);
-    border-color: var(--motel-cta);
-    color: var(--motel-cta-ink);
-    border-radius: var(--motel-r-ctrl);
+    background: linear-gradient(135deg, #d84b31 0%, #c94028 100%);
+    border-color: #c94028;
+    color: #ffffff;
+    border-radius: 8px;
+    font-weight: 600;
     transition:
         background-color var(--motel-fast) var(--motel-ease),
         border-color var(--motel-fast) var(--motel-ease),
@@ -312,10 +449,25 @@
 .o_web_client .btn-primary:hover,
 .o_web_client .btn-primary:focus,
 .o_web_client .o_form_button_save:hover {
-    background-color: var(--motel-cta-hover);
-    border-color: var(--motel-cta-hover);
-    color: var(--motel-cta-ink);
-    box-shadow: 0 4px 12px rgba(201, 64, 40, 0.24);
+    background: linear-gradient(135deg, #c94028 0%, #ad341f 100%);
+    border-color: #ad341f;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(201, 64, 40, 0.24);
+}
+
+.o_web_client .btn-secondary {
+    background-color: #ffffff;
+    border-color: #e2e8f0;
+    color: #1e293b;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.o_web_client .btn-secondary:hover {
+    background-color: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
 }
 
 .o_web_client .btn-primary:active,
