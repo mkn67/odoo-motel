@@ -25,6 +25,7 @@
             <form string="Phiếu thuê">
                 <header>
                     <button name="action_confirm" type="object" string="Xác nhận đơn" class="btn-primary" invisible="state not in ('draft', 'pending')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
+                    <button name="action_walkin_checkin" type="object" string="Check-in ngay (Tại quầy)" class="btn-secondary" invisible="state not in ('draft', 'pending')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_open_checkin_wizard" type="object" string="Check-in" class="btn-primary" invisible="state not in ('confirmed', 'ready_checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_checkout" type="object" string="Trả phòng" class="btn-primary" invisible="state not in ('checked_in', 'checkin')" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
                     <button name="action_done" type="object" string="Hoàn tất" class="btn-primary" invisible="state != 'checkout'" groups="homestay_booking.group_homestay_reception,homestay_booking.group_homestay_manager"/>
@@ -63,14 +64,14 @@
                     </div>
                     <group>
                         <group string="Khách lưu trú">
-                            <field name="guest_name" readonly="state in ('done', 'cancelled')"/>
+                            <field name="guest_name" readonly="state in ('done', 'cancelled')" placeholder="Nhập họ tên khách hoặc chọn hồ sơ bên dưới..."/>
                             <field name="partner_id" readonly="state in ('done', 'cancelled')"/>
-                            <field name="guest_phone" readonly="state in ('done', 'cancelled')"/>
+                            <field name="guest_phone" readonly="state in ('done', 'cancelled')" placeholder="VD: 0912 345 678"/>
                             <field name="guest_id_card" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')" placeholder="Nhập số CCCD/Hộ chiếu..."/>
                             <field name="id_card_verified" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
                         </group>
                         <group string="Phòng thuê">
-                            <field name="room_id" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
+                            <field name="room_id" domain="[('state', '!=', 'maintenance')]" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
                             <field name="pricing_type" readonly="state in ('checked_in', 'checkin', 'checkout', 'done', 'cancelled')"/>
                             <field name="room_rate" readonly="True"/>
                             <field name="currency_id" invisible="True"/>

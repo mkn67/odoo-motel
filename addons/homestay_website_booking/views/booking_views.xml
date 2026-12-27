@@ -4,6 +4,9 @@
         <field name="model">homestay.booking</field>
         <field name="inherit_id" ref="homestay_booking.view_homestay_booking_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_walkin_checkin']" position="attributes">
+                <attribute name="invisible">state not in ('draft', 'pending') or website_request</attribute>
+            </xpath>
             <field name="deposit" position="before">
                 <field name="website_transfer_reported_at" invisible="not website_request"/>
                 <field name="website_bank_statement_line_id" invisible="not website_request"

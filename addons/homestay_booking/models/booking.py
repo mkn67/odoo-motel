@@ -37,13 +37,23 @@ class HomestayBooking(models.Model):
         ondelete='restrict',
         index=True,
     )
+    @api.model
+    def _default_planned_checkin(self):
+        return fields.Datetime.now().replace(second=0, microsecond=0)
+
+    @api.model
+    def _default_planned_checkout(self):
+        return fields.Datetime.now().replace(second=0, microsecond=0) + timedelta(hours=18)
+
     planned_checkin_datetime = fields.Datetime(
         string='Nhận phòng dự kiến',
         required=True,
+        default=lambda self: self._default_planned_checkin(),
     )
     planned_checkout_datetime = fields.Datetime(
         string='Trả phòng dự kiến',
         required=True,
+        default=lambda self: self._default_planned_checkout(),
     )
     actual_checkin_datetime = fields.Datetime(
         string='Nhận phòng thực tế',
@@ -205,6 +215,30 @@ class HomestayBooking(models.Model):
                         room,
                         vals.get('pricing_type', 'overnight'),
                     )
+            if not vals.get('partner_id') and (vals.get('guest_name') or '').strip():
+                company_id = vals.get('company_id') or self.env.company.id
+                guest_name = vals['guest_name'].strip()
+                guest_phone = (vals.get('guest_phone') or '').strip()
+                guest_id_card = (vals.get('guest_id_card') or '').strip()
+                Partner = self.env['res.partner'].sudo().with_company(company_id)
+                partner = Partner
+                if guest_id_card:
+                    partner = Partner.search([('homestay_id_card', '=', guest_id_card)], limit=1)
+                if not partner and guest_phone:
+                    partner = Partner.search([
+                        '|', ('phone', '=', guest_phone), ('mobile', '=', guest_phone),
+                    ], limit=1)
+                if partner:
+                    if guest_id_card and not (partner.homestay_id_card or '').strip():
+                        partner.write({'homestay_id_card': guest_id_card})
+                else:
+                    partner = Partner.create({
+                        'name': guest_name,
+                        'phone': guest_phone or False,
+                        'homestay_id_card': guest_id_card or False,
+                        'company_id': company_id,
+                    })
+                vals['partner_id'] = partner.id
         return super().create(vals_list)
 
     def action_print_confirmation(self):
@@ -349,14 +383,24 @@ class HomestayBooking(models.Model):
 
     @api.onchange('partner_id')
     def _onchange_partner_id(self):
-        if self.partner_id and not (self.guest_id_card or '').strip():
-            self.guest_id_card = self.partner_id.homestay_id_card or ''
+        if self.partner_id:
+            if not (self.guest_name or '').strip():
+                self.guest_name = self.partner_id.name or ''
+            if not (self.guest_phone or '').strip():
+                self.guest_phone = self.partner_id.phone or self.partner_id.mobile or ''
+            if not (self.guest_id_card or '').strip():
+                self.guest_id_card = self.partner_id.homestay_id_card or ''
 
     @api.onchange('room_id', 'pricing_type')
     def _onchange_room_or_pricing(self):
         for booking in self:
             if booking.room_id:
                 booking.room_rate = self._rate_for(booking.room_id, booking.pricing_type)
+            if not booking._origin.id and booking.planned_checkin_datetime:
+                if booking.pricing_type == 'hourly':
+                    booking.planned_checkout_datetime = booking.planned_checkin_datetime + timedelta(hours=2)
+                elif booking.pricing_type == 'daily':
+                    booking.planned_checkout_datetime = booking.planned_checkin_datetime + timedelta(days=1)
 
     @api.depends(
         'planned_checkin_datetime',
@@ -614,6 +658,13 @@ class HomestayBooking(models.Model):
             if booking.room_id.state == 'available':
                 booking._set_room_state('reserved')
         return True
+
+    def action_walkin_checkin(self):
+        self.ensure_one()
+        self._check_reception_or_manager()
+        if self.state in ('draft', 'pending'):
+            self.action_confirm()
+        return self.action_open_checkin_wizard()
 
     def action_open_checkin_wizard(self):
         self.ensure_one()
