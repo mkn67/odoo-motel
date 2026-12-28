@@ -32,6 +32,10 @@ class HomestayBooking(models.Model):
     website_deposit_amount = fields.Monetary(
         string='Số tiền đề nghị thanh toán', currency_field='currency_id', readonly=True, copy=False,
     )
+    # Older browser tabs may still request this field after a rollback.
+    website_hold_until = fields.Datetime(
+        compute='_compute_legacy_website_hold_until', readonly=True, exportable=False,
+    )
     website_transfer_reported_at = fields.Datetime(string='Khách báo chuyển khoản lúc', readonly=True, copy=False)
     website_demo_payment = fields.Boolean(
         string='Thanh toán mô phỏng', readonly=True, copy=False,
@@ -40,6 +44,10 @@ class HomestayBooking(models.Model):
         'account.bank.statement.line', string='Giao dịch ngân hàng', readonly=True, copy=False,
         check_company=True, ondelete='restrict', groups='homestay_booking.group_homestay_accountant',
     )
+
+    def _compute_legacy_website_hold_until(self):
+        for booking in self:
+            booking.website_hold_until = False
 
     @api.model_create_multi
     def create(self, vals_list):

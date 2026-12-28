@@ -290,7 +290,6 @@
                                 <th>Trạng thái</th>
                                 <th class="text-end">Tổng tiền</th>
                                 <th class="text-end">Đã trả</th>
-                                <th class="text-end">Còn lại</th>
                                 <th class="text-center">Chi tiết</th>
                             </tr>
                         </thead>
@@ -306,7 +305,6 @@
                                 </td>
                                 <td class="text-end"><span t-field="booking.total_amount"/></td>
                                 <td class="text-end"><span t-field="booking.amount_paid"/></td>
-                                <td class="text-end"><span t-field="booking.balance_due"/></td>
                                 <td class="text-center">
                                     <a t-att-href="'/dat-phong/chi-tiet/%s' % booking.id" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
                                 </td>
@@ -853,11 +851,6 @@
                                 <span class="text-muted">Đã thanh toán</span>
                                 <strong style="color:#0f7b4b"><span t-field="booking.amount_paid"/></strong>
                             </div>
-                            <div class="hp-summary-row hp-summary-payable" t-if="booking.balance_due &gt; 0">
-                                <span t-if="show_payment">Còn phải thanh toán (100%)</span>
-                                <span t-else="">Còn phải thu</span>
-                                <strong t-field="booking.balance_due"/>
-                            </div>
                         </div>
 
                         <div class="hp-policy-card mb-4" t-if="booking.service_line_ids">
@@ -898,11 +891,12 @@
                                     Ngân hàng: <strong t-esc="demo_transfer['bank_name']"/><br/>
                                     Số tài khoản: <strong t-esc="demo_transfer['bank_account']"/><br/>
                                     Chủ tài khoản: <strong t-esc="demo_transfer['account_name']"/><br/>
-                                    Số tiền và nội dung <strong t-esc="booking.name"/> được điền sẵn.
+                                    Số tiền demo <strong t-field="booking.website_deposit_amount"/><br/>
+                                    Nội dung chuyển khoản <strong t-esc="booking.name"/>.
                                 </p>
                             </div>
                         </div>
-                        <form t-if="show_payment and not booking.website_transfer_reported_at" action="/dat-phong/da-chuyen" method="post" class="mb-4">
+                        <form t-if="show_payment" action="/dat-phong/da-chuyen" method="post" class="mb-4">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="booking_id" t-att-value="booking.id"/>
                             <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản</button>
@@ -917,7 +911,6 @@
                             <p><strong>Trạng thái:</strong> <span t-att-class="'hp-status hp-status-' + booking.state" t-esc="state_labels.get(booking.state, booking.state)"/></p>
                             <p><strong>Tổng tiền:</strong> <span t-field="booking.total_amount"/></p>
                             <p><strong>Đã thanh toán:</strong> <span t-field="booking.amount_paid"/></p>
-                            <p><strong>Còn phải thu:</strong> <span t-field="booking.balance_due"/></p>
                             <t t-set="checkin_url" t-value="booking.get_base_url() + '/homestay/booking/qr/' + (booking.checkin_token or booking.qr_token)"/>
                             <div class="motel-qr-shell mb-2">
                                 <div class="motel-qr-plate">
