@@ -220,7 +220,19 @@ class HomestayComplaint(models.Model):
             rooms._lock_for_operations()
         records = super().create(values)
         records._sync_room_maintenance_state()
+        records._bind_attachments()
         return records
+
+    def _bind_attachments(self):
+        for complaint in self:
+            unbound = complaint.sudo().attachment_ids.filtered(
+                lambda att: not att.res_id or att.res_model != 'homestay.complaint'
+            )
+            if unbound:
+                unbound.write({
+                    'res_model': 'homestay.complaint',
+                    'res_id': complaint.id,
+                })
 
     def write(self, vals):
         self.check_access('write')
@@ -261,6 +273,8 @@ class HomestayComplaint(models.Model):
                 if any(complaint.state != 'new' for complaint in self):
                     self._check_processor()
         res = super().write(vals)
+        if 'attachment_ids' in vals:
+            self._bind_attachments()
         if {'severity', 'blocks_room', 'room_id'}.intersection(vals):
             self._sync_room_maintenance_state()
         return res
