@@ -46,6 +46,8 @@ class AccountMove(models.Model):
         if _is_pure_manager(self.env):
             if (set(vals) - {'homestay_payment_note'}) or any(m.move_type != 'in_invoice' for m in self):
                 raise AccessError(_(self._MANAGER_MSG))
+            # Core account.move.write() triggers _sync_dynamic_lines which writes internal dirty flags.
+            return super(AccountMove, self.sudo()).write(vals)
         return super().write(vals)
 
     def unlink(self):
