@@ -166,6 +166,21 @@
         </field>
     </record>
 
+    <record id="action_homestay_ap_po_readonly" model="ir.actions.act_window">
+        <field name="name">Đơn mua hàng (PO đối chiếu)</field>
+        <field name="res_model">purchase.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', 'in', ('purchase', 'done'))]</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
+    <menuitem id="menu_homestay_ap_po_readonly"
+              name="Đơn mua hàng (PO đối chiếu)"
+              parent="homestay_account.menu_homestay_account_root"
+              action="action_homestay_ap_po_readonly"
+              sequence="22"
+              groups="homestay_booking.group_homestay_accountant,homestay_booking.group_homestay_manager"/>
+
     <record id="action_homestay_ap_approval_bills" model="ir.actions.act_window">
         <field name="name">Hóa đơn nhà cung cấp</field>
         <field name="res_model">account.move</field>

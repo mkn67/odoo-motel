@@ -483,7 +483,7 @@ class InventoryCount(models.Model):
             'line_ids': move_lines,
         })
         self.sudo().with_context(mail_notify_force_send=False).message_post(
-            body=_('Kế toán %s đã tạo bút toán điều chỉnh kiểm kê nháp %s (chênh lệch ròng: %s).') % (
+            body=_('%s đã tạo bút toán điều chỉnh kiểm kê nháp %s (chênh lệch ròng: %s).') % (
                 self.env.user.name, move.display_name, f'{self.net_difference_value:,.0f}',
             )
         )
@@ -510,7 +510,7 @@ class InventoryCount(models.Model):
             'accountant_reviewed_at': fields.Datetime.now(),
         })
         self.sudo().with_context(mail_notify_force_send=False).message_post(
-            body=_('Kế toán %s đã xác nhận đối chiếu phiên kiểm kho %s.') % (self.env.user.name, self.name)
+            body=_('%s đã xác nhận đối chiếu phiên kiểm kho %s.') % (self.env.user.name, self.name)
         )
         return True
 

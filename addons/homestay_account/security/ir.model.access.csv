@@ -4,6 +4,7 @@ room_accountant,room accountant,homestay_booking.model_homestay_room,homestay_bo
 service_accountant,service accountant,homestay_booking.model_homestay_service,homestay_booking.group_homestay_accountant,1,0,0,0
 service_line_accountant,service line accountant,homestay_booking.model_homestay_service_line,homestay_booking.group_homestay_accountant,1,0,0,0
 payment_accountant,payment accountant,homestay_booking.model_homestay_payment,homestay_booking.group_homestay_accountant,1,0,0,0
+housekeeping_accountant,housekeeping accountant,homestay_booking.model_homestay_housekeeping,homestay_booking.group_homestay_accountant,1,0,0,0
 account_move_reception,account move reception AR,account.model_account_move,homestay_booking.group_homestay_reception,1,1,1,0
 account_move_line_reception,account move line reception AR,account.model_account_move_line,homestay_booking.group_homestay_reception,1,1,1,1
 account_journal_reception,account journal reception AR,account.model_account_journal,homestay_booking.group_homestay_reception,1,0,0,0

@@ -72,6 +72,8 @@ class HomestayCheckinWizard(models.TransientModel):
                     id_card = (previous_booking.guest_id_card or '').strip()
                 if id_card:
                     vals['guest_id_card'] = id_card
+                    if booking.id_card_verified:
+                        vals['id_card_verified'] = True
         return vals
 
     @api.onchange('qr_cccd')
