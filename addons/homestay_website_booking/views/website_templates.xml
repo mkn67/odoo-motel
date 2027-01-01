@@ -801,6 +801,18 @@
                             <strong>Lý do hủy đơn:</strong> <span t-esc="booking.cancel_reason"/>
                         </div>
                         <div t-if="show_payment" class="hp-notice">Vui lòng thanh toán 100% tiền phòng theo mã QR bên dưới (cổng thanh toán chuyển khoản đang chạy ở chế độ mô phỏng demo). Sau khi xác nhận, hệ thống sẽ chốt phòng, cấp Phiếu xác nhận và mã QR Check-in.</div>
+                        <t t-set="hold_deadline_iso" t-value="booking.get_website_hold_deadline_iso()"/>
+                        <div t-if="show_payment and hold_deadline_iso"
+                             class="hp-countdown-banner"
+                             t-att-data-hp-countdown-until="hold_deadline_iso"
+                             data-hp-countdown-reload="1"
+                             role="status" aria-live="polite">
+                            <div class="hp-countdown-label">
+                                <i class="fa fa-clock-o me-2" aria-hidden="true"/>
+                                <span data-hp-countdown-text="1">Thời gian còn lại để thanh toán và giữ phòng</span>
+                            </div>
+                            <strong class="hp-countdown-timer" data-hp-countdown-value="1">15:00</strong>
+                        </div>
 
                         <div class="hp-code-box">
                             <div>
@@ -899,7 +911,7 @@
                         <form t-if="show_payment" action="/dat-phong/da-chuyen" method="post" class="mb-4">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <input type="hidden" name="booking_id" t-att-value="booking.id"/>
-                            <button type="submit" class="btn btn-primary">Tôi đã chuyển khoản</button>
+                            <button type="submit" class="btn btn-primary" data-hp-payment-submit="1">Tôi đã chuyển khoản</button>
                             <p class="small text-muted mt-2 mb-0">Cổng thanh toán đang ở chế độ mô phỏng demo; bấm xác nhận để hoàn tất thanh toán 100%, giữ phòng và nhận mã QR Check-in.</p>
                         </form>
 

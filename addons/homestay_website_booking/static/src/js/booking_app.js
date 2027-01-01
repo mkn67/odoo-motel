@@ -359,12 +359,71 @@
         recalc();
     }
 
+    function initPaymentCountdown() {
+        const banners = document.querySelectorAll('[data-hp-countdown-until]');
+        if (!banners.length) return;
+
+        banners.forEach((banner) => {
+            const deadlineStr = banner.dataset.hpCountdownUntil;
+            if (!deadlineStr) return;
+            const deadlineMs = new Date(deadlineStr).getTime();
+            if (isNaN(deadlineMs)) return;
+
+            const valueEl = banner.querySelector('[data-hp-countdown-value]');
+            const textEl = banner.querySelector('[data-hp-countdown-text]');
+            const submitBtn = document.querySelector('[data-hp-payment-submit]');
+            const shouldReload = banner.dataset.hpCountdownReload === '1';
+            let reloaded = false;
+
+            const pad = (n) => String(n).padStart(2, '0');
+
+            function tick() {
+                const remainSec = Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000));
+                const mins = Math.floor(remainSec / 60);
+                const secs = remainSec % 60;
+
+                if (valueEl) {
+                    valueEl.textContent = pad(mins) + ':' + pad(secs);
+                }
+
+                if (remainSec <= 180 && remainSec > 0) {
+                    banner.classList.add('is-urgent');
+                }
+
+                if (remainSec <= 0) {
+                    banner.classList.remove('is-urgent');
+                    banner.classList.add('is-expired');
+                    if (textEl) {
+                        textEl.textContent = 'Đã hết thời gian thanh toán (15 phút) — đơn đang được hủy tự động';
+                    }
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.textContent = 'Đã hết hạn thanh toán';
+                    }
+                    if (shouldReload && !reloaded) {
+                        reloaded = true;
+                        window.setTimeout(() => window.location.reload(), 1500);
+                    }
+                    return false;
+                }
+                return true;
+            }
+
+            if (tick()) {
+                const timer = window.setInterval(() => {
+                    if (!tick()) window.clearInterval(timer);
+                }, 1000);
+            }
+        });
+    }
+
     function initBookingApp() {
         initPresets();
         initFilters();
         initBookingDialog();
         initRoomDetail();
         initCopyButtons();
+        initPaymentCountdown();
     }
 
     if (document.readyState === 'loading') {

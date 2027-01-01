@@ -8,6 +8,7 @@
                 <attribute name="invisible">state not in ('draft', 'pending') or website_request</attribute>
             </xpath>
             <field name="deposit" position="before">
+                <field name="website_hold_until" invisible="not website_request"/>
                 <field name="website_transfer_reported_at" invisible="not website_request"/>
                 <field name="website_bank_statement_line_id" invisible="not website_request"
                        groups="homestay_booking.group_homestay_accountant"/>

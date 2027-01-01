@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 DEMO_BANK_BIN = '970436'
 DEMO_BANK_ACCOUNT = '0123456789'
 DEMO_BANK_ACCOUNT_NAME = 'CONG TY TNHH PENTABUG'
+PAYMENT_HOLD_MINUTES = 15
 
 
 class HomestayBooking(models.Model):
@@ -32,9 +33,8 @@ class HomestayBooking(models.Model):
     website_deposit_amount = fields.Monetary(
         string='Số tiền đề nghị thanh toán', currency_field='currency_id', readonly=True, copy=False,
     )
-    # Older browser tabs may still request this field after a rollback.
     website_hold_until = fields.Datetime(
-        compute='_compute_legacy_website_hold_until', readonly=True, exportable=False,
+        string='Hạn thanh toán', readonly=True, copy=False, index=True,
     )
     website_transfer_reported_at = fields.Datetime(string='Khách báo chuyển khoản lúc', readonly=True, copy=False)
     website_demo_payment = fields.Boolean(
@@ -45,9 +45,64 @@ class HomestayBooking(models.Model):
         check_company=True, ondelete='restrict', groups='homestay_booking.group_homestay_accountant',
     )
 
-    def _compute_legacy_website_hold_until(self):
-        for booking in self:
-            booking.website_hold_until = False
+    def get_website_hold_deadline_iso(self):
+        self.ensure_one()
+        if not self.website_hold_until:
+            return ''
+        utc = pytz.UTC.localize(self.website_hold_until) if self.website_hold_until.tzinfo is None else self.website_hold_until.astimezone(pytz.UTC)
+        return utc.strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    def is_website_payment_expired(self):
+        self.ensure_one()
+        return bool(
+            self.website_request
+            and not self.website_demo_payment
+            and not self.website_bank_statement_line_id
+            and self.state in ('draft', 'pending')
+            and self.currency_id.is_zero(self.amount_paid)
+            and self.website_hold_until
+            and fields.Datetime.now() >= self.website_hold_until
+        )
+
+    def _expire_single_unpaid_booking(self):
+        self.ensure_one()
+        booking = self.sudo().with_company(self.company_id)
+        if not booking.is_website_payment_expired():
+            return False
+        booking._lock_rooms()
+        booking._lock_financials()
+        booking.invalidate_recordset([
+            'state', 'website_hold_until', 'website_demo_payment',
+            'website_bank_statement_line_id', 'payment_ids', 'amount_paid',
+        ])
+        if not booking.is_website_payment_expired():
+            return False
+        booking._transition({
+            'state': 'cancelled',
+            'cancel_reason': _('Quá thời hạn thanh toán trực tuyến (%s phút).') % PAYMENT_HOLD_MINUTES,
+        })
+        booking.room_id._refresh_reservation_state()
+        booking.with_context(mail_notify_force_send=False).message_post(body=_(
+            'Hệ thống tự động hủy phiếu do quá hạn thanh toán trực tuyến (%s phút) và đã giải phóng phòng.'
+        ) % PAYMENT_HOLD_MINUTES)
+        return True
+
+    @api.model
+    def _cron_expire_unpaid_website_bookings(self):
+        expired = self.sudo().search([
+            ('website_request', '=', True),
+            ('website_demo_payment', '=', False),
+            ('state', 'in', ('draft', 'pending')),
+            ('website_hold_until', '!=', False),
+            ('website_hold_until', '<=', fields.Datetime.now()),
+        ])
+        count = 0
+        for booking in expired:
+            if booking._expire_single_unpaid_booking():
+                count += 1
+        if count:
+            _logger.info('Auto-cancelled %s expired unpaid website booking(s).', count)
+        return count
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -78,6 +133,9 @@ class HomestayBooking(models.Model):
         ])
         if booking.website_demo_payment:
             return booking.state == 'ready_checkin'
+        if booking.is_website_payment_expired():
+            booking._expire_single_unpaid_booking()
+            return False
         if (
             not booking.website_request
             or booking.website_bank_statement_line_id

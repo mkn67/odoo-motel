@@ -1260,6 +1260,52 @@ dialog.hp-booking-dialog::backdrop {
     color: #a9bcc3 !important;
 }
 
+/* Payment 15-minute Countdown Banner */
+.hp-countdown-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 18px;
+    margin-bottom: 18px;
+    border-radius: 12px;
+    background: #eef6ff;
+    border: 1px solid #b6d4fe;
+    color: #0b4a8c;
+    font-size: 14px;
+    font-weight: 600;
+}
+.hp-countdown-timer {
+    font-variant-numeric: tabular-nums;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #b6d4fe;
+    color: #0b4a8c;
+    flex-shrink: 0;
+}
+.hp-countdown-banner.is-urgent {
+    background: #fff4e5;
+    border-color: #f5c27b;
+    color: #8a4b00;
+}
+.hp-countdown-banner.is-urgent .hp-countdown-timer {
+    border-color: #f5c27b;
+    color: #b45309;
+}
+.hp-countdown-banner.is-expired {
+    background: #fbe9e9;
+    border-color: #e5a7a7;
+    color: #9c2b2b;
+}
+.hp-countdown-banner.is-expired .hp-countdown-timer {
+    border-color: #e5a7a7;
+    color: #9c2b2b;
+}
+
 /* Responsive */
 @media (max-width: 991px) {
     .hp-trust-strip { grid-template-columns: repeat(2, 1fr); }

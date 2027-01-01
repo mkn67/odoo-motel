@@ -11,6 +11,7 @@
         'views/settings_views.xml',
         'views/signup_views.xml',
         'data/signup_config.xml',
+        'data/payment_cron.xml',
         'views/website_templates.xml',
     ],
     'assets': {

@@ -1,6 +1,6 @@
 import math
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 
 import pytz
@@ -200,7 +200,10 @@ class WebsiteBooking(http.Controller):
                 'website_request': True,
                 'website_payment_choice': payment_choice,
             })
-            booking._transition({'website_deposit_amount': booking.currency_id.round(booking.room_amount)})
+            booking._transition({
+                'website_deposit_amount': booking.currency_id.round(booking.room_amount),
+                'website_hold_until': fields.Datetime.now() + timedelta(minutes=15),
+            })
             group = request.env.ref('homestay_booking.group_homestay_reception')
             receptionists = group.sudo().users.filtered(
                 lambda user: user.active and company in user.company_ids
@@ -237,6 +240,9 @@ class WebsiteBooking(http.Controller):
             ('website_request', '=', True),
             ('company_id', '=', company.id),
         ], order='id desc')
+        for b in bookings:
+            if b.is_website_payment_expired():
+                b._expire_single_unpaid_booking()
         active_states = ('draft', 'pending', 'confirmed', 'ready_checkin', 'checked_in', 'checkin')
         values = {
             'bookings': bookings,
@@ -253,9 +259,11 @@ class WebsiteBooking(http.Controller):
             return request.redirect('/dat-phong/cua-toi')
         booking = request.env['homestay.booking'].sudo().browse(int(booking_id)).exists()
         if (not booking or booking.partner_id != request.env.user.partner_id
-                or not booking.website_request or booking.company_id != request.website.company_id
-                or not booking._website_demo_confirm_transfer()):
+                or not booking.website_request or booking.company_id != request.website.company_id):
             return request.redirect('/dat-phong/cua-toi')
+        if not booking._website_demo_confirm_transfer():
+            request.session['homestay_last_booking_id'] = booking.id
+            return request.redirect('/dat-phong/chi-tiet/%s' % booking.id)
         request.session['homestay_last_booking_id'] = booking.id
         return request.redirect('/dat-phong/hoan-tat')
 
@@ -269,6 +277,8 @@ class WebsiteBooking(http.Controller):
             or booking.partner_id != request.env.user.partner_id
         ):
             return request.redirect('/dat-phong/cua-toi')
+        if booking.is_website_payment_expired():
+            booking._expire_single_unpaid_booking()
         bank_details = request.env['ir.config_parameter'].sudo().get_param(
             'homestay_website_booking.bank_details', '')
         request.session['homestay_last_booking_id'] = booking.id
@@ -284,6 +294,8 @@ class WebsiteBooking(http.Controller):
                 or booking.company_id != request.website.company_id
                 or booking.partner_id != request.env.user.partner_id):
             return request.redirect('/dat-phong')
+        if booking.is_website_payment_expired():
+            booking._expire_single_unpaid_booking()
         bank_details = request.env['ir.config_parameter'].sudo().get_param(
             'homestay_website_booking.bank_details', '')
         return request.render('homestay_website_booking.message_page', {
